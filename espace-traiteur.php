@@ -44,6 +44,7 @@ require_once ETR_DIR . 'includes/class-etr-traiteur-direct.php';
 require_once ETR_DIR . 'includes/class-etr-materiel.php';
 require_once ETR_DIR . 'includes/class-etr-devis.php';
 require_once ETR_DIR . 'includes/class-etr-relances.php';
+require_once ETR_DIR . 'includes/class-etr-confirmation.php';
 require_once ETR_DIR . 'includes/class-etr-pilotage.php';
 require_once ETR_DIR . 'includes/class-etr-estimation.php';
 require_once ETR_DIR . 'includes/class-etr-logistique.php';
@@ -90,6 +91,7 @@ add_action(
 		ETR_Materiel::init();
 		ETR_Devis::init();
 		ETR_Relances::init();
+		ETR_Confirmation::init();
 		ETR_Finances::init();
 		ETR_Pilotage::init();
 		ETR_Estimation::init();

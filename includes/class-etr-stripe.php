@@ -393,8 +393,8 @@ class ETR_Stripe {
 	 * @param string $libelle Libellé.
 	 * @return string
 	 */
-	private static function bouton( $id, $type, $libelle ) {
-		return '<form method="post" class="etr-stripe__form" action="' . esc_url( etr_url( array( 'etr_vue' => 'demande', 'id' => $id ) ) ) . '">' . wp_nonce_field( 'etr_stripe_' . $type . '_' . $id, 'etr_nonce', true, false ) . '<input type="hidden" name="etr_action" value="stripe_payer"><input type="hidden" name="type" value="' . esc_attr( $type ) . '"><input type="hidden" name="demande_id" value="' . (int) $id . '"><button type="submit" class="etr-btn">' . esc_html( $libelle ) . '</button></form>';
+	public static function bouton( $id, $type, $libelle ) {
+		return '<form method="post" class="etr-stripe__form" action="' . esc_url( etr_url( array( 'etr_vue' => 'demande', 'id' => $id ) ) ) . '">' . wp_nonce_field( 'etr_stripe_' . $type . '_' . $id, 'etr_nonce', true, false ) . etr_champ_retour() . '<input type="hidden" name="etr_action" value="stripe_payer"><input type="hidden" name="type" value="' . esc_attr( $type ) . '"><input type="hidden" name="demande_id" value="' . (int) $id . '"><button type="submit" class="etr-btn">' . esc_html( $libelle ) . '</button></form>';
 	}
 
 	/**
@@ -486,7 +486,7 @@ class ETR_Stripe {
 		$montant = self::a_payer( $id, $type );
 		$mode    = self::parametres()['caution'];
 		if ( $montant <= 0 || ( 'caution' === $type && 'empreinte' === $mode && self::empreinte_a_partir_du( $id ) ) ) {
-			wp_safe_redirect( etr_url( array( 'etr_vue' => 'demande', 'id' => $id ) ) );
+			wp_safe_redirect( etr_url_retour( $id ) );
 			exit;
 		}
 		// Une ancienne page de paiement encore ouverte ne doit plus pouvoir être payée.
@@ -516,7 +516,7 @@ class ETR_Stripe {
 	 */
 	public static function creer_session( $id, $type, $montant ) {
 		$user    = wp_get_current_user();
-		$retour  = etr_url( array( 'etr_vue' => 'demande', 'id' => $id, 'etr_stripe' => 'retour' ) );
+		$retour  = etr_url( array( 'etr_vue' => 'demande', 'id' => $id, 'etr_stripe' => 'retour' ) + ( etr_retour_confirmer() ? array( 'etr_retour' => 'confirmer' ) : array() ) );
 		$libelle = array(
 			/* translators: 1 : événement, 2 : numéro. */
 			'acompte' => sprintf( __( 'Acompte — %1$s (demande n° %2$d)', 'espace-traiteur' ), get_the_title( $id ), $id ),
@@ -528,7 +528,7 @@ class ETR_Stripe {
 		$meta    = array( 'demande' => (string) $id, 'type' => $type, 'site' => home_url() );
 		$params  = array(
 			'success_url'         => $retour . '&session_id={CHECKOUT_SESSION_ID}',
-			'cancel_url'          => etr_url( array( 'etr_vue' => 'demande', 'id' => $id, 'etr_paiement' => 'annule' ) ),
+			'cancel_url'          => etr_url_retour( $id, array( 'etr_paiement' => 'annule' ) ),
 			'client_reference_id' => (string) $id,
 			'locale'              => 'fr',
 			'metadata'            => $meta,
@@ -589,7 +589,7 @@ class ETR_Stripe {
 			$objet = self::api( 'GET', 'checkout/sessions/' . rawurlencode( $session ) );
 			$ok    = ! is_wp_error( $objet ) && self::enregistrer_session( $objet );
 		}
-		wp_safe_redirect( etr_url( array( 'etr_vue' => 'demande', 'id' => $id, 'etr_paiement' => $ok ? 'ok' : 'attente' ) ) . '#etr-paiement' );
+		wp_safe_redirect( etr_url_retour( $id, array( 'etr_paiement' => $ok ? 'ok' : 'attente' ) ) . ( etr_retour_confirmer() ? '' : '#etr-paiement' ) );
 		exit;
 	}
 
