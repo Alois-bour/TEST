@@ -36,7 +36,7 @@ self.addEventListener( 'push', ( evenement ) => {
 			} ),
 			// Espace ouvert : la cloche compte la nouvelle alerte (traiteur-app.js).
 			message.boite ? self.clients.matchAll( { type: 'window' } ).then( ( fenetres ) => {
-				fenetres.forEach( ( f ) => f.postMessage( { etr: 'notification' } ) );
+				fenetres.forEach( ( f ) => f.postMessage( { etr: 'notification', boite: true } ) );
 			} ).catch( () => {} ) : Promise.resolve(),
 		] )
 	);

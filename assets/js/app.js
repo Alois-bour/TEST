@@ -38,7 +38,13 @@
 	// Cloche : une alerte arrivée pendant que l'application est ouverte s'ajoute aux non lues.
 	if ( 'serviceWorker' in navigator ) {
 		navigator.serviceWorker.addEventListener( 'message', function ( evenement ) {
-			if ( ! evenement.data || evenement.data.etr !== 'notification' || document.querySelector( '.etr-app__principal[data-vue="notifications"]' ) ) {
+			if ( ! evenement.data || evenement.data.etr !== 'notification' ) {
+				return;
+			}
+			if ( evenement.data.titre && document.visibilityState === 'visible' ) {
+				toast( evenement.data.titre ); // Alerte reçue pendant que l'application est à l'écran.
+			}
+			if ( ! evenement.data.boite || document.querySelector( '.etr-app__principal[data-vue="notifications"]' ) ) {
 				return;
 			}
 			document.querySelectorAll( '.etr-app__cloche [data-etr-non-lues], a[href*="vue=notifications"] [data-etr-non-lues]' ).forEach( function ( pastilleCloche ) {

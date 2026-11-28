@@ -130,6 +130,8 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Ce qui y arrive** : devis prêt, demande validée ou refusée, dates de livraison ou de reprise modifiées, livreur en route, matériel livré, message de l'équipe, facture disponible, relevé de casse, caution débitée, rappels (livraison dans trois jours, reprise, relances), **paiement reçu** (acompte, facture, caution : un reçu à chaque paiement en ligne), dossier terminé, demande d'avis.
 - Gardées **même sans les notifications sur l'iPhone** ; la fonction « Notifications sur l'iPhone du traiteur » ajoute l'alerte sur le téléphone.
 - **Plusieurs comptes par société** : chaque compte de la société reçoit les nouvelles des commandes partagées.
+- **Chaque alerte s'affiche** sur l'iPhone avec son bandeau et son son : une nouvelle alerte ne remplace plus en silence la précédente (même demande, notification de test répétée). Une alerte reçue pendant que l'application est à l'écran s'affiche aussi en bandeau dans l'application.
+- **Notification de test** : « Envoi… » puis confirmation (ou la raison de l'échec) dès le toucher ; sans réponse après 20 s, un message l'indique.
 
 ### Cloche des notifications et alertes de paiement (3.8.0)
 

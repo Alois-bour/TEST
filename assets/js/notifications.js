@@ -222,13 +222,25 @@
 		} );
 	}
 
+	// Sans réponse au bout de 20 s (service worker bloqué, réseau coupé) : message clair, bouton rendu.
+	function avecDelai( promesse ) {
+		return Promise.race( [
+			promesse,
+			new Promise( function ( resolu, rejete ) {
+				window.setTimeout( function () {
+					rejete( new Error( 'Pas de réponse. Vérifiez la connexion, puis fermez et rouvrez l’application.' ) );
+				}, 20000 );
+			} )
+		] );
+	}
+
 	function tester() {
-		return abonnementActuel().then( function ( etatSw ) {
+		return avecDelai( abonnementActuel().then( function ( etatSw ) {
 			if ( ! etatSw.abonnement ) {
-				throw new Error( 'cet appareil n’est plus abonné' );
+				throw new Error( 'Cet appareil n’est plus abonné : touchez « Activer sur cet appareil ».' );
 			}
 			return appel( 'test', 'POST', { endpoint: etatSw.abonnement.endpoint } );
-		} );
+		} ) );
 	}
 
 	boutons.activer.addEventListener( 'click', function () {
@@ -254,11 +266,18 @@
 	} );
 
 	boutons.test.addEventListener( 'click', function () {
+		afficher( 'Envoi de la notification de test…', '', [ 'test', 'desactiver' ] );
 		occupe( boutons.test );
 		tester().then( function () {
-			etatActif( 'Notification de test envoyée : elle arrive dans quelques secondes.' );
+			etatActif( 'Notification de test envoyée : elle arrive dans quelques secondes. Si rien ne s’affiche, vérifiez Réglages › Notifications › l’application, et le mode Concentration.' );
+			if ( window.etrToast ) {
+				window.etrToast( 'Notification de test envoyée' );
+			}
 		} ).catch( function ( erreur ) {
 			afficher( erreur.message, 'erreur', [ 'test', 'desactiver' ] );
+			if ( window.etrToast ) {
+				window.etrToast( erreur.message, 'erreur' );
+			}
 		} ).then( function () {
 			boutons.test.removeAttribute( 'aria-busy' );
 		} );

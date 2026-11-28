@@ -447,10 +447,10 @@ class ETR_Push {
 			$resultat = self::envoyer(
 				$appareil,
 				array(
-					'title' => __( 'Notifications activées', 'espace-traiteur' ),
-					'body'  => __( 'Cet appareil recevra les alertes de l’application de l’équipe.', 'espace-traiteur' ),
+					'title' => __( 'Notification de test', 'espace-traiteur' ),
+					'body'  => __( 'Les alertes de l’application arrivent bien sur cet appareil.', 'espace-traiteur' ),
 					'url'   => ETR_Gestion::url(),
-					'tag'   => 'etr-test',
+					'tag'   => self::etiquette( 0 ),
 				)
 			);
 			if ( true === $resultat ) {
@@ -527,7 +527,7 @@ class ETR_Push {
 			'title' => wp_strip_all_tags( $titre ),
 			'body'  => wp_strip_all_tags( $texte ),
 			'url'   => $url,
-			'tag'   => $demande_id ? 'etr-demande-' . (int) $demande_id : 'etr',
+			'tag'   => self::etiquette( $demande_id ),
 		);
 		$message['boite'] = 1; // Gardée dans la cloche : le service worker la compte (app.js).
 		$moi              = get_current_user_id();
@@ -863,7 +863,7 @@ class ETR_Push {
 			'title' => wp_strip_all_tags( $titre ),
 			'body'  => wp_strip_all_tags( $texte ),
 			'url'   => $url ? $url : ( $demande_id ? etr_url( array( 'etr_vue' => 'demande', 'id' => (int) $demande_id ) ) : etr_url() ),
-			'tag'   => $demande_id ? 'etr-demande-' . (int) $demande_id : 'etr',
+			'tag'   => self::etiquette( $demande_id ),
 			'boite' => 1,
 		);
 		/** Même filtre que pour l'équipe (groupe « traiteur »). */
@@ -1022,7 +1022,6 @@ class ETR_Push {
 					'Content-Encoding' => 'aes128gcm',
 					'TTL'              => (string) DAY_IN_SECONDS,
 					'Urgency'          => 'high',
-					'Topic'            => substr( preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $message['tag'] ), 0, 32 ),
 					'Authorization'    => 'vapid t=' . $jeton . ', k=' . $cles['publique'],
 				),
 				'body'    => $corps,
@@ -1039,6 +1038,19 @@ class ETR_Push {
 			return 'expire';
 		}
 		return 'HTTP ' . $code . ' ' . substr( wp_strip_all_tags( (string) wp_remote_retrieve_body( $reponse ) ), 0, 120 );
+	}
+
+	/**
+	 * Étiquette d'une notification : unique, pour que chaque alerte s'affiche avec son bandeau
+	 * et son son (sur iPhone, une notification de même étiquette remplace l'ancienne sans bruit).
+	 * Pas d'en-tête « Topic » non plus : le service de notification ne garderait que la dernière
+	 * alerte en attente d'un même sujet.
+	 *
+	 * @param int $demande_id Demande.
+	 * @return string
+	 */
+	private static function etiquette( $demande_id ) {
+		return 'etr-' . ( $demande_id ? (int) $demande_id . '-' : '' ) . strtolower( wp_generate_password( 8, false ) );
 	}
 
 	/**
