@@ -36,15 +36,84 @@ class ETR_Parcours {
 	 * @return string[]
 	 */
 	public static function libelles() {
-		return array(
-			'recue'    => __( 'Reçue', 'espace-traiteur' ),
-			'validee'  => __( 'Validée', 'espace-traiteur' ),
+		$l = array(
+			'recue'   => __( 'Reçue', 'espace-traiteur' ),
+			'validee' => __( 'Validée', 'espace-traiteur' ),
+		);
+		if ( self::avec_confirmation() ) {
+			$l['confirmee'] = __( 'Confirmée', 'espace-traiteur' );
+		}
+		$l += array(
 			'preparee' => __( 'Préparée', 'espace-traiteur' ),
 			'chargee'  => __( 'Chargée', 'espace-traiteur' ),
 			'livree'   => __( 'Livrée', 'espace-traiteur' ),
 			'reprise'  => __( 'Reprise', 'espace-traiteur' ),
-			'cloturee' => __( 'Clôturée', 'espace-traiteur' ),
 		);
+		if ( ETR_Modules::actif( 'facture' ) ) {
+			$l['facturee'] = __( 'Facturée', 'espace-traiteur' );
+		}
+		$l['cloturee'] = __( 'Clôturée', 'espace-traiteur' );
+		return $l;
+	}
+
+	/**
+	 * Une confirmation du traiteur est-elle attendue (devis, contrat ou acompte activés) ?
+	 *
+	 * @return bool
+	 */
+	public static function avec_confirmation() {
+		return ETR_Modules::actif( 'devis' ) || ETR_Modules::actif( 'contrat' ) || ETR_Modules::actif( 'acompte' );
+	}
+
+	/**
+	 * Mot court d'un manque (frise).
+	 *
+	 * @param string $cle Clé de manques().
+	 * @return string
+	 */
+	public static function mot_manque( $cle ) {
+		$mots = array(
+			'devis_envoyer' => __( 'devis', 'espace-traiteur' ),
+			'devis'         => __( 'devis', 'espace-traiteur' ),
+			'contrat'       => __( 'contrat', 'espace-traiteur' ),
+			'acompte'       => __( 'acompte', 'espace-traiteur' ),
+		);
+		return isset( $mots[ $cle ] ) ? $mots[ $cle ] : $cle;
+	}
+
+	/**
+	 * Ce qui manque pour que la commande soit confirmée : devis accepté, contrat signé, acompte
+	 * reçu (selon les fonctions activées).
+	 *
+	 * @param int $id Demande.
+	 * @return string[] clé => texte (vide : confirmée).
+	 */
+	public static function manques( $id ) {
+		$m = array();
+		if ( ETR_Modules::actif( 'devis' ) ) {
+			$d = ETR_Devis::devis( $id );
+			if ( ! $d ) {
+				$m['devis_envoyer'] = __( 'devis à envoyer', 'espace-traiteur' );
+			} elseif ( empty( $d['accepte'] ) ) {
+				$m['devis'] = current_time( 'Y-m-d' ) > $d['valable'] ? __( 'devis expiré, à renvoyer', 'espace-traiteur' ) : __( 'devis à accepter', 'espace-traiteur' );
+			}
+		}
+		if ( class_exists( 'ETR_Contrat' ) && ETR_Modules::actif( 'contrat' ) ) {
+			$etat = ETR_Contrat::etat( $id );
+			if ( in_array( $etat, array( 'a_signer', 'attente' ), true ) ) {
+				$m['contrat'] = __( 'contrat à signer', 'espace-traiteur' );
+			} elseif ( 'a_resigner' === $etat ) {
+				$m['contrat'] = __( 'contrat à signer de nouveau', 'espace-traiteur' );
+			}
+		}
+		if ( ETR_Modules::actif( 'acompte' ) ) {
+			$a = ETR_Devis::acompte( $id );
+			if ( (float) $a['acompte'] > 0 && ! $a['acompte_recu'] ) {
+				/* translators: %s : montant. */
+				$m['acompte'] = sprintf( __( 'acompte de %s à recevoir', 'espace-traiteur' ), ETR_Devis::prix( $a['acompte'] ) );
+			}
+		}
+		return $m;
 	}
 
 	/**
@@ -71,6 +140,14 @@ class ETR_Parcours {
 		/* translators: %s : date. */
 		$e['recue'] = array( $l['recue'], true, sprintf( __( 'Le %s', 'espace-traiteur' ), get_the_date( 'j M', $id ) ) );
 		$e['validee'] = array( $l['validee'], in_array( $statut, array( 'validee', 'livree', 'cloturee' ), true ), 'en_attente' === $statut ? __( 'À étudier par le bureau', 'espace-traiteur' ) : '' );
+		if ( isset( $l['confirmee'] ) ) {
+			$manques        = 'validee' === $statut ? self::manques( $id ) : array();
+			$e['confirmee'] = array(
+				$l['confirmee'],
+				$apres || ( 'validee' === $statut && ! $manques ),
+				$manques ? sprintf( /* translators: %s : devis, contrat, acompte. */ __( 'Attend : %s', 'espace-traiteur' ), implode( ', ', array_map( array( __CLASS__, 'mot_manque' ), array_keys( $manques ) ) ) ) : ( 'validee' === $statut ? __( 'Accord complet', 'espace-traiteur' ) : '' ),
+			);
+		}
 		$e['preparee'] = array(
 			$l['preparee'],
 			$prepa['prete'] || $apres,
@@ -108,7 +185,24 @@ class ETR_Parcours {
 				/* translators: %s : date. */
 				: ( $jour_rep ? sprintf( __( 'Prévue le %s', 'espace-traiteur' ), etr_format_date( $jour_rep ) ) : '' ),
 		);
-		$e['cloturee'] = array( $l['cloturee'], 'cloturee' === $statut, 'cloturee' === $statut ? __( 'Dossier terminé', 'espace-traiteur' ) : '' );
+		$facture = isset( $l['facturee'] ) ? ETR_Facture::facture( $id ) : array();
+		if ( isset( $l['facturee'] ) ) {
+			$e['facturee'] = array(
+				$l['facturee'],
+				(bool) $facture || 'cloturee' === $statut,
+				$facture
+					/* translators: 1 : numéro, 2 : date. */
+					? sprintf( __( '%1$s · le %2$s', 'espace-traiteur' ), $facture['numero'], wp_date( 'j M', (int) $facture['le'] ) )
+					: ( 'cloturee' === $statut ? __( 'Sans facture', 'espace-traiteur' ) : '' ),
+			);
+		}
+		$e['cloturee'] = array(
+			$l['cloturee'],
+			'cloturee' === $statut,
+			'cloturee' === $statut
+				? ( $facture && ! empty( $facture['payee'] ) ? sprintf( /* translators: %s : date. */ __( 'Facture payée le %s', 'espace-traiteur' ), etr_format_date( $facture['payee'] ) ) : __( 'Dossier terminé', 'espace-traiteur' ) )
+				: ( $facture && empty( $facture['payee'] ) ? __( 'Au paiement de la facture', 'espace-traiteur' ) : '' ),
+		);
 
 		self::$cache[ $id ] = $e;
 		return $e;
@@ -170,6 +264,7 @@ class ETR_Parcours {
 			'titre'   => '',
 			'texte'   => '',
 			'boutons' => array(),
+			'alerte'  => '',
 		);
 		$attente = function ( $qui, $titre, $texte = '' ) use ( &$a ) {
 			/* translators: %s : rôle attendu. */
@@ -190,11 +285,47 @@ class ETR_Parcours {
 			$a['texte'] = __( 'Le matériel est libéré.', 'espace-traiteur' );
 			return $a;
 		}
+		// Pas encore confirmée par le traiteur : le bureau s'en occupe ; le terrain voit l'étape
+		// suivante, avec un avertissement (prévenu, pas bloqué).
+		$avertissement = '';
+		if ( 'confirmee' === $etape && ! $bureau ) {
+			$avertissement = sprintf( /* translators: %s : ce qui manque. */ __( 'Pas encore confirmée par le traiteur (%s).', 'espace-traiteur' ), implode( ', ', self::manques( $id ) ) );
+			$suite         = false;
+			foreach ( self::etapes( $id ) as $cle => $e ) {
+				if ( $suite && ! $e[1] ) {
+					$etape = $cle;
+					break;
+				}
+				$suite = $suite || 'confirmee' === $cle;
+			}
+		}
 		switch ( $etape ) {
+			case 'confirmee':
+				$manques = self::manques( $id );
+				if ( isset( $manques['devis_envoyer'] ) ) {
+					$moi( __( 'Envoyer le devis', 'espace-traiteur' ), __( 'Fixez le prix (onglet Finances), puis envoyez le devis : le traiteur l’accepte en ligne.', 'espace-traiteur' ) );
+					$a['boutons'][] = self::bouton_devis( $id );
+					$a['boutons'][] = self::lien( self::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) ), __( 'Voir le prix', 'espace-traiteur' ), false, 'suite', 'argent' );
+				} else {
+					$texte = ucfirst( implode( ', ', $manques ) ) . '. ';
+					$texte .= ETR_Modules::actif( 'relances' ) ? __( 'Le traiteur fait tout depuis son espace ; les rappels partent tout seuls.', 'espace-traiteur' ) : __( 'Le traiteur fait tout depuis son espace.', 'espace-traiteur' );
+					$moi( __( 'Obtenir l’accord du traiteur', 'espace-traiteur' ), $texte );
+					$a['a_moi']     = false; // Rien à faire tout de suite : on attend le traiteur.
+					$a['sur']       = __( 'En attente : le traiteur', 'espace-traiteur' );
+					$a['boutons'][] = self::lien( self::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) ), isset( $manques['acompte'] ) ? __( 'Noter un paiement reçu', 'espace-traiteur' ) : __( 'Voir les finances', 'espace-traiteur' ), true, 'suite', 'argent' );
+				}
+				break;
 			case 'validee':
 				if ( $bureau ) {
-					$moi( __( 'Valider ou refuser la demande', 'espace-traiteur' ), __( 'Vérifiez le matériel et les dates (onglet Matériel), puis décidez. Le traiteur est prévenu par e-mail.', 'espace-traiteur' ) );
-					$a['boutons'][] = self::bouton_decision( $id, 'validee', __( 'Valider la demande', 'espace-traiteur' ), true );
+					$avec_devis = ETR_Modules::actif( 'devis' ) && ! ETR_Devis::devis( $id ) && etr_get_lignes( $id );
+					if ( $avec_devis ) {
+						$moi( __( 'Valider la demande et envoyer le devis', 'espace-traiteur' ), __( 'Vérifiez le matériel, les dates (onglet Matériel) et le prix (onglet Finances). Le devis part avec la validation, dans un seul e-mail.', 'espace-traiteur' ) );
+						$a['boutons'][] = self::bouton_decision( $id, 'validee', __( 'Valider et envoyer le devis', 'espace-traiteur' ), true, true );
+						$a['boutons'][] = self::lien( self::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) ), __( 'Vérifier le prix', 'espace-traiteur' ), false, 'suite', 'argent' );
+					} else {
+						$moi( __( 'Valider ou refuser la demande', 'espace-traiteur' ), __( 'Vérifiez le matériel et les dates (onglet Matériel), puis décidez. Le traiteur est prévenu par e-mail.', 'espace-traiteur' ) );
+						$a['boutons'][] = self::bouton_decision( $id, 'validee', __( 'Valider la demande', 'espace-traiteur' ), true );
+					}
 					$a['boutons'][] = self::bouton_refus( $id );
 				} else {
 					$attente( __( 'le bureau', 'espace-traiteur' ), __( 'Demande pas encore validée', 'espace-traiteur' ) );
@@ -216,11 +347,14 @@ class ETR_Parcours {
 				break;
 			case 'chargee':
 				/* translators: 1 : chargés, 2 : colis, 3 : date de livraison. */
-				$texte = sprintf( __( '%1$s / %2$s colis scannés · livraison %3$s', 'espace-traiteur' ), number_format_i18n( $bilan['sortis'] ), number_format_i18n( $bilan['colis'] ), $quand );
-				if ( $livreur ) {
+				$texte = $bilan['sortis']
+					? sprintf( __( '%1$s / %2$s colis chargés · livraison %3$s', 'espace-traiteur' ), number_format_i18n( $bilan['sortis'] ), number_format_i18n( $bilan['colis'] ), $quand )
+					/* translators: 1 : colis, 2 : date de livraison. */
+					: sprintf( _n( '%1$s colis à charger · livraison %2$s', '%1$s colis à charger · livraison %2$s', $bilan['colis'], 'espace-traiteur' ), number_format_i18n( $bilan['colis'] ), $quand );
+				if ( $livreur || $prep ) {
 					$moi( __( 'Charger les colis dans le camion', 'espace-traiteur' ), $texte );
 					$a['boutons'][] = self::lien( self::url( array( 'vue' => 'scanner', 'mode' => 'sortie', 'd' => $id ) ), __( 'Scanner le chargement', 'espace-traiteur' ), true, 'scan' );
-					$a['boutons'][] = self::lien( self::url( array( 'vue' => 'livrer', 'id' => $id ) ), __( 'Passer à la livraison', 'espace-traiteur' ), false, 'camion' );
+					$a['boutons'][] = ETR_Operations::bouton_tout_compter( $id, 'sortie' );
 				} else {
 					$attente( __( 'le livreur', 'espace-traiteur' ), __( 'Commande prête, à charger', 'espace-traiteur' ), $texte );
 				}
@@ -243,8 +377,39 @@ class ETR_Parcours {
 					$attente( __( 'le livreur', 'espace-traiteur' ), __( 'Matériel chez le traiteur', 'espace-traiteur' ), $texte );
 				}
 				break;
-			case 'cloturee':
+			case 'facturee':
 				$ecarts = $reprise ? ETR_Operations::texte_ecarts( (int) $reprise['manquants'], (int) $reprise['casses'] ) : '';
+				if ( $bureau ) {
+					if ( $ecarts ) {
+						/* translators: %s : écarts. */
+						$moi( __( 'Régler les écarts, puis facturer', 'espace-traiteur' ), sprintf( __( 'À la reprise : %s. Chiffrez la casse (elle s’ajoute à la facture) ou retrouvez les manquants, puis établissez la facture.', 'espace-traiteur' ), $ecarts ) );
+					} else {
+						$moi( __( 'Établir et envoyer la facture', 'espace-traiteur' ), __( 'Matériel repris au complet. La facture part au traiteur par e-mail ; la demande se clôture quand elle est payée.', 'espace-traiteur' ) );
+					}
+					$a['boutons'][] = self::lien( self::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) ), __( 'Aller à la facture', 'espace-traiteur' ), true, 'suite', 'argent' );
+				} else {
+					$attente( __( 'le bureau', 'espace-traiteur' ), __( 'Facture à établir', 'espace-traiteur' ), $ecarts );
+				}
+				if ( $livreur && 'livree' === $statut ) {
+					$a['boutons'][] = self::lien( self::url( array( 'vue' => 'reprendre', 'id' => $id ) ), __( 'Refaire la reprise', 'espace-traiteur' ), false, 'reprise' );
+				}
+				break;
+			case 'cloturee':
+				$ecarts  = $reprise ? ETR_Operations::texte_ecarts( (int) $reprise['manquants'], (int) $reprise['casses'] ) : '';
+				$facture = ETR_Modules::actif( 'facture' ) ? ETR_Facture::facture( $id ) : array();
+				if ( $facture && empty( $facture['payee'] ) ) {
+					$reste = ETR_Facture::reglements( $id, $facture )['reste'];
+					/* translators: 1 : numéro, 2 : montant, 3 : date. */
+					$texte = sprintf( __( 'Facture %1$s envoyée : reste %2$s à payer avant le %3$s. La demande se clôture d’elle-même quand la facture est payée.', 'espace-traiteur' ), $facture['numero'], ETR_Devis::prix( $reste ), etr_format_date( $facture['echeance'] ) );
+					if ( $bureau ) {
+						$moi( __( 'Encaisser la facture', 'espace-traiteur' ), $texte );
+						$a['boutons'][] = self::lien( self::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) ), __( 'Noter le paiement', 'espace-traiteur' ), true, 'suite', 'argent' );
+						$a['boutons'][] = self::bouton_decision( $id, 'cloturee', __( 'Clôturer sans attendre', 'espace-traiteur' ), false );
+					} else {
+						$attente( __( 'le paiement', 'espace-traiteur' ), __( 'Facture envoyée', 'espace-traiteur' ) );
+					}
+					break;
+				}
 				if ( $bureau ) {
 					$moi( __( 'Régler les écarts puis clôturer', 'espace-traiteur' ), $ecarts ? sprintf( /* translators: %s : écarts. */ __( 'À la reprise : %s. Facturez la casse ou retrouvez les manquants (onglet Finances), puis clôturez.', 'espace-traiteur' ), $ecarts ) : '' );
 					$a['boutons'][] = self::bouton_decision( $id, 'cloturee', __( 'Clôturer la demande', 'espace-traiteur' ), true );
@@ -267,7 +432,18 @@ class ETR_Parcours {
 					$a['boutons'][] = self::lien( self::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) ), __( 'Aller à la facture', 'espace-traiteur' ), true, 'suite', 'argent' );
 				}
 		}
+		$a['alerte'] = $avertissement;
 		return $a;
+	}
+
+	/**
+	 * Bouton « Envoyer le devis » (même action que le panneau Devis).
+	 *
+	 * @param int $id Demande.
+	 * @return string HTML.
+	 */
+	private static function bouton_devis( $id ) {
+		return '<form method="post" class="etr-parcours__form" action="' . esc_url( self::url( array( 'vue' => 'demande', 'id' => $id ) ) ) . '">' . wp_nonce_field( 'etr_devis_' . $id, 'etr_nonce', true, false ) . '<input type="hidden" name="etr_gestion_action" value="devis"><input type="hidden" name="demande_id" value="' . (int) $id . '"><button type="submit" class="etr-btn">' . esc_html__( 'Envoyer le devis', 'espace-traiteur' ) . '</button></form>';
 	}
 
 	/**
@@ -321,9 +497,10 @@ class ETR_Parcours {
 	 * @param bool   $plein  Bouton principal.
 	 * @return string
 	 */
-	private static function bouton_decision( $id, $statut, $texte, $plein ) {
+	private static function bouton_decision( $id, $statut, $texte, $plein, $devis = false ) {
 		return '<form method="post" class="etr-parcours__form" action="' . esc_url( ETR_Gestion::url_demande( $id ) ) . '">' . wp_nonce_field( 'etr_gestion_decision_' . $id, 'etr_nonce', true, false )
 			. '<input type="hidden" name="etr_gestion_action" value="decision"><input type="hidden" name="demande_id" value="' . (int) $id . '"><input type="hidden" name="etr_statut" value="' . esc_attr( $statut ) . '">'
+			. ( $devis ? '<input type="hidden" name="etr_devis" value="1">' : '' )
 			. '<input type="hidden" name="etr_reponse" value="' . esc_attr( (string) get_post_meta( $id, '_etr_reponse', true ) ) . '">'
 			. '<button type="submit" class="etr-btn' . ( $plein ? '' : ' etr-btn--discret' ) . '">' . ETR_Gestion::icone( 'coche' ) . '<span>' . esc_html( $texte ) . '</span></button></form>';
 	}
@@ -381,6 +558,9 @@ class ETR_Parcours {
 		echo self::frise( $id, true ); // phpcs:ignore WordPress.Security.EscapeOutput -- échappé dans frise().
 		echo '<div class="etr-parcours__carte' . ( $a['a_moi'] ? ' est-a-moi' : '' ) . '">';
 		echo '<p class="etr-parcours__sur">' . esc_html( $a['sur'] ) . '</p><p class="etr-parcours__titre">' . esc_html( $a['titre'] ) . '</p>';
+		if ( ! empty( $a['alerte'] ) ) {
+			echo '<p class="etr-parcours__alerte">' . ETR_Gestion::icone( 'alerte' ) . '<span>' . esc_html( $a['alerte'] ) . '</span></p>'; // phpcs:ignore WordPress.Security.EscapeOutput -- icône statique.
+		}
 		if ( $a['texte'] ) {
 			echo '<p class="etr-parcours__texte">' . esc_html( $a['texte'] ) . '</p>';
 		}
@@ -404,13 +584,22 @@ class ETR_Parcours {
 	 * @return string[]
 	 */
 	public static function filtres() {
-		return array(
-			'validee'  => __( 'À valider', 'espace-traiteur' ),
+		$f = array( 'validee' => __( 'À valider', 'espace-traiteur' ) );
+		if ( self::avec_confirmation() ) {
+			$f['confirmee'] = __( 'À confirmer', 'espace-traiteur' );
+		}
+		$f += array(
 			'preparee' => __( 'À préparer', 'espace-traiteur' ),
 			'livrer'   => __( 'À charger et livrer', 'espace-traiteur' ),
 			'reprise'  => __( 'Chez le traiteur', 'espace-traiteur' ),
-			'cloturee' => __( 'À clôturer', 'espace-traiteur' ),
 		);
+		if ( ETR_Modules::actif( 'facture' ) ) {
+			$f['facturee'] = __( 'À facturer', 'espace-traiteur' );
+			$f['cloturee'] = __( 'À encaisser', 'espace-traiteur' );
+		} else {
+			$f['cloturee'] = __( 'À clôturer', 'espace-traiteur' );
+		}
+		return $f;
 	}
 
 	/**
@@ -564,6 +753,11 @@ class ETR_Parcours {
 		$libelle = $prepa['prete'] ? __( 'Voir', 'espace-traiteur' ) : ( $prepa['prepare'] ? __( 'Continuer', 'espace-traiteur' ) : __( 'Commencer', 'espace-traiteur' ) );
 		echo '<li class="etr-a-preparer__carte"><a href="' . esc_url( self::url( array( 'vue' => 'preparer', 'id' => $id ) ) ) . '" data-hors-ligne>';
 		echo '<span class="etr-a-preparer__tete"><strong>' . esc_html( ETR_Operations::traiteur( $id ) ) . '</strong><span>' . esc_html( get_the_title( $id ) ) . '</span></span>';
+		$manques = self::avec_confirmation() ? self::manques( $id ) : array();
+		if ( $manques ) {
+			// Prévenu, pas bloqué : préparer reste possible.
+			echo '<span class="etr-pastille-etat etr-pastille-etat--cours etr-a-preparer__confirmation">' . esc_html( sprintf( /* translators: %s : ce qui manque. */ __( 'Pas encore confirmée : %s', 'espace-traiteur' ), implode( ', ', $manques ) ) ) . '</span>';
+		}
 		/* translators: %s : date. */
 		echo '<span class="etr-a-preparer__quand">' . ETR_Gestion::icone( 'camion' ) . esc_html( ( $jour ? sprintf( __( 'Livraison %s', 'espace-traiteur' ), self::quand( $jour ) ) : __( 'Date de livraison à fixer', 'espace-traiteur' ) ) . ( $creneau ? ' · ' . $creneau : '' ) ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput -- icône statique.
 		echo '<span class="etr-a-preparer__progres"><span class="etr-prepa__barre"><span style="width:' . esc_attr( (string) $part ) . '%"></span></span><small>' . esc_html(

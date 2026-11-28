@@ -42,6 +42,7 @@ class ETR_Operations {
 		add_filter( 'etr_routes_api_equipe', array( __CLASS__, 'routes_autorisees' ) );
 		add_action( 'etr_rappels_horaires', array( __CLASS__, 'rappels_veille' ) );
 		add_action( 'etr_traiteur_demande_apres_suivi', array( 'ETR_Terrain', 'suivi_traiteur' ), 5 );
+		add_action( 'etr_gestion_action', array( __CLASS__, 'action_tout_compter' ) );
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -524,6 +525,95 @@ class ETR_Operations {
 	}
 
 	/**
+	 * Tous les colis chargés (ou revenus) d'un coup, sans scanner les étiquettes.
+	 *
+	 * @param int    $id   Demande.
+	 * @param string $mode sortie | retour.
+	 * @return array|WP_Error { comptes (colis ajoutés), bilan }
+	 */
+	public static function tout_compter( $id, $mode ) {
+		$bilan = self::bilan_colis( $id );
+		if ( ! $bilan['colis'] ) {
+			return new WP_Error( 'etr_colis', __( 'Les colis de cette commande ne sont pas encore comptés (préparation).', 'espace-traiteur' ), array( 'status' => 409 ) );
+		}
+		$scans   = self::scans( $id );
+		$comptes = 0;
+		for ( $numero = 1; $numero <= $bilan['colis']; $numero++ ) {
+			if ( ! empty( $scans[ $numero ][ $mode ] ) ) {
+				continue;
+			}
+			$r = self::scanner( $id, $numero, $mode ); // Mêmes contrôles qu'un scan (statut, numéro).
+			if ( is_wp_error( $r ) ) {
+				return $r;
+			}
+			$scans                               = self::scans( $id );
+			$scans[ $numero ][ $mode . '_manuel' ] = 1; // Compté sans étiquette.
+			update_post_meta( $id, self::META_COLIS, $scans );
+			++$comptes;
+		}
+		if ( $comptes ) {
+			ETR_Historique::ajouter(
+				$id,
+				'colis',
+				'sortie' === $mode
+					/* translators: %s : nombre de colis. */
+					? sprintf( _n( 'Chargement confirmé sans scanner (%s colis)', 'Chargement confirmé sans scanner (%s colis)', $comptes, 'espace-traiteur' ), number_format_i18n( $comptes ) )
+					/* translators: %s : nombre de colis. */
+					: sprintf( _n( 'Retour confirmé sans scanner (%s colis)', 'Retour confirmé sans scanner (%s colis)', $comptes, 'espace-traiteur' ), number_format_i18n( $comptes ) )
+			);
+		}
+		return array(
+			'comptes' => $comptes,
+			'bilan'   => self::bilan_colis( $id ),
+		);
+	}
+
+	/**
+	 * Formulaire « Tout est chargé » / « Tout est revenu » (sans scanner).
+	 *
+	 * @param int    $id     Demande.
+	 * @param string $mode   sortie | retour.
+	 * @param string $classe Classes du bouton.
+	 * @return string HTML.
+	 */
+	public static function bouton_tout_compter( $id, $mode, $classe = 'etr-btn etr-btn--discret' ) {
+		$sortie = 'sortie' === $mode;
+		$html   = '<form method="post" class="etr-tout-compter" action="' . esc_url( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id ) ) ) . '" data-confirmer="' . esc_attr( $sortie ? __( 'Tous les colis de cette commande sont dans le camion ?', 'espace-traiteur' ) : __( 'Tous les colis de cette commande sont revenus à l’entrepôt ?', 'espace-traiteur' ) ) . '">';
+		$html  .= wp_nonce_field( 'etr_tout_compter_' . $id, 'etr_nonce', true, false );
+		$html  .= '<input type="hidden" name="etr_gestion_action" value="tout_compter"><input type="hidden" name="demande_id" value="' . (int) $id . '"><input type="hidden" name="mode" value="' . esc_attr( $mode ) . '">';
+		$html  .= '<button type="submit" class="' . esc_attr( $classe ) . '">' . ETR_Gestion::icone( 'coche' ) . '<span>' . esc_html( $sortie ? __( 'Tout est chargé (sans scanner)', 'espace-traiteur' ) : __( 'Tout est revenu (sans scanner)', 'espace-traiteur' ) ) . '</span></button></form>';
+		return $html;
+	}
+
+	/**
+	 * Action « Tout est chargé / revenu ».
+	 *
+	 * @param string $action Action.
+	 */
+	public static function action_tout_compter( $action ) {
+		if ( 'tout_compter' !== $action ) {
+			return;
+		}
+		$id   = isset( $_POST['demande_id'] ) ? absint( $_POST['demande_id'] ) : 0;
+		$mode = isset( $_POST['mode'] ) && 'retour' === sanitize_key( wp_unslash( $_POST['mode'] ) ) ? 'retour' : 'sortie';
+		check_admin_referer( 'etr_tout_compter_' . $id, 'etr_nonce' );
+		if ( ! $id || ! self::autorise( 'terrain' ) || ! ETR_Gestion::demande_visible( $id ) ) {
+			wp_die( esc_html__( 'Action réservée à l’équipe du terrain.', 'espace-traiteur' ), '', array( 'response' => 403 ) );
+		}
+		$r = self::sous_verrou(
+			$id,
+			function () use ( $id, $mode ) {
+				return self::tout_compter( $id, $mode );
+			}
+		);
+		if ( is_wp_error( $r ) ) {
+			wp_die( esc_html( $r->get_error_message() ), '', array( 'response' => 409, 'back_link' => true ) );
+		}
+		wp_safe_redirect( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => 'sortie' === $mode ? 'charge' : 'revenu' ) ) );
+		exit;
+	}
+
+	/**
 	 * Livraison signée.
 	 *
 	 * @param int    $id         Demande.
@@ -628,7 +718,15 @@ class ETR_Operations {
 		do_action( 'etr_reprise_enregistree', $id, $lignes ); // Matériel en réparation, casse facturée.
 		$ecarts = self::texte_ecarts( $manquants, $casses );
 		ETR_Historique::ajouter( $id, 'reprise', ( $ecarts ? sprintf( /* translators: %s : écarts. */ __( 'Matériel repris : %s', 'espace-traiteur' ), $ecarts ) : __( 'Matériel repris, complet et en bon état', 'espace-traiteur' ) ) . ( $note ? ' — ' . $note : '' ) );
-		$cloturee = ! $ecarts && etr_changer_statut( $id, 'cloturee' );
+		// Sans écart : clôture tout de suite, sauf avec la facture (elle part d'abord ; la demande se
+		// clôture au paiement). Facture établie et envoyée tout de suite si c'est réglé ainsi.
+		$facture  = ETR_Modules::actif( 'facture' );
+		$cloturee = ! $ecarts && ! $facture && etr_changer_statut( $id, 'cloturee' );
+		$facturee = false;
+		if ( ! $ecarts && $facture && ETR_Facture::parametres()['cloture'] && ! ETR_Facture::facture( $id ) && etr_get_lignes( $id ) ) {
+			$f        = ETR_Facture::etablir( $id );
+			$facturee = ! is_wp_error( $f ) && ETR_Facture::envoyer( $id );
+		}
 		ETR_Push::notifier(
 			'bureau',
 			$ecarts
@@ -636,7 +734,7 @@ class ETR_Operations {
 				? sprintf( __( 'Reprise avec écarts : %s', 'espace-traiteur' ), self::traiteur( $id ) )
 				/* translators: %s : traiteur. */
 				: sprintf( __( 'Matériel repris : %s', 'espace-traiteur' ), self::traiteur( $id ) ),
-			get_the_title( $id ) . ' · ' . ( $ecarts ? $ecarts : ( $cloturee ? __( 'complet, demande clôturée', 'espace-traiteur' ) : __( 'complet', 'espace-traiteur' ) ) ),
+			get_the_title( $id ) . ' · ' . ( $ecarts ? $ecarts : ( $cloturee ? __( 'complet, demande clôturée', 'espace-traiteur' ) : ( $facturee ? __( 'complet, facture envoyée', 'espace-traiteur' ) : __( 'complet', 'espace-traiteur' ) ) ) ),
 			$id,
 			'',
 			'reprise'
@@ -646,6 +744,7 @@ class ETR_Operations {
 			'casses'    => $casses,
 			'ecarts'    => '' !== $ecarts,
 			'cloturee'  => $cloturee,
+			'facturee'  => $facturee,
 		);
 	}
 
@@ -1213,7 +1312,7 @@ class ETR_Operations {
 						return $resultat;
 					}
 				}
-				$resultat['url'] = ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => $resultat['ecarts'] ? 'reprise_ecarts' : 'reprise' ) );
+				$resultat['url'] = ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => $resultat['ecarts'] ? 'reprise_ecarts' : ( empty( $resultat['cloturee'] ) ? 'reprise_facture' : 'reprise' ) ) );
 				return rest_ensure_response( $resultat );
 			}
 		);

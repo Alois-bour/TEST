@@ -1405,7 +1405,8 @@ html:active-view-transition-type(onglet)::view-transition-new(etr-contenu) { ani
 /* ------------------------------------------------------------------ */
 
 .etr-parcours { display: flex; flex-direction: column; gap: 16px; padding: 18px 20px 20px; border: 1px solid var(--etr-trait); border-radius: 16px; background: var(--etr-fond-carte, #fff); }
-.etr-parcours__frise { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; counter-reset: none; }
+.etr-parcours__frise { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(64px, 1fr); margin: 0; padding: 0; list-style: none; counter-reset: none; overflow-x: auto; scrollbar-width: none; }
+.etr-parcours__frise::-webkit-scrollbar { display: none; }
 .etr-parcours__etape { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; text-align: center; }
 /* Trait entre les étapes */
 .etr-parcours__etape::before { content: ""; position: absolute; top: 13px; right: 50%; left: -50%; height: 2px; background: var(--etr-trait); }
@@ -1488,8 +1489,9 @@ html:active-view-transition-type(onglet)::view-transition-new(etr-contenu) { ani
 
 @media (max-width: 640px) {
 	.etr-parcours { padding: 14px 14px 16px; }
-	/* Les sept étapes tiennent sur un iPhone (plus de défilement). */
-	.etr-parcours__frise { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+	/* Jusqu'à neuf étapes : la frise défile au doigt, l'étape en cours est centrée (app.js). */
+	.etr-parcours__frise { grid-auto-columns: minmax(64px, 1fr); overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+	.etr-parcours__frise::-webkit-scrollbar { display: none; }
 	.etr-parcours__puce { width: 24px; height: 24px; font-size: 11px; }
 	.etr-parcours__etape::before { top: 11px; }
 	.etr-parcours__nom { font-size: 10px; letter-spacing: -.01em; }
@@ -1668,3 +1670,14 @@ html:active-view-transition-type(onglet)::view-transition-new(etr-contenu) { ani
 @media (pointer: coarse) and (max-width: 900px) {
 	.etr-gestion .etr-app__logo { margin-bottom: 0; }
 }
+
+/* « Tout est chargé / revenu » sans scanner (3.5.0) */
+.etr-tout-compter { display: contents; }
+.etr-scanner__sans-scan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 12px 14px; border: 1px dashed var(--etr-trait); border-radius: 12px; }
+.etr-app .etr-scanner__sans-scan p { margin: 0; }
+
+/* Parcours : confirmation du traiteur (3.5.0) */
+.etr-app .etr-a-preparer__confirmation { align-self: flex-start; margin: 2px 0 0; }
+.etr-parcours__detail { padding: 0 3px; overflow-wrap: anywhere; }
+.etr-app .etr-parcours__alerte { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--etr-ambre-clair); color: var(--etr-ambre); font-size: 14px; font-weight: 500; }
+.etr-parcours__alerte .etr-icone { flex: none; width: 18px; height: 18px; margin-top: 1px; }

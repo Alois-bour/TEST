@@ -166,7 +166,7 @@ class ETR_Finances {
 					'montant' => (float) ( $stripe && isset( $s['caution']['montant'] ) ? $s['caution']['montant'] : $a['caution'] ),
 					'date'    => $reprise,
 					'forme'   => $stripe ? ( 'bloquee' === $s['caution']['statut'] ? __( 'empreinte bancaire', 'espace-traiteur' ) : __( 'carte enregistrée', 'espace-traiteur' ) ) : __( 'reçue', 'espace-traiteur' ),
-					'retard'  => 'cloturee' === $statut, // Matériel revenu : la caution est à rendre.
+					'retard'  => 'cloturee' === $statut || (bool) ETR_Operations::reprise( $id ), // Matériel revenu : la caution est à rendre.
 				);
 			}
 

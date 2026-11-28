@@ -22,6 +22,13 @@ class ETR_Notifications {
 	public static $decision_bureau = false;
 
 	/**
+	 * Validation envoyée avec le devis : l'e-mail du devis annonce aussi la validation.
+	 *
+	 * @var bool
+	 */
+	public static $avec_devis = false;
+
+	/**
 	 * Hooks.
 	 */
 	public static function init() {
@@ -229,7 +236,7 @@ class ETR_Notifications {
 	 */
 	public static function statut_change( $demande_id, $ancien, $nouveau ) {
 		$user = get_userdata( (int) get_post_field( 'post_author', $demande_id ) );
-		if ( ! $user || ! is_email( $user->user_email ) ) {
+		if ( ! $user || ! is_email( $user->user_email ) || ( self::$avec_devis && 'validee' === $nouveau ) ) {
 			return;
 		}
 		$statuts = etr_statuts();

@@ -419,7 +419,7 @@ trait ETR_Gestion_Demandes {
 			'validee'    => __( 'Le matériel est réservé.', 'espace-traiteur' ),
 			'refusee'    => __( 'Le matériel est libéré.', 'espace-traiteur' ),
 			'livree'     => __( 'Le matériel est chez le traiteur.', 'espace-traiteur' ),
-			'cloturee'   => __( 'Matériel repris, dossier terminé.', 'espace-traiteur' ),
+			'cloturee'   => ETR_Modules::actif( 'facture' ) ? __( 'Facture payée, dossier terminé.', 'espace-traiteur' ) : __( 'Matériel repris, dossier terminé.', 'espace-traiteur' ),
 			'annulee'    => __( 'Annulée, le matériel est libéré.', 'espace-traiteur' ),
 		);
 		// Sur téléphone, ce panneau s'ouvre en feuille depuis la barre d'action du bas (app.js).
@@ -433,6 +433,9 @@ trait ETR_Gestion_Demandes {
 			echo '<span class="etr-decision__puce" aria-hidden="true"></span><span><strong>' . esc_html( $libelle ) . '</strong><small>' . esc_html( isset( $aides[ $cle ] ) ? $aides[ $cle ] : '' ) . '</small></span></label>';
 		}
 		echo '</div></fieldset>';
+		if ( 'en_attente' === $statut && ETR_Modules::actif( 'devis' ) && ! ETR_Devis::devis( $id ) ) {
+			echo '<label class="etr-case etr-decision__devis"><input type="checkbox" name="etr_devis" value="1" checked><span>' . esc_html__( 'En validant, envoyer aussi le devis (un seul e-mail au traiteur)', 'espace-traiteur' ) . '</span></label>';
+		}
 		echo '<div class="etr-champ"><label for="etr-reponse">' . esc_html__( 'Message au traiteur', 'espace-traiteur' ) . ' <span class="etr-champ__option">' . esc_html__( '(facultatif)', 'espace-traiteur' ) . '</span></label>';
 		echo '<textarea id="etr-reponse" name="etr_reponse" rows="4" placeholder="' . esc_attr__( 'Précisions sur la livraison, article remplacé…', 'espace-traiteur' ) . '">' . esc_textarea( (string) get_post_meta( $id, '_etr_reponse', true ) ) . '</textarea></div>';
 		echo '<p class="etr-muted">' . esc_html__( 'Le traiteur voit ce message dans son espace. S’il change de statut, il reçoit aussi un e-mail.', 'espace-traiteur' ) . '</p>';
