@@ -1,0 +1,127 @@
+# Vérifie chaque pull request avant la fusion : syntaxe PHP, tests unitaires, puis tests de
+# bout en bout dans un vrai WordPress (MySQL) piloté par un navigateur (Chromium).
+# Le déploiement (deployer.yml) ne se lance qu'après la fusion dans main.
+
+name: Tests
+
+on:
+  pull_request:
+  workflow_dispatch: # bouton « Run workflow » pour relancer à la main
+
+permissions:
+  contents: read
+
+# Un nouvel envoi sur la même branche annule la vérification précédente.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    name: Syntaxe et tests unitaires (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.3'] # Version minimale annoncée par le plugin, et récente.
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: none
+
+      - name: Vérifier la syntaxe PHP
+        run: |
+          find . -name '*.php' -not -path './.git/*' -not -path './tests/e2e/node_modules/*' -print0 | xargs -0 -n1 php -l > /dev/null
+          echo "Syntaxe PHP correcte."
+
+      - name: Lancer les tests unitaires
+        run: php tests/executer.php
+
+  navigateur:
+    name: Tests dans le navigateur
+    runs-on: ubuntu-latest
+    needs: php
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wp
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      WP_DIR: /tmp/wordpress
+      WP_URL: http://127.0.0.1:8099
+      WP_CLI: /tmp/wp-cli.phar
+      DB_NAME: wp
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_HOST: 127.0.0.1
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli, gd, mbstring, openssl
+          coverage: none
+          tools: none
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Installer WP-CLI
+        run: curl -sSL -o "$WP_CLI" https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+
+      - name: Installer WordPress et le plugin
+        run: bash tests/e2e/installer.sh
+
+      - name: Démarrer le serveur web
+        run: |
+          (php -S 127.0.0.1:8099 -t "$WP_DIR" tests/e2e/routeur.php > /tmp/serveur.log 2>&1 &)
+          for i in $(seq 1 30); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' "$WP_URL/")" = 200 ] && exit 0
+            sleep 1
+          done
+          echo "::error::Le serveur web de test ne répond pas."; cat /tmp/serveur.log; exit 1
+
+      - name: Installer le navigateur
+        working-directory: tests/e2e
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Lancer les tests dans le navigateur
+        run: node tests/e2e/lancer.js
+
+      - name: Garder les captures et journaux en cas d'échec
+        if: failure()
+        run: |
+          mkdir -p tests/e2e/resultats
+          cp /tmp/serveur.log tests/e2e/resultats/ 2>/dev/null || true
+          cp "$WP_DIR/wp-content/debug.log" tests/e2e/resultats/ 2>/dev/null || true
+          echo "::group::Journal PHP de WordPress (fin)"; tail -n 60 "$WP_DIR/wp-content/debug.log" 2>/dev/null || echo "(vide)"; echo "::endgroup::"
+          echo "::group::Journal du serveur web (fin)"; tail -n 60 /tmp/serveur.log 2>/dev/null || echo "(vide)"; echo "::endgroup::"
+          grep "wp_version =" "$WP_DIR/wp-includes/version.php" || true
+
+      - name: Envoyer les captures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultats-tests
+          path: tests/e2e/resultats/
+          retention-days: 7

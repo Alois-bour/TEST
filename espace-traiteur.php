@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Espace Traiteur
  * Description:       Espace privé pour les traiteurs : chaque traiteur se connecte à son espace et fait ses demandes de mobilier, vaisselle, linge et matériel, à partir des produits WooCommerce du site.
- * Version:           3.3.3
+ * Version:           3.4.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * License:           GPL-2.0-or-later
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ETR_VERSION', '3.3.3' );
+define( 'ETR_VERSION', '3.4.0' );
 define( 'ETR_FILE', __FILE__ );
 define( 'ETR_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ETR_URL', plugin_dir_url( __FILE__ ) );
@@ -43,12 +43,14 @@ require_once ETR_DIR . 'includes/class-etr-cles-acces.php';
 require_once ETR_DIR . 'includes/class-etr-traiteur-direct.php';
 require_once ETR_DIR . 'includes/class-etr-materiel.php';
 require_once ETR_DIR . 'includes/class-etr-devis.php';
+require_once ETR_DIR . 'includes/class-etr-relances.php';
 require_once ETR_DIR . 'includes/class-etr-pilotage.php';
 require_once ETR_DIR . 'includes/class-etr-estimation.php';
 require_once ETR_DIR . 'includes/class-etr-logistique.php';
 require_once ETR_DIR . 'includes/class-etr-traiteur-plus.php';
 require_once ETR_DIR . 'includes/class-etr-stock-plus.php';
 require_once ETR_DIR . 'includes/class-etr-facture.php';
+require_once ETR_DIR . 'includes/class-etr-finances.php';
 require_once ETR_DIR . 'includes/class-etr-stripe.php';
 require_once ETR_DIR . 'includes/class-etr-admin.php';
 require_once ETR_DIR . 'includes/class-etr-frontend.php';
@@ -87,6 +89,8 @@ add_action(
 		ETR_Traiteur_Direct::init();
 		ETR_Materiel::init();
 		ETR_Devis::init();
+		ETR_Relances::init();
+		ETR_Finances::init();
 		ETR_Pilotage::init();
 		ETR_Estimation::init();
 		ETR_Logistique::init();

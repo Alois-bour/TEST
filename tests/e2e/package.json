@@ -1,0 +1,11 @@
+{
+  "name": "espace-traiteur-e2e",
+  "private": true,
+  "description": "Tests de bout en bout du plugin Espace traiteur (WordPress de test + Chromium).",
+  "scripts": {
+    "test": "node lancer.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
