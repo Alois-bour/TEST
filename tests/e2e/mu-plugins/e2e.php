@@ -17,6 +17,7 @@ add_filter(
 	function ( $retour, $mail ) {
 		$ligne = 'A: ' . implode( ', ', (array) $mail['to'] ) . "\nOBJET: " . $mail['subject'] . "\n" . wp_strip_all_tags( $mail['message'] ) . "\n-----\n";
 		file_put_contents( WP_CONTENT_DIR . '/e2e-mails.log', $ligne, FILE_APPEND );
+		do_action( 'wp_mail_succeeded', $mail ); // Comme un envoi réussi (relevé de la page Santé).
 		return true;
 	},
 	10,

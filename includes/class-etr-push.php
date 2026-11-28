@@ -1005,13 +1005,23 @@ class ETR_Push {
 		} elseif ( function_exists( 'litespeed_finish_request' ) ) {
 			litespeed_finish_request();
 		}
+		$ok     = 0;
+		$echecs = array();
 		foreach ( $file as $element ) {
 			list( $user_id, $message ) = $element;
 			foreach ( self::appareils( $user_id ) as $appareil ) {
-				if ( 'expire' === self::envoyer( $appareil, $message ) ) {
+				$resultat = self::envoyer( $appareil, $message );
+				if ( true === $resultat ) {
+					++$ok;
+				} elseif ( 'expire' === $resultat ) {
 					self::retirer_appareil( $user_id, $appareil['endpoint'] ); // Notifications désactivées ou app supprimée.
+				} else {
+					$echecs[] = (string) $resultat;
 				}
 			}
+		}
+		if ( $ok || $echecs ) {
+			ETR_Sante::evenement( 'push', ! $echecs, $echecs ? reset( $echecs ) : '' ); // Relevé de la page Santé.
 		}
 	}
 

@@ -769,6 +769,7 @@ class ETR_Stripe {
 		}
 		/* translators: 1 : type, 2 : montant. */
 		ETR_Historique::ajouter( $id, 'paiement', sprintf( __( '%1$s payé en ligne : %2$s (Stripe)', 'espace-traiteur' ), 'acompte' === $type ? __( 'Acompte', 'espace-traiteur' ) : __( 'Solde de la facture', 'espace-traiteur' ), ETR_Devis::prix( $montant ) ), 0 );
+		ETR_Sante::evenement( 'stripe', true ); // Relevé de la page Santé.
 		/* translators: 1 : type, 2 : traiteur. */
 		ETR_Push::notifier( 'bureau', sprintf( __( '%1$s payé : %2$s', 'espace-traiteur' ), 'acompte' === $type ? __( 'Acompte', 'espace-traiteur' ) : __( 'Facture', 'espace-traiteur' ), $traiteur ), get_the_title( $id ) . ' · ' . ETR_Devis::prix( $montant ), $id, '', 'paiement' );
 		self::recu_traiteur( $id, 'acompte' === $type ? __( 'Acompte reçu, merci', 'espace-traiteur' ) : __( 'Facture réglée, merci', 'espace-traiteur' ), get_the_title( $id ) . ' · ' . ETR_Devis::prix( $montant ) );
@@ -851,6 +852,7 @@ class ETR_Stripe {
 		if ( ! ETR_Modules::actif( 'stripe' ) || ! self::signature_valide( $requete->get_body(), (string) $requete->get_header( 'stripe_signature' ), $p['webhook'] ) ) {
 			return new WP_Error( 'etr_signature', 'Signature invalide.', array( 'status' => 400 ) );
 		}
+		ETR_Sante::evenement( 'webhook', true ); // Relevé de la page Santé : Stripe joint bien le site.
 		$evenement = json_decode( $requete->get_body(), true );
 		$type      = isset( $evenement['type'] ) ? $evenement['type'] : '';
 		if ( in_array( $type, array( 'checkout.session.completed', 'checkout.session.async_payment_succeeded' ), true ) && isset( $evenement['data']['object'] ) ) {
