@@ -731,6 +731,7 @@ class ETR_Stripe {
 			ETR_Historique::ajouter( $id, 'paiement', __( 'Caution : carte enregistrée en ligne (Stripe)', 'espace-traiteur' ), 0 );
 			/* translators: %s : traiteur. */
 			ETR_Push::notifier( 'bureau', sprintf( __( 'Caution enregistrée : %s', 'espace-traiteur' ), $traiteur ), get_the_title( $id ), $id, '', 'paiement' );
+			self::recu_traiteur( $id, __( 'Caution enregistrée, merci', 'espace-traiteur' ), get_the_title( $id ) );
 			return true;
 		}
 
@@ -753,6 +754,7 @@ class ETR_Stripe {
 			ETR_Historique::ajouter( $id, 'paiement', sprintf( __( 'Caution : empreinte bancaire de %s déposée (Stripe)', 'espace-traiteur' ), ETR_Devis::prix( $montant ) ), 0 );
 			/* translators: %s : traiteur. */
 			ETR_Push::notifier( 'bureau', sprintf( __( 'Empreinte déposée : %s', 'espace-traiteur' ), $traiteur ), get_the_title( $id ) . ' · ' . ETR_Devis::prix( $montant ), $id, '', 'paiement' );
+			self::recu_traiteur( $id, __( 'Caution enregistrée, merci', 'espace-traiteur' ), get_the_title( $id ) . ' · ' . sprintf( /* translators: %s : montant. */ __( 'empreinte de %s, rien n’est débité', 'espace-traiteur' ), ETR_Devis::prix( $montant ) ) );
 			return true;
 		}
 		if ( 'succeeded' !== $pi['status'] ) {
@@ -769,7 +771,19 @@ class ETR_Stripe {
 		ETR_Historique::ajouter( $id, 'paiement', sprintf( __( '%1$s payé en ligne : %2$s (Stripe)', 'espace-traiteur' ), 'acompte' === $type ? __( 'Acompte', 'espace-traiteur' ) : __( 'Solde de la facture', 'espace-traiteur' ), ETR_Devis::prix( $montant ) ), 0 );
 		/* translators: 1 : type, 2 : traiteur. */
 		ETR_Push::notifier( 'bureau', sprintf( __( '%1$s payé : %2$s', 'espace-traiteur' ), 'acompte' === $type ? __( 'Acompte', 'espace-traiteur' ) : __( 'Facture', 'espace-traiteur' ), $traiteur ), get_the_title( $id ) . ' · ' . ETR_Devis::prix( $montant ), $id, '', 'paiement' );
+		self::recu_traiteur( $id, 'acompte' === $type ? __( 'Acompte reçu, merci', 'espace-traiteur' ) : __( 'Facture réglée, merci', 'espace-traiteur' ), get_the_title( $id ) . ' · ' . ETR_Devis::prix( $montant ) );
 		return true;
+	}
+
+	/**
+	 * Reçu dans la cloche (et sur l'iPhone) du traiteur de la demande.
+	 *
+	 * @param int    $id    Demande.
+	 * @param string $titre Titre.
+	 * @param string $texte Texte.
+	 */
+	private static function recu_traiteur( $id, $titre, $texte ) {
+		ETR_Push::notifier_traiteur( (int) get_post_field( 'post_author', $id ), $titre, $texte, $id, 'paiement' );
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -1044,7 +1058,7 @@ class ETR_Stripe {
 		/* translators: %s : montant. */
 		ETR_Historique::ajouter( $id, 'paiement', sprintf( __( 'Caution débitée de %s (Stripe)', 'espace-traiteur' ), ETR_Devis::prix( $montant ) ) );
 		/* translators: %s : montant. */
-		ETR_Traiteur_Direct::prevenir( $id, __( 'Caution débitée', 'espace-traiteur' ), sprintf( __( '%1$s : %2$s ont été débités pour la casse et les manquants constatés à la reprise.', 'espace-traiteur' ), get_the_title( $id ), ETR_Devis::prix( $montant ) ) );
+		ETR_Traiteur_Direct::prevenir( $id, __( 'Caution débitée', 'espace-traiteur' ), sprintf( __( '%1$s : %2$s ont été débités pour la casse et les manquants constatés à la reprise.', 'espace-traiteur' ), get_the_title( $id ), ETR_Devis::prix( $montant ) ), true, '', 'paiement' );
 		return true;
 	}
 

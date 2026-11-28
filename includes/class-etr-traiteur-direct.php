@@ -64,13 +64,15 @@ class ETR_Traiteur_Direct {
 	 * @param string $titre Titre court (notification, objet de l'e-mail).
 	 * @param string $texte Texte.
 	 * @param bool   $mail  Envoyer aussi un e-mail.
+	 * @param string $lien  Page à ouvrir (sinon la demande).
+	 * @param string $type  Type (icône de la cloche).
 	 */
-	public static function prevenir( $id, $titre, $texte, $mail = true, $lien = '' ) {
+	public static function prevenir( $id, $titre, $texte, $mail = true, $lien = '', $type = '' ) {
 		$user = self::traiteur( $id );
 		if ( ! $user ) {
 			return;
 		}
-		ETR_Push::notifier_traiteur( $user->ID, $titre, $texte, $id );
+		ETR_Push::notifier_traiteur( $user->ID, $titre, $texte, $id, $type, $lien );
 		if ( $mail && is_email( $user->user_email ) ) {
 			/* translators: 1 : site, 2 : numéro, 3 : titre. */
 			$objet  = sprintf( __( '[%1$s] Demande #%2$d : %3$s', 'espace-traiteur' ), etr_nom_site(), $id, $titre );
@@ -171,7 +173,7 @@ class ETR_Traiteur_Direct {
 		);
 		$user = self::traiteur( $id );
 		if ( $user && isset( $textes[ $nouveau ] ) ) {
-			ETR_Push::notifier_traiteur( $user->ID, $textes[ $nouveau ], get_the_title( $id ), $id );
+			ETR_Push::notifier_traiteur( $user->ID, $textes[ $nouveau ], get_the_title( $id ), $id, 'statut' );
 		}
 	}
 
@@ -185,7 +187,7 @@ class ETR_Traiteur_Direct {
 		$livraison = ETR_Operations::livraison( $id );
 		if ( $user ) {
 			/* translators: %s : personne qui a signé. */
-			ETR_Push::notifier_traiteur( $user->ID, __( 'Matériel livré', 'espace-traiteur' ), get_the_title( $id ) . ( $livraison ? ' · ' . sprintf( __( 'réceptionné par %s', 'espace-traiteur' ), $livraison['signataire'] ) : '' ), $id );
+			ETR_Push::notifier_traiteur( $user->ID, __( 'Matériel livré', 'espace-traiteur' ), get_the_title( $id ) . ( $livraison ? ' · ' . sprintf( __( 'réceptionné par %s', 'espace-traiteur' ), $livraison['signataire'] ) : '' ), $id, 'livree' );
 		}
 	}
 
@@ -246,7 +248,10 @@ class ETR_Traiteur_Direct {
 			$id,
 			'livraison' === $etape ? __( 'Votre livreur est en route', 'espace-traiteur' ) : __( 'Notre livreur arrive pour la reprise', 'espace-traiteur' ),
 			/* translators: 1 : événement, 2 : heure. */
-			sprintf( __( '%1$s : arrivée prévue vers %2$s.', 'espace-traiteur' ), get_the_title( $id ), $heure )
+			sprintf( __( '%1$s : arrivée prévue vers %2$s.', 'espace-traiteur' ), get_the_title( $id ), $heure ),
+			true,
+			'',
+			'en_route'
 		);
 		return rest_ensure_response(
 			array(
@@ -404,7 +409,7 @@ class ETR_Traiteur_Direct {
 		if ( '' !== $texte ) {
 			$texte = mb_substr( $texte, 0, self::MAX_MESSAGE );
 			self::ajouter_message( $id, $texte, true );
-			self::prevenir( $id, __( 'Nouveau message de notre équipe', 'espace-traiteur' ), $texte );
+			self::prevenir( $id, __( 'Nouveau message de notre équipe', 'espace-traiteur' ), $texte, true, etr_url( array( 'etr_vue' => 'demande', 'id' => $id ) ) . '#etr-messages', 'message' );
 		}
 		wp_safe_redirect( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => 'message_envoye' ) ) . '#etr-messages' );
 		exit;

@@ -727,6 +727,72 @@ class ETR_Push {
 	}
 
 	/**
+	 * Cloche : dernières notifications (équipe et espace traiteur), les nouvelles marquées.
+	 *
+	 * @param int    $user_id Compte.
+	 * @param float  $vu      Heure de la lecture précédente.
+	 * @param string $vide    Texte sans notification.
+	 */
+	public static function afficher_boite( $user_id, $vu, $vide ) {
+		$boite  = self::boite( $user_id );
+		$types  = self::types();
+		$icones = array(
+			'nouvelle'         => 'demandes',
+			'annulee_traiteur' => 'alerte',
+			'annulee'          => 'alerte',
+			'livree'           => 'camion',
+			'affectation'      => 'camion',
+			'reprise'          => 'reprise',
+			'incident'         => 'alerte',
+			'relance'          => 'alerte',
+			'validee'          => 'coche',
+			'prete'            => 'coche',
+			'rappel'           => 'calendrier',
+			'message'          => 'message',
+			'devis'            => 'facture',
+			'contrat'          => 'facture',
+			'paiement'         => 'finances',
+			'stock'            => 'inventaire',
+			'avis'             => 'fete',
+			// Espace traiteur.
+			'devis_pret'       => 'facture',
+			'statut'           => 'coche',
+			'en_route'         => 'camion',
+			'facture'          => 'facture',
+			'releve'           => 'alerte',
+			'dates'            => 'calendrier',
+		);
+		echo '<section class="etr-panneau etr-boite" aria-labelledby="etr-boite-titre"><h2 class="etr-panneau__titre" id="etr-boite-titre">' . esc_html__( 'Récentes', 'espace-traiteur' ) . '</h2>';
+		if ( ! $boite ) {
+			echo '<p class="etr-muted">' . esc_html( $vide ) . '</p></section>';
+			return;
+		}
+		$jour = '';
+		echo '<ul class="etr-boite__liste">';
+		foreach ( $boite as $n ) {
+			$t      = (int) $n['t'];
+			$date   = wp_date( 'Y-m-d', $t );
+			$groupe = current_time( 'Y-m-d' ) === $date ? __( 'Aujourd’hui', 'espace-traiteur' ) : ( wp_date( 'Y-m-d', time() - DAY_IN_SECONDS ) === $date ? __( 'Hier', 'espace-traiteur' ) : wp_date( 'l j F', $t ) );
+			if ( $groupe !== $jour ) {
+				$jour = $groupe;
+				echo '<li class="etr-boite__jour" aria-hidden="true">' . esc_html( $groupe ) . '</li>';
+			}
+			$nouvelle = (float) $n['t'] > $vu;
+			$heure    = time() - $t < HOUR_IN_SECONDS ? sprintf( /* translators: %s : durée. */ __( 'il y a %s', 'espace-traiteur' ), human_time_diff( $t ) ) : wp_date( get_option( 'time_format', 'H:i' ), $t );
+			$libelle  = isset( $types[ $n['type'] ] ) ? $types[ $n['type'] ][1] : '';
+			$url      = $n['url'];
+			echo '<li class="etr-boite__element' . ( $nouvelle ? ' est-nouvelle' : '' ) . ( 'paiement' === $n['type'] ? ' est-paiement' : '' ) . '">';
+			echo $url ? '<a href="' . esc_url( $url ) . '">' : '<div>';
+			echo '<span class="etr-boite__icone" aria-hidden="true">' . ETR_Frontend::icone( isset( $icones[ $n['type'] ] ) ? $icones[ $n['type'] ] : 'cloche' ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput -- icône statique.
+			echo '<span class="etr-boite__texte"><strong>' . esc_html( $n['titre'] ) . '</strong>' . ( $n['texte'] ? '<span>' . esc_html( $n['texte'] ) . '</span>' : '' ) . '</span>';
+			echo '<time class="etr-boite__heure" datetime="' . esc_attr( wp_date( 'c', $t ) ) . '"' . ( $libelle ? ' title="' . esc_attr( $libelle ) . '"' : '' ) . '>' . ( $nouvelle ? '<span class="screen-reader-text">' . esc_html__( 'Nouvelle', 'espace-traiteur' ) . ' · </span>' : '' ) . esc_html( $heure ) . '</time>';
+			echo $url ? '</a>' : '</div>';
+			echo '</li>';
+		}
+		echo '</ul></section>';
+	}
+
+	/**
 	 * Nombre de notifications arrivées depuis la dernière ouverture de la cloche.
 	 *
 	 * @param int $user_id Compte.
@@ -757,27 +823,57 @@ class ETR_Push {
 	}
 
 	/**
-	 * Notification à un traiteur (espace traiteur installé, fonction « push_traiteur »).
+	 * Notification à un traiteur : toujours gardée dans la cloche de son espace ; envoyée aussi sur
+	 * son iPhone si la fonction « push_traiteur » est active et l'espace installé avec les alertes.
 	 *
 	 * @param int    $user_id    Traiteur.
 	 * @param string $titre      Titre.
 	 * @param string $texte      Texte.
 	 * @param int    $demande_id Demande ouverte au toucher.
+	 * @param string $type       Type (icône de la cloche) : devis_pret, statut, livree, message…
+	 * @param string $url        Page ouverte au toucher (sinon la demande, ou l'accueil de l'espace).
 	 */
-	public static function notifier_traiteur( $user_id, $titre, $texte, $demande_id = 0 ) {
-		if ( ! ETR_Modules::actif( 'push_traiteur' ) || ! etr_est_traiteur( $user_id ) || ! self::appareils( $user_id ) ) {
+	public static function notifier_traiteur( $user_id, $titre, $texte, $demande_id = 0, $type = '', $url = '' ) {
+		$user_id = (int) $user_id;
+		if ( ! $user_id ) {
+			return;
+		}
+		// Une demande se partage entre les comptes de la société (fonction « multi_comptes ») :
+		// chacun la voit, chacun est prévenu.
+		foreach ( $demande_id ? etr_comptes_societe( $user_id ) : array( $user_id ) as $compte ) {
+			self::notifier_traiteur_compte( (int) $compte, $titre, $texte, $demande_id, $type, $url );
+		}
+	}
+
+	/**
+	 * Notification à un compte traiteur (voir notifier_traiteur()).
+	 *
+	 * @param int    $user_id    Traiteur.
+	 * @param string $titre      Titre.
+	 * @param string $texte      Texte.
+	 * @param int    $demande_id Demande.
+	 * @param string $type       Type.
+	 * @param string $url        Page ouverte au toucher.
+	 */
+	private static function notifier_traiteur_compte( $user_id, $titre, $texte, $demande_id, $type, $url ) {
+		if ( ! etr_est_traiteur( $user_id ) ) {
 			return;
 		}
 		$message = array(
 			'title' => wp_strip_all_tags( $titre ),
 			'body'  => wp_strip_all_tags( $texte ),
-			'url'   => $demande_id ? etr_url( array( 'etr_vue' => 'demande', 'id' => (int) $demande_id ) ) : etr_url(),
+			'url'   => $url ? $url : ( $demande_id ? etr_url( array( 'etr_vue' => 'demande', 'id' => (int) $demande_id ) ) : etr_url() ),
 			'tag'   => $demande_id ? 'etr-demande-' . (int) $demande_id : 'etr',
+			'boite' => 1,
 		);
 		/** Même filtre que pour l'équipe (groupe « traiteur »). */
-		$message = apply_filters( 'etr_push_message', $message, (int) $user_id, 'traiteur', $demande_id );
-		if ( $message ) {
-			self::$file[] = array( (int) $user_id, $message );
+		$message = apply_filters( 'etr_push_message', $message, $user_id, 'traiteur', $demande_id );
+		if ( ! $message ) {
+			return;
+		}
+		self::ranger( $user_id, $message, $type, $demande_id );
+		if ( ETR_Modules::actif( 'push_traiteur' ) && self::appareils( $user_id ) ) {
+			self::$file[] = array( $user_id, $message );
 		}
 	}
 

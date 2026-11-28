@@ -26,13 +26,19 @@ self.addEventListener( 'push', ( evenement ) => {
 		message = evenement.data ? evenement.data.json() : {};
 	} catch ( e ) {}
 	evenement.waitUntil(
-		self.registration.showNotification( message.title || ETR.nom, {
-			body: message.body || '',
-			tag: message.tag || 'etr',
-			icon: ETR.icone,
-			badge: ETR.icone,
-			data: { url: adresseSure( message.url || ETR.accueil ) },
-		} )
+		Promise.all( [
+			self.registration.showNotification( message.title || ETR.nom, {
+				body: message.body || '',
+				tag: message.tag || 'etr',
+				icon: ETR.icone,
+				badge: ETR.icone,
+				data: { url: adresseSure( message.url || ETR.accueil ) },
+			} ),
+			// Espace ouvert : la cloche compte la nouvelle alerte (traiteur-app.js).
+			message.boite ? self.clients.matchAll( { type: 'window' } ).then( ( fenetres ) => {
+				fenetres.forEach( ( f ) => f.postMessage( { etr: 'notification' } ) );
+			} ).catch( () => {} ) : Promise.resolve(),
+		] )
 	);
 } );
 

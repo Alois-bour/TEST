@@ -716,7 +716,7 @@ class ETR_Traiteur_Plus {
 		foreach ( $ids as $id ) {
 			update_post_meta( $id, '_etr_avis_demande', time() );
 			/* translators: %s : événement. */
-			ETR_Traiteur_Direct::prevenir( $id, __( 'Votre avis nous intéresse', 'espace-traiteur' ), sprintf( __( 'Merci pour votre confiance pour « %s ». Comment s’est passée la location ? Donnez-nous votre avis en une minute, depuis votre espace (note et commentaire).', 'espace-traiteur' ), get_the_title( $id ) ) );
+			ETR_Traiteur_Direct::prevenir( $id, __( 'Votre avis nous intéresse', 'espace-traiteur' ), sprintf( __( 'Merci pour votre confiance pour « %s ». Comment s’est passée la location ? Donnez-nous votre avis en une minute, depuis votre espace (note et commentaire).', 'espace-traiteur' ), get_the_title( $id ) ), true, '', 'avis' );
 		}
 	}
 

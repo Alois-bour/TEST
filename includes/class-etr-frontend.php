@@ -649,8 +649,13 @@ class ETR_Frontend {
 			$vue = '';
 		}
 
+		$vu_avant = -1.0;
+		if ( 'notifications' === $vue ) {
+			$vu_avant = ETR_Push::marquer_lues( get_current_user_id() ); // Avant l'en-tête : cloche à zéro.
+		}
+
 		echo '<div class="etr-espace etr-app' . ( self::plein_ecran() ? '' : ' etr-app--integre' ) . '">';
-		self::barre_laterale( in_array( $vue, array( 'nouvelle', 'disponibilites', 'societe' ), true ) ? $vue : 'demandes' );
+		self::barre_laterale( in_array( $vue, array( 'nouvelle', 'disponibilites', 'societe', 'notifications' ), true ) ? $vue : 'demandes' );
 		echo '<main class="etr-app__principal" id="etr-contenu">';
 		// Installer l'espace sur l'iPhone (affiché par traiteur-app.js dans Safari, si pas encore installé).
 		echo '<aside class="etr-installer" id="etr-installer-traiteur" hidden><span class="etr-installer__icone" aria-hidden="true"><img src="' . esc_url( ETR_PWA::icone( 180 ) ) . '" alt="" width="44" height="44"></span><p><strong>' . esc_html__( 'Votre espace sur l’iPhone', 'espace-traiteur' ) . '</strong><span>' . esc_html__( 'Dans Safari, touchez « Partager » puis « Sur l’écran d’accueil » : vos demandes et leur suivi en un toucher.', 'espace-traiteur' ) . '</span></p><button type="button" class="etr-installer__fermer" aria-label="' . esc_attr__( 'Fermer', 'espace-traiteur' ) . '">×</button></aside>';
@@ -663,6 +668,9 @@ class ETR_Frontend {
 			self::vue_formulaire( absint( $_GET['id'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		} elseif ( 'demande' === $vue ) {
 			self::vue_demande( absint( $_GET['id'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		} elseif ( 'notifications' === $vue ) {
+			self::entete_page( __( 'Notifications', 'espace-traiteur' ), __( 'Les nouvelles de vos commandes des 60 derniers jours.', 'espace-traiteur' ) );
+			ETR_Push::afficher_boite( get_current_user_id(), max( 0, $vu_avant ), __( 'Aucune notification pour l’instant. Devis prêt, livraison, facture, paiement reçu… : les nouvelles de vos commandes s’affichent ici.', 'espace-traiteur' ) );
 		} elseif ( $vue && has_action( 'etr_traiteur_vue_' . $vue ) ) {
 			do_action( 'etr_traiteur_vue_' . $vue ); // Écrans des fonctions activables.
 		} else {
@@ -722,6 +730,9 @@ class ETR_Frontend {
 		echo '<div class="etr-app__compte">';
 		echo '<p class="etr-app__societe">' . esc_html( etr_nom( $user ) ) . '<span>' . esc_html( $user->user_email ) . '</span></p>';
 		echo '<ul class="etr-app__liens">';
+		// Cloche : nouvelles des commandes, avec le nombre de non lues (mis à jour à l'arrivée d'une alerte).
+		$non_lues = ETR_Push::non_lues( $user->ID );
+		echo '<li><a class="etr-app__cloche-traiteur" href="' . esc_url( etr_url( array( 'etr_vue' => 'notifications' ) ) ) . '"' . ( 'notifications' === $actif ? ' aria-current="page"' : '' ) . '>' . self::icone( 'cloche' ) . '<span>' . esc_html__( 'Notifications', 'espace-traiteur' ) . '</span><b class="etr-cloche__nombre" data-etr-non-lues' . ( $non_lues ? '' : ' hidden' ) . '>' . esc_html( $non_lues > 99 ? '99+' : number_format_i18n( $non_lues ) ) . '</b></a></li>'; // phpcs:ignore WordPress.Security.EscapeOutput -- icône statique.
 		echo '<li><a href="' . esc_url( home_url( '/' ) ) . '">' . self::icone( 'site' ) . '<span>' . esc_html__( 'Retour au site', 'espace-traiteur' ) . '</span></a></li>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		// Choix des cookies (le bouton flottant de l'extension est masqué sur téléphone : cookies.js).
 		echo '<li hidden><a href="#etr-cookies" aria-label="' . esc_attr__( 'Cookies', 'espace-traiteur' ) . '">' . self::icone( 'cookies' ) . '<span>' . esc_html__( 'Cookies', 'espace-traiteur' ) . '</span></a></li>'; // phpcs:ignore WordPress.Security.EscapeOutput

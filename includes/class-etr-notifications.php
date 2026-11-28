@@ -133,6 +133,7 @@ class ETR_Notifications {
 		$corps .= "\n" . __( 'Voir la demande :', 'espace-traiteur' ) . ' ' . etr_url( array( 'etr_vue' => 'demande', 'id' => $id ) ) . "\n";
 		if ( etr_envoyer_mail( $user->user_email, $objet, $corps ) ) {
 			update_post_meta( $id, $cle, $date );
+			ETR_Push::notifier_traiteur( $user->ID, 'livraison' === $type ? __( 'Livraison dans trois jours', 'espace-traiteur' ) : __( 'Reprise du matériel à prévoir', 'espace-traiteur' ), get_the_title( $id ), $id, 'rappel' );
 		} else {
 			error_log( 'Espace Traiteur : échec du rappel ' . $type . ' pour la demande #' . (int) $id );
 		}

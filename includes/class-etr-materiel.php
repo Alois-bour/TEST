@@ -186,7 +186,7 @@ class ETR_Materiel {
 			$titre = isset( $etapes['livraison'] ) ? __( 'Date de livraison modifiée', 'espace-traiteur' ) : __( 'Date de reprise modifiée', 'espace-traiteur' );
 		}
 		/* translators: 1 : événement, 2 : changement. */
-		ETR_Traiteur_Direct::prevenir( $id, $titre, sprintf( __( '%1$s : %2$s.', 'espace-traiteur' ), get_the_title( $id ), $texte ) );
+		ETR_Traiteur_Direct::prevenir( $id, $titre, sprintf( __( '%1$s : %2$s.', 'espace-traiteur' ), get_the_title( $id ), $texte ), true, '', 'dates' );
 		return $texte;
 	}
 
