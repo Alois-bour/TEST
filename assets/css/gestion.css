@@ -8,7 +8,7 @@
 	--etr-nuit: #2c3424;
 	--etr-nuit-trait: rgba(239, 235, 228, .14);
 	--etr-nuit-texte: #d9d4c9;
-	--etr-ambre: #9a6a12;
+	--etr-ambre: #875c0d; /* 5:1 et plus sur tous les fonds clairs. */
 	--etr-ambre-clair: #f8eedb;
 	--etr-bleu: #3a6f96;
 	--etr-sauge: #8a9d68;
@@ -1621,4 +1621,50 @@ html:active-view-transition-type(onglet)::view-transition-new(etr-contenu) { ani
 	.etr-chiffres--montants strong { font-size: 24px; }
 	.etr-finances-mois__valeur { font-size: 10px; }
 	.etr-finances-mois__barres { height: 160px; gap: 6px; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Revue UI/UX (ui-ux-pro-max) : contraste, zones tactiles, lisibilité, */
+/* mouvements réduits (3.4.1)                                         */
+/* ------------------------------------------------------------------ */
+
+/* Contraste du texte : 4,5:1 au moins. */
+.etr-app .etr-semaine__rien { color: var(--etr-gris); }
+.etr-calendrier__jour--hors time { color: #78716a; font-weight: 400; }
+@media (prefers-color-scheme: dark) {
+	/* Fonds clairs en mode sombre (pastilles, filtre choisi, actions du glisser) : texte foncé. */
+	.etr-gestion .etr-fiche-onglets__pastille,
+	.etr-gestion .etr-filtres a[aria-current="true"],
+	.etr-gestion .etr-glisser__action { color: #161813; }
+	.etr-gestion .etr-filtres a[aria-current="true"] span { color: rgba(22, 24, 19, .72); }
+}
+
+/* Textes trop petits sur téléphone : 12 px au moins (sauf chiffres des pastilles). */
+.etr-app .etr-parcours__nom,
+.etr-app .etr-parcours__sur,
+.etr-app .etr-parcours__detail,
+.etr-app .etr-calendrier .etr-mvt__type { font-size: 12px; }
+@media (max-width: 640px) {
+	.etr-app .etr-finances-mois__valeur { font-size: 11px; letter-spacing: -.01em; }
+}
+
+/* Zones tactiles de l'application de l'équipe (ses boutons et onglets sont redéfinis plus haut). */
+@media (pointer: coarse) {
+	.etr-app .etr-btn,
+	.etr-app .etr-btn--discret,
+	.etr-app .etr-btn--plein,
+	.etr-app .etr-fiche-onglets a,
+	.etr-app select,
+	.etr-app input[type="search"],
+	.etr-app input[type="text"] { min-height: 44px; }
+	.etr-app .etr-btn-texte { padding-block: 12px; margin-block: -12px; }
+	/* Certains boutons et champs ont une hauteur plus précise ailleurs (tableaux, recherche). */
+	.etr-app .etr-btn,
+	.etr-app input[type="search"],
+	.etr-app input[type="text"],
+	.etr-app select { min-height: 44px !important; }
+	.etr-app .etr-case--compacte { min-height: 44px; display: inline-flex; align-items: center; }
+}
+@media (pointer: coarse) and (max-width: 900px) {
+	.etr-gestion .etr-app__logo { margin-bottom: 0; }
 }

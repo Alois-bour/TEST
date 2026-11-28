@@ -39,7 +39,7 @@ class ETR_Apparence {
 			'traiteur_accent' => array( '#4d5b3e', __( 'Couleur principale (boutons, liens, étapes)', 'espace-traiteur' ), 'traiteur' ),
 			'traiteur_menu'   => array( '#efebe4', __( 'Menu et en-tête', 'espace-traiteur' ), 'traiteur' ),
 			'traiteur_encre'  => array( '#1d1d1b', __( 'Titres et texte foncé', 'espace-traiteur' ), 'traiteur' ),
-			'attente'         => array( '#9a6a12', __( 'À faire, en attente, reste à payer (ambre)', 'espace-traiteur' ), 'commun' ),
+			'attente'         => array( '#875c0d', __( 'À faire, en attente, reste à payer (ambre)', 'espace-traiteur' ), 'commun' ),
 			'attente_fond'    => array( '#f8eedb', __( 'Fond des pastilles et alertes (ambre clair)', 'espace-traiteur' ), 'commun' ),
 			'erreur'          => array( '#a3342a', __( 'Erreurs, manquants, casse (rouge)', 'espace-traiteur' ), 'commun' ),
 			'secondaire'      => array( '#6b655f', __( 'Textes secondaires (gris)', 'espace-traiteur' ), 'commun' ),

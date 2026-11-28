@@ -663,7 +663,7 @@
 				// Onglet choisi bien en vue dans la barre (sans faire défiler la page).
 				var debut = actif.offsetLeft - liste.offsetLeft;
 				if ( debut < liste.scrollLeft || debut + actif.offsetWidth > liste.scrollLeft + liste.clientWidth ) {
-					liste.scrollTo( { left: Math.max( 0, debut - 24 ), behavior: 'smooth' } );
+					liste.scrollTo( { left: Math.max( 0, debut - 24 ), behavior: window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ? 'auto' : 'smooth' } );
 				}
 			}
 			if ( ! garderAdresse ) {

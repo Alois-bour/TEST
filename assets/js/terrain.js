@@ -981,7 +981,7 @@
 			}
 			if ( signature && zoneSig.hasAttribute( 'data-requise' ) && signature.vide() ) {
 				message( msg, 'Faites signer la personne qui réceptionne.', 'erreur' );
-				zoneSig.scrollIntoView( { behavior: 'smooth', block: 'center' } );
+				zoneSig.scrollIntoView( { behavior: window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ? 'auto' : 'smooth', block: 'center' } );
 				return;
 			}
 			if ( type === 'reprise' && signature && ! signature.vide() && ! nom ) {
