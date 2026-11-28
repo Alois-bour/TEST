@@ -675,6 +675,7 @@ class ETR_Frontend {
 		} elseif ( 'notifications' === $vue ) {
 			self::entete_page( __( 'Notifications', 'espace-traiteur' ), __( 'Les nouvelles de vos commandes des 60 derniers jours.', 'espace-traiteur' ) );
 			ETR_Push::afficher_boite( get_current_user_id(), max( 0, $vu_avant ), __( 'Aucune notification pour l’instant. Devis prêt, livraison, facture, paiement reçu… : les nouvelles de vos commandes s’affichent ici.', 'espace-traiteur' ) );
+			self::choix_notifications();
 		} elseif ( $vue && has_action( 'etr_traiteur_vue_' . $vue ) ) {
 			do_action( 'etr_traiteur_vue_' . $vue ); // Écrans des fonctions activables.
 		} else {
@@ -683,6 +684,25 @@ class ETR_Frontend {
 
 		echo '</main></div>';
 		return ob_get_clean();
+	}
+
+	/**
+	 * Choix des nouvelles reçues (cloche et iPhone) : une case par type.
+	 */
+	private static function choix_notifications() {
+		$sans = ETR_Push::types_desactives_traiteur( get_current_user_id() );
+		echo '<section class="etr-panneau etr-choix-notifs"><h2 class="etr-panneau__titre">' . esc_html__( 'Ce que vous recevez', 'espace-traiteur' ) . '</h2>';
+		if ( isset( $_GET['enregistre'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			echo '<p class="etr-notice etr-notice--succes" role="status">' . esc_html__( 'Vos choix sont enregistrés.', 'espace-traiteur' ) . '</p>';
+		}
+		echo '<form method="post" action="' . esc_url( etr_url( array( 'etr_vue' => 'notifications' ) ) ) . '">';
+		wp_nonce_field( 'etr_preferences_traiteur', 'etr_nonce' );
+		echo '<input type="hidden" name="etr_action" value="preferences_traiteur"><ul class="etr-interrupteurs">';
+		foreach ( ETR_Push::types_traiteur() as $type => $libelle ) {
+			echo '<li><label><span>' . esc_html( $libelle ) . '</span><input type="checkbox" role="switch" name="recevoir[]" value="' . esc_attr( $type ) . '"' . checked( ! in_array( $type, $sans, true ), true, false ) . '></label></li>';
+		}
+		echo '</ul><p class="etr-muted">' . esc_html__( 'Une nouvelle décochée n’arrive ni dans la cloche ni sur l’iPhone.', 'espace-traiteur' ) . '</p>';
+		echo '<button type="submit" class="etr-btn">' . esc_html__( 'Enregistrer mes choix', 'espace-traiteur' ) . '</button></form></section>';
 	}
 
 	/**

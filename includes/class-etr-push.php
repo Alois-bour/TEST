@@ -28,6 +28,7 @@ class ETR_Push {
 	const API           = 'etr/v1';
 	const MAX_APPAREILS = 10;
 	const META_SANS     = 'etr_push_sans'; // Types de notifications désactivés par la personne.
+	const META_SANS_TR  = 'etr_push_sans_traiteur'; // Types de nouvelles désactivés par un traiteur.
 	const META_BOITE    = 'etr_notifs'; // Une ligne par notification gardée (cloche de l'application).
 	const META_VU       = 'etr_notifs_vu'; // Heure de la dernière ouverture de la cloche.
 	const MAX_BOITE     = 60;
@@ -55,6 +56,7 @@ class ETR_Push {
 		add_action( 'etr_demande_annulee', array( __CLASS__, 'demande_annulee' ) );
 		add_action( 'etr_statut_change', array( __CLASS__, 'statut_change' ), 10, 3 );
 		add_action( 'etr_demande_modifiee', array( __CLASS__, 'demande_modifiee' ) );
+		add_action( 'etr_traiteur_action', array( __CLASS__, 'action_preferences_traiteur' ) );
 		// Commande entièrement confirmée par le traiteur (devis, contrat, acompte) : vérifié en fin de requête.
 		add_action( 'updated_post_meta', array( __CLASS__, 'surveiller_confirmation' ), 10, 3 );
 		add_action( 'added_post_meta', array( __CLASS__, 'surveiller_confirmation' ), 10, 3 );
@@ -105,6 +107,59 @@ class ETR_Push {
 			$types['relance'] = array( 'bureau', __( 'Alertes : reprise en retard, acompte non reçu', 'espace-traiteur' ) );
 		}
 		return $types;
+	}
+
+	/**
+	 * Types de nouvelles d'un traiteur : type => libellé (le choix coupe la cloche et l'iPhone).
+	 *
+	 * @return string[]
+	 */
+	public static function types_traiteur() {
+		return array(
+			'devis_pret' => __( 'Devis prêt à accepter', 'espace-traiteur' ),
+			'statut'     => __( 'Demande validée, refusée ou terminée', 'espace-traiteur' ),
+			'dates'      => __( 'Dates de livraison ou de reprise modifiées', 'espace-traiteur' ),
+			'en_route'   => __( 'Livreur en route', 'espace-traiteur' ),
+			'livree'     => __( 'Matériel livré', 'espace-traiteur' ),
+			'message'    => __( 'Messages de notre équipe', 'espace-traiteur' ),
+			'facture'    => __( 'Facture disponible', 'espace-traiteur' ),
+			'paiement'   => __( 'Reçus de paiement et caution', 'espace-traiteur' ),
+			'releve'     => __( 'Relevé de casse et de manquants', 'espace-traiteur' ),
+			'rappel'     => __( 'Rappels (livraison, reprise, devis, facture)', 'espace-traiteur' ),
+			'avis'       => __( 'Demande d’avis', 'espace-traiteur' ),
+		);
+	}
+
+	/**
+	 * Types de nouvelles qu'un traiteur a désactivés.
+	 *
+	 * @param int $user_id Compte.
+	 * @return string[]
+	 */
+	public static function types_desactives_traiteur( $user_id ) {
+		$sans = get_user_meta( $user_id, self::META_SANS_TR, true );
+		return is_array( $sans ) ? $sans : array();
+	}
+
+	/**
+	 * Enregistre les choix de nouvelles d'un traiteur (formulaire de l'écran Notifications).
+	 *
+	 * @param string $action Action du formulaire.
+	 */
+	public static function action_preferences_traiteur( $action ) {
+		if ( 'preferences_traiteur' !== $action ) {
+			return;
+		}
+		check_admin_referer( 'etr_preferences_traiteur', 'etr_nonce' );
+		$gardes = isset( $_POST['recevoir'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['recevoir'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nettoyé par sanitize_key.
+		$sans   = array_values( array_diff( array_keys( self::types_traiteur() ), $gardes ) );
+		if ( $sans ) {
+			update_user_meta( get_current_user_id(), self::META_SANS_TR, $sans );
+		} else {
+			delete_user_meta( get_current_user_id(), self::META_SANS_TR );
+		}
+		wp_safe_redirect( etr_url( array( 'etr_vue' => 'notifications', 'enregistre' => 1 ) ) );
+		exit;
 	}
 
 	/**
@@ -870,6 +925,9 @@ class ETR_Push {
 		$message = apply_filters( 'etr_push_message', $message, $user_id, 'traiteur', $demande_id );
 		if ( ! $message ) {
 			return;
+		}
+		if ( $type && in_array( $type, self::types_desactives_traiteur( $user_id ), true ) ) {
+			return; // Désactivé par le traiteur : ni cloche, ni iPhone.
 		}
 		self::ranger( $user_id, $message, $type, $demande_id );
 		if ( ETR_Modules::actif( 'push_traiteur' ) && self::appareils( $user_id ) ) {

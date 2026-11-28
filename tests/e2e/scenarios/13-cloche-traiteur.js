@@ -31,7 +31,17 @@ module.exports = async ( t ) => {
 	const largeur = await tr.evaluate( () => document.documentElement.scrollWidth - window.innerWidth );
 	t.ok( largeur <= 0, 'pas de défilement horizontal' );
 
+	// Choix des nouvelles : une case décochée coupe la cloche pour ce type.
+	t.ok( 11 === await tr.locator( '.etr-choix-notifs input[name="recevoir[]"]' ).count(), 'un interrupteur par type de nouvelle' );
+	await tr.locator( '.etr-choix-notifs label', { hasText: 'Reçus de paiement' } ).locator( 'input' ).uncheck();
+	await Promise.all( [ tr.waitForNavigation(), tr.locator( '.etr-choix-notifs button[type=submit]' ).click() ] );
+	t.ok( /Vos choix sont enregistrés/.test( await tr.locator( '.etr-choix-notifs' ).innerText() ) && 'paiement' === t.php( 'echo implode( ",", ETR_Push::types_desactives_traiteur( get_user_by( "login", "traiteur1" )->ID ) );' ), 'choix enregistrés : « paiement » coupé' );
+	const avant = t.php( 'echo count( ETR_Push::boite( get_user_by( "login", "traiteur1" )->ID ) );' );
+	t.php( `wp_set_current_user( get_user_by( "login", "bureau" )->ID ); ETR_Push::notifier_traiteur( get_user_by( "login", "traiteur1" )->ID, "Reçu", "x", ${ id }, "paiement" ); ETR_Push::notifier_traiteur( get_user_by( "login", "traiteur1" )->ID, "Facture dispo", "x", ${ id }, "facture" );` );
+	t.ok( String( Number( avant ) + 1 ) === t.php( 'echo count( ETR_Push::boite( get_user_by( "login", "traiteur1" )->ID ) );' ), 'type coupé : pas de nouvelle ; autre type : reçu' );
+	t.php( 'delete_user_meta( get_user_by( "login", "traiteur1" )->ID, "etr_push_sans_traiteur" );' );
+
 	// Collègue de la même société : mêmes nouvelles ; l'équipe n'a rien dans la cloche du traiteur.
-	t.ok( '2' === t.php( 'echo ETR_Push::non_lues( get_user_by( "login", "traiteur2" )->ID );' ), 'collègue de la société : 2 alertes aussi' );
+	t.ok( '4' === t.php( 'echo ETR_Push::non_lues( get_user_by( "login", "traiteur2" )->ID );' ), 'collègue de la société : ses propres choix (le reçu coupé par l’autre compte lui arrive)' );
 	t.php( 'delete_user_meta( get_user_by( "login", "traiteur2" )->ID, "etr_societe" );' );
 };

@@ -118,7 +118,7 @@ foreach ( $etr_options as $etr_option ) {
 // Données techniques des comptes : appareils de notification, cloche, clés Face ID.
 // L'état des comptes (désactivé, accès retiré, invitation) et les informations de profil
 // restent, sauf « Tout effacer » : un traiteur désactivé ne retrouve pas l'accès en réinstallant.
-foreach ( array( 'etr_push_appareils', 'etr_push_sans', 'etr_notifs', 'etr_notifs_vu', 'etr_cles_acces' ) as $etr_meta ) {
+foreach ( array( 'etr_push_appareils', 'etr_push_sans', 'etr_push_sans_traiteur', 'etr_notifs', 'etr_notifs_vu', 'etr_cles_acces' ) as $etr_meta ) {
 	delete_metadata( 'user', 0, $etr_meta, '', true );
 }
 
