@@ -63,7 +63,8 @@ class ETR_Stripe {
 				'webhook'  => '',
 				'acompte'  => 1,
 				'solde'    => 1,
-				'caution'  => 'empreinte', // aucune | empreinte | carte.
+				'caution'    => 'empreinte', // aucune | empreinte | carte.
+				'simulation' => 0,           // Mode test sans compte Stripe (ETR_Stripe_Simulation).
 			)
 		);
 	}
@@ -105,7 +106,8 @@ class ETR_Stripe {
 					}
 					$p['acompte'] = empty( $s['acompte'] ) ? 0 : 1;
 					$p['solde']   = empty( $s['solde'] ) ? 0 : 1;
-					$p['caution'] = in_array( $s['caution'], array( 'aucune', 'empreinte', 'carte' ), true ) ? $s['caution'] : 'empreinte';
+					$p['caution']    = in_array( $s['caution'], array( 'aucune', 'empreinte', 'carte' ), true ) ? $s['caution'] : 'empreinte';
+					$p['simulation'] = empty( $s['simulation'] ) ? 0 : 1;
 					return $p;
 				},
 			)
@@ -156,6 +158,7 @@ class ETR_Stripe {
 			return esc_attr( self::OPTION . '[' . $champ . ']' );
 		};
 		echo '<fieldset style="margin-top:8px">';
+		echo '<p style="padding:10px 12px;border:1px solid #f0c36d;border-radius:6px;background:#fff8e5"><input type="hidden" name="' . $nom( 'simulation' ) . '" value="0"><label><input type="checkbox" name="' . $nom( 'simulation' ) . '" value="1"' . checked( $p['simulation'], 1, false ) . '> <strong>' . esc_html__( 'Mode test (bac à sable), sans compte Stripe', 'espace-traiteur' ) . '</strong></label><br><span class="description">' . esc_html__( 'Le traiteur arrive sur une page de paiement de test du site (« Payer (simulation) » ou « Simuler un refus ») ; tout le reste se passe comme avec Stripe : acompte reçu, empreinte de caution, débit, libération, facture payée. Aucun argent n’est débité. Prioritaire sur les clés ci-dessous : à décocher avant d’ouvrir le vrai paiement.', 'espace-traiteur' ) . '</span></p>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		echo '<p><label>' . esc_html__( 'Clé secrète (Stripe › Développeurs › Clés API)', 'espace-traiteur' ) . '<br><input type="password" autocomplete="off" class="regular-text" name="' . $nom( 'secrete' ) . '" placeholder="' . esc_attr( $p['secrete'] ? self::masque( $p['secrete'] ) : 'sk_live_…' ) . '"></label>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		if ( $p['secrete'] ) {
 			echo ' <label><input type="checkbox" name="' . $nom( 'effacer_secrete' ) . '" value="1"> ' . esc_html__( 'Effacer', 'espace-traiteur' ) . '</label>'; // phpcs:ignore WordPress.Security.EscapeOutput
@@ -179,12 +182,21 @@ class ETR_Stripe {
 	}
 
 	/**
+	 * Bandeau « mode test » (paiements simulés).
+	 *
+	 * @return string HTML.
+	 */
+	public static function bandeau_test() {
+		return ETR_Stripe_Simulation::actif() ? '<p class="etr-notice etr-stripe__test">' . esc_html__( 'Mode test : paiement simulé, aucun argent n’est débité.', 'espace-traiteur' ) . '</p>' : '';
+	}
+
+	/**
 	 * Paiements en ligne possibles ?
 	 *
 	 * @return bool
 	 */
 	public static function pret() {
-		return ETR_Modules::actif( 'stripe' ) && '' !== self::parametres()['secrete'];
+		return ETR_Modules::actif( 'stripe' ) && ( '' !== self::parametres()['secrete'] || ! empty( self::parametres()['simulation'] ) );
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -201,6 +213,9 @@ class ETR_Stripe {
 	 * @return array|WP_Error
 	 */
 	public static function api( $methode, $chemin, $params = array(), $idem = '' ) {
+		if ( ETR_Stripe_Simulation::actif() ) {
+			return ETR_Stripe_Simulation::api( $methode, $chemin, $params ); // Mode test : rien ne part chez Stripe.
+		}
 		$cle = self::parametres()['secrete'];
 		if ( '' === $cle ) {
 			return new WP_Error( 'etr_stripe', __( 'Stripe n’est pas configuré.', 'espace-traiteur' ) );
@@ -451,7 +466,7 @@ class ETR_Stripe {
 			}
 		}
 		if ( '' !== $html ) {
-			echo '<section class="etr-panneau etr-encart-traiteur etr-stripe" id="etr-paiement"><h2 class="etr-panneau__titre">' . esc_html__( 'Paiement en ligne', 'espace-traiteur' ) . '</h2>' . $html . '<p class="etr-muted etr-stripe__secure">' . esc_html__( 'Paiement sécurisé par Stripe : vos données bancaires ne passent pas par notre site.', 'espace-traiteur' ) . '</p></section>'; // phpcs:ignore WordPress.Security.EscapeOutput -- construit et échappé ci-dessus.
+			echo '<section class="etr-panneau etr-encart-traiteur etr-stripe" id="etr-paiement"><h2 class="etr-panneau__titre">' . esc_html__( 'Paiement en ligne', 'espace-traiteur' ) . '</h2>' . self::bandeau_test() . $html . '<p class="etr-muted etr-stripe__secure">' . esc_html__( 'Paiement sécurisé par Stripe : vos données bancaires ne passent pas par notre site.', 'espace-traiteur' ) . '</p></section>'; // phpcs:ignore WordPress.Security.EscapeOutput -- construit et échappé ci-dessus.
 		}
 	}
 
@@ -498,7 +513,8 @@ class ETR_Stripe {
 			}
 		}
 		$session = self::creer_session( $id, $type, $montant );
-		if ( is_wp_error( $session ) || empty( $session['url'] ) || 'checkout.stripe.com' !== wp_parse_url( $session['url'], PHP_URL_HOST ) ) {
+		$hote = ETR_Stripe_Simulation::actif() ? wp_parse_url( home_url(), PHP_URL_HOST ) : 'checkout.stripe.com'; // Mode test : page de paiement du site.
+		if ( is_wp_error( $session ) || empty( $session['url'] ) || $hote !== wp_parse_url( $session['url'], PHP_URL_HOST ) ) {
 			wp_die( esc_html( is_wp_error( $session ) ? $session->get_error_message() : __( 'Paiement indisponible.', 'espace-traiteur' ) ), '', array( 'response' => 502, 'back_link' => true ) );
 		}
 		self::noter( $id, $type, array( 'session' => $session['id'], 'montant' => $montant, 'statut' => 'en_cours', 'le' => time() ) );
@@ -854,7 +870,7 @@ class ETR_Stripe {
 			return;
 		}
 		$doublons = isset( $s['doublons'] ) ? count( (array) $s['doublons'] ) : 0;
-		echo '<section class="etr-panneau etr-stripe"><h2 class="etr-panneau__titre">' . esc_html__( 'Paiements en ligne (Stripe)', 'espace-traiteur' ) . '</h2><ul class="etr-liste-simple">';
+		echo '<section class="etr-panneau etr-stripe"><h2 class="etr-panneau__titre">' . esc_html__( 'Paiements en ligne (Stripe)', 'espace-traiteur' ) . '</h2>' . self::bandeau_test() . '<ul class="etr-liste-simple">'; // phpcs:ignore WordPress.Security.EscapeOutput -- échappé dans bandeau_test().
 		$libelles = array( 'acompte' => __( 'Acompte', 'espace-traiteur' ), 'solde' => __( 'Solde de la facture', 'espace-traiteur' ), 'caution' => __( 'Caution', 'espace-traiteur' ) );
 		$etats    = array( 'en_cours' => __( 'commencé, pas terminé', 'espace-traiteur' ), 'paye' => __( 'payé', 'espace-traiteur' ), 'bloquee' => __( 'empreinte bloquée', 'espace-traiteur' ), 'enregistree' => __( 'carte enregistrée', 'espace-traiteur' ), 'liberee' => __( 'libérée', 'espace-traiteur' ), 'debitee' => __( 'débitée', 'espace-traiteur' ) );
 		foreach ( array_intersect_key( $s, array_flip( array( 'acompte', 'solde', 'caution' ) ) ) as $type => $p ) {

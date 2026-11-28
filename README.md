@@ -123,6 +123,21 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Livraison hors connexion** : confirmation sur place, puis retour à la tournée, où l'étape apparaît « Livrée sur le téléphone · envoi en attente ».
 - **Sécurité** : seules les vraies pages de l'application sont gardées, jamais l'écran de connexion ; elles sont effacées à la déconnexion, ou dès que l'écran de connexion s'affiche (session terminée, autre personne). Le jeton de sécurité est renouvelé avant chaque envoi différé.
 
+### Paiement en ligne : mode test sans compte Stripe (3.7.0)
+
+- **Mode test (bac à sable)**, à cocher dans Espace traiteur › Fonctions › Paiement en ligne (Stripe). Aucun compte Stripe ni aucune clé n'est nécessaire.
+  - Le bouton de paiement du traiteur mène à une **page de paiement de test du site**, qui imite Stripe : « Payer (simulation) », « Simuler un refus de carte », « Annuler et revenir ». Elle est réservée au traiteur de la demande.
+  - Tout le reste se passe comme avec Stripe : acompte noté reçu, retour sur « Confirmer ma commande », empreinte de caution ou carte enregistrée, débit de la casse et libération par le bureau, facture payée et clôture.
+  - Un bandeau « Mode test » s'affiche chez le traiteur et dans la fiche, et un rappel apparaît dans l'administration tant que le mode est actif. Aucun argent n'est jamais débité.
+  - Le mode test est prioritaire sur les clés : décochez-le avant d'ouvrir le vrai paiement.
+- **Pour que le paiement apparaisse chez le traiteur**, il faut :
+  - les fonctions « Acompte et caution » et « Paiement en ligne (Stripe) » activées ;
+  - une clé Stripe ou le mode test ;
+  - un montant d'acompte sur la demande (pourcentage par défaut : Fonctions › Acompte).
+
+  Le traiteur paie depuis « Confirmer ma commande », ou depuis le bloc « Paiement en ligne » de sa demande.
+- Nouveau scénario de test `11-paiement-test`.
+
 ### « Confirmer ma commande » et audit de sécurité (3.6.0)
 
 - **Page « Confirmer ma commande »** dans l'espace traiteur. Le traiteur fait trois choses dans l'ordre, sur une seule page guidée :
