@@ -340,14 +340,17 @@ class ETR_Traiteur_Direct {
 	 * @param bool   $equipe Écrit par l'équipe.
 	 */
 	private static function ajouter_message( $id, $texte, $equipe ) {
-		$messages   = self::messages( $id );
-		$messages[] = array(
-			'le'     => time(),
-			'par'    => get_current_user_id(),
-			'equipe' => (bool) $equipe,
-			'texte'  => $texte,
+		etr_ajouter_a_liste(
+			$id,
+			self::META_MESSAGES,
+			array(
+				'le'     => time(),
+				'par'    => get_current_user_id(),
+				'equipe' => (bool) $equipe,
+				'texte'  => $texte,
+			),
+			200
 		);
-		update_post_meta( $id, self::META_MESSAGES, array_slice( $messages, -200 ) );
 	}
 
 	/**

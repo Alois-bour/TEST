@@ -43,6 +43,43 @@ class ETR_Operations {
 		add_action( 'etr_rappels_horaires', array( __CLASS__, 'rappels_veille' ) );
 		add_action( 'etr_traiteur_demande_apres_suivi', array( 'ETR_Terrain', 'suivi_traiteur' ), 5 );
 		add_action( 'etr_gestion_action', array( __CLASS__, 'action_tout_compter' ) );
+		add_action( 'etr_demande_modifiee', array( __CLASS__, 'commande_modifiee' ) );
+	}
+
+	/**
+	 * Commande modifiée par le traiteur (repassée « en attente ») : la préparation et le comptage
+	 * des colis, rangés par ligne et par colis, ne correspondent plus ; ils repartent de zéro.
+	 *
+	 * @param int $id Demande.
+	 */
+	public static function commande_modifiee( $id ) {
+		if ( ! get_post_meta( $id, self::META_PREPA, true ) && ! get_post_meta( $id, self::META_COLIS, true ) ) {
+			return;
+		}
+		self::sous_verrou(
+			$id,
+			function () use ( $id ) {
+				delete_post_meta( $id, self::META_PREPA );
+				delete_post_meta( $id, self::META_COLIS );
+				return true;
+			}
+		);
+		ETR_Historique::ajouter( $id, 'preparation', __( 'Préparation et comptage des colis remis à zéro : la commande a été modifiée', 'espace-traiteur' ) );
+	}
+
+	/**
+	 * Empreinte des lignes (article et quantité, dans l'ordre) : la préparation est rangée par
+	 * ligne, elle ne vaut que pour ces lignes-là.
+	 *
+	 * @param int $id Demande.
+	 * @return string
+	 */
+	private static function empreinte_lignes( $id ) {
+		$lignes = array();
+		foreach ( etr_get_lignes( $id ) as $ligne ) {
+			$lignes[] = array( (int) $ligne['article_id'], (int) $ligne['quantite'] );
+		}
+		return md5( (string) wp_json_encode( $lignes ) );
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -109,8 +146,11 @@ class ETR_Operations {
 	 * @return array { lignes: int[], colis, prete, par, le, total, prepare, complete }
 	 */
 	public static function preparation( $id ) {
-		$brut   = get_post_meta( $id, self::META_PREPA, true );
-		$brut   = is_array( $brut ) ? $brut : array();
+		$brut = get_post_meta( $id, self::META_PREPA, true );
+		$brut = is_array( $brut ) ? $brut : array();
+		if ( ! empty( $brut['empreinte'] ) && self::empreinte_lignes( $id ) !== $brut['empreinte'] ) {
+			$brut = array(); // Lignes changées depuis : rien n'est compté sur le mauvais article.
+		}
 		$faites = array();
 		$total  = 0;
 		foreach ( etr_get_lignes( $id ) as $index => $ligne ) {
@@ -142,11 +182,12 @@ class ETR_Operations {
 			$id,
 			self::META_PREPA,
 			array(
-				'lignes' => array_map( 'intval', $prepa['lignes'] ),
-				'colis'  => (int) $prepa['colis'],
-				'prete'  => (bool) $prepa['prete'],
-				'par'    => (int) $prepa['par'],
-				'le'     => (int) $prepa['le'],
+				'lignes'    => array_map( 'intval', $prepa['lignes'] ),
+				'colis'     => (int) $prepa['colis'],
+				'prete'     => (bool) $prepa['prete'],
+				'par'       => (int) $prepa['par'],
+				'le'        => (int) $prepa['le'],
+				'empreinte' => self::empreinte_lignes( $id ),
 			)
 		);
 	}
@@ -250,7 +291,10 @@ class ETR_Operations {
 			$statut                     = etr_get_statut( $id );
 			if ( 'validee' === $statut && $livraison === $jour ) {
 				$tournee['livraisons'][] = $id;
-			} elseif ( 'livree' === $statut && $reprise === $jour ) {
+			}
+			// Reprise prévue ce jour-là, que la livraison soit déjà enregistrée ou non : le bureau
+			// la répartit à l'avance, le livreur la voit (et la fait une fois la livraison faite).
+			if ( $reprise === $jour ) {
 				$tournee['reprises'][] = $id;
 			}
 		}

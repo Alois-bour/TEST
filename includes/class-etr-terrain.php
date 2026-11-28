@@ -256,7 +256,10 @@ class ETR_Terrain {
 		}
 		do_action( 'etr_tournee_actions', $id, $etape ); // Fonctions activables : « En route ».
 		if ( ETR_Equipe::livreur() ) {
-			if ( ! $livraison ) {
+			if ( ! $livraison && 'validee' === etr_get_statut( $id ) ) {
+				// Reprise prévue, livraison pas encore enregistrée : rien à reprendre pour l'instant.
+				echo '<span class="etr-btn etr-btn--attente" data-action-etape aria-disabled="true">' . esc_html__( 'Après la livraison', 'espace-traiteur' ) . '</span>';
+			} elseif ( ! $livraison ) {
 				echo '<a class="etr-btn" data-hors-ligne data-action-etape href="' . esc_url( self::url( array( 'vue' => 'reprendre', 'id' => $id ) ) ) . '">' . self::icone( 'reprise' ) . '<span>' . esc_html__( 'Reprendre', 'espace-traiteur' ) . '</span></a>'; // phpcs:ignore WordPress.Security.EscapeOutput
 			} elseif ( ! $prepa['prete'] ) {
 				// Pas encore prête : on ne part pas avec une commande incomplète (le bureau peut forcer).

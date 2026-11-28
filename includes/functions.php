@@ -868,3 +868,48 @@ function etr_entetes_securite() {
 	header( 'Referrer-Policy: same-origin' );
 	header( 'X-Content-Type-Options: nosniff' );
 }
+
+/**
+ * Ajoute une entrée à une liste gardée dans une métadonnée de demande (historique, messages…)
+ * sans en perdre : la liste est relue depuis la base et réécrite sous un verrou court, pour que
+ * deux enregistrements simultanés (paiement Stripe pendant une livraison, deux messages) gardent
+ * chacun leur entrée.
+ *
+ * @param int    $post_id Demande.
+ * @param string $cle     Clé de la métadonnée (tableau).
+ * @param array  $entree  Entrée à ajouter.
+ * @param int    $max     Nombre d'entrées gardées (0 : toutes).
+ * @return void
+ */
+function etr_ajouter_a_liste( $post_id, $cle, $entree, $max = 0 ) {
+	global $wpdb;
+	$nom   = 'etr_verrou_liste_' . md5( (int) $post_id . '|' . $cle );
+	$jeton = time() . '-' . wp_generate_password( 10, false );
+	$fin   = microtime( true ) + 3;
+	$pris  = false;
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery -- verrou : l'API des options n'est pas atomique.
+	do {
+		$pris = 1 === (int) $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $nom, $jeton ) );
+		if ( ! $pris ) {
+			$actuel = (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $nom ) );
+			if ( '' !== $actuel && (int) $actuel < time() - 10 ) {
+				$wpdb->delete( $wpdb->options, array( 'option_name' => $nom, 'option_value' => $actuel ) ); // Requête interrompue.
+				continue;
+			}
+			usleep( 50000 );
+		}
+	} while ( ! $pris && microtime( true ) < $fin );
+	try {
+		// Sans verrou au bout de 3 s, l'entrée est écrite quand même (mieux qu'une entrée perdue).
+		wp_cache_delete( (int) $post_id, 'post_meta' );
+		$liste   = get_post_meta( $post_id, $cle, true );
+		$liste   = is_array( $liste ) ? array_values( $liste ) : array();
+		$liste[] = $entree;
+		update_post_meta( $post_id, $cle, $max ? array_slice( $liste, -$max ) : $liste );
+	} finally {
+		if ( $pris ) {
+			$wpdb->delete( $wpdb->options, array( 'option_name' => $nom, 'option_value' => $jeton ) );
+		}
+	}
+	// phpcs:enable
+}

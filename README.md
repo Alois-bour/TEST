@@ -123,6 +123,14 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Livraison hors connexion** : confirmation sur place, puis retour à la tournée, où l'étape apparaît « Livrée sur le téléphone · envoi en attente ».
 - **Sécurité** : seules les vraies pages de l'application sont gardées, jamais l'écran de connexion ; elles sont effacées à la déconnexion, ou dès que l'écran de connexion s'affiche (session terminée, autre personne). Le jeton de sécurité est renouvelé avant chaque envoi différé.
 
+### Fiabilité du terrain (3.9.1)
+
+- **Commande modifiée après coup** (repassée « en attente », modifiée par le traiteur) : la préparation et le comptage des colis repartent de zéro, noté dans l'historique. La préparation garde aussi une empreinte des lignes : elle n'est jamais comptée sur un autre article si les lignes changent.
+- **Reprises prévues** : elles apparaissent dans la tournée de leur jour même si la livraison n'est pas encore enregistrée (répartition à l'avance, rappel de la veille) ; le livreur voit « Après la livraison » tant que le matériel n'est pas livré.
+- **Photos et signatures privées** : jamais gardées dans le cache du téléphone (« no-store »), donc plus lisibles après la déconnexion.
+- **Modifications non enregistrées** : envoyer un formulaire de la fiche (statut « Validée », devis…) alors qu'un autre panneau a été modifié sans « Enregistrer » (prix, acompte…) demande confirmation.
+- **Historique et messages** : écrits sous un verrou court ; deux enregistrements simultanés (paiement Stripe pendant une livraison, deux messages) gardent chacun leur ligne.
+
 ### Cloche dans l'espace traiteur (3.9.0)
 
 - **Cloche dans l'en-tête de l'espace traiteur** (à côté de « Retour au site » et « Se déconnecter » ; lien « Notifications » sur ordinateur), avec le nombre de nouvelles non lues, mis à jour en direct si l'espace est ouvert.

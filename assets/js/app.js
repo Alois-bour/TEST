@@ -259,6 +259,54 @@
 	}
 	window.etrConfirmer = confirmer;
 
+	// Modifications non enregistrées : un formulaire envoyé (statut « Validée », devis…) ne doit pas
+	// faire oublier un autre panneau modifié sans « Enregistrer » (prix, acompte…).
+	function titrePanneau( form ) {
+		var titre = form.getAttribute( 'data-feuille' ) || ( form.querySelector( '.etr-panneau__titre, legend, h2, h3' ) || {} ).textContent || '';
+		return titre.trim() || 'un autre panneau';
+	}
+	document.addEventListener( 'input', marquerModifie, true );
+	document.addEventListener( 'change', marquerModifie, true );
+	function marquerModifie( e ) {
+		var form = e.target && e.target.form;
+		if ( e.isTrusted && form && 'post' === ( form.getAttribute( 'method' ) || '' ).toLowerCase() && ! form.hasAttribute( 'data-sans-garde' ) ) {
+			form.dataset.etrModifie = '1';
+		}
+	}
+	document.addEventListener( 'submit', function ( e ) {
+		var form = e.target;
+		delete form.dataset.etrModifie; // Envoyé (y compris par fetch, sans changer de page).
+		if ( form.dataset.etrGardeOk ) {
+			delete form.dataset.etrGardeOk;
+			return;
+		}
+		var autres = Array.prototype.filter.call( document.querySelectorAll( 'form[data-etr-modifie]' ), function ( autre ) {
+			return autre !== form && document.body.contains( autre );
+		} );
+		if ( ! autres.length ) {
+			return;
+		}
+		e.preventDefault();
+		e.stopImmediatePropagation();
+		var noms      = autres.map( titrePanneau ).join( ', ' );
+		var submitter = e.submitter;
+		confirmer( 'Des modifications ne sont pas enregistrées (' + noms + ') : elles seront perdues. Enregistrez-les d’abord, ou continuez sans elles.', { titre: 'Modifications non enregistrées', valider: 'Continuer sans les enregistrer' } ).then( function ( ok ) {
+			if ( ! ok ) {
+				autres[ 0 ].scrollIntoView( { behavior: 'smooth', block: 'center' } );
+				return;
+			}
+			autres.forEach( function ( autre ) {
+				delete autre.dataset.etrModifie;
+			} );
+			form.dataset.etrGardeOk = '1';
+			if ( form.requestSubmit ) {
+				form.requestSubmit( submitter && submitter.form === form ? submitter : undefined );
+			} else {
+				form.submit();
+			}
+		} );
+	}, true );
+
 	document.addEventListener( 'submit', function ( e ) {
 		var form = e.target;
 		if ( ! form.hasAttribute( 'data-confirmer' ) || form.dataset.etrConfirme ) {

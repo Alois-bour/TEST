@@ -190,7 +190,10 @@ class ETR_Fichiers {
 		$types = array_flip( self::TYPES );
 		header( 'Content-Type: ' . $types[ pathinfo( $chemin, PATHINFO_EXTENSION ) ] );
 		header( 'Content-Length: ' . filesize( $chemin ) );
-		header( 'Cache-Control: private, max-age=86400' );
+		// Signatures et photos privées : jamais gardées dans le cache du téléphone ou d'un proxy
+		// (lisibles sinon après la déconnexion, par la personne suivante sur le même appareil).
+		header( 'Cache-Control: private, no-store, max-age=0' );
+		header( 'Pragma: no-cache' );
 		header( 'X-Content-Type-Options: nosniff' );
 		header( 'Content-Disposition: inline; filename="' . $nom . '"' );
 		readfile( $chemin ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile
