@@ -1201,6 +1201,8 @@ class ETR_Gestion {
 			'incident'   => __( 'Incident envoyé : le bureau est prévenu.', 'espace-traiteur' ),
 			'enregistre' => __( 'Message enregistré. Le statut n’a pas changé : aucun e-mail n’a été envoyé.', 'espace-traiteur' ),
 			'tarif'      => __( 'Prix enregistré.', 'espace-traiteur' ),
+			'relance'    => __( 'Rappel envoyé au traiteur.', 'espace-traiteur' ),
+			'relance_inutile' => __( 'Plus rien à rappeler sur ce point : rien n’a été envoyé.', 'espace-traiteur' ),
 			'cree'       => __( 'Traiteur ajouté. Il a reçu un e-mail pour choisir son mot de passe.', 'espace-traiteur' ),
 			'cree_sans_invitation' => __( 'Traiteur ajouté, sans invitation. Cliquez sur « Envoyer l’invitation » dans la liste quand vous êtes prêt.', 'espace-traiteur' ),
 			'invite'     => __( 'Invitation envoyée.', 'espace-traiteur' ),

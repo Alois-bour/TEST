@@ -4,7 +4,7 @@
  * - devis PDF envoyé par le bureau et accepté en ligne par le traiteur (« devis ») ;
  * - acompte et caution demandés, reçus, rendus (« acompte ») ;
  * - relevé de la casse et des manquants après la reprise (« casse ») ;
- * - relances automatiques (« relances »).
+ * - relances automatiques : voir ETR_Relances.
  *
  * Aucun paiement en ligne : les traiteurs n'ont pas accès au panier WooCommerce.
  *
@@ -44,7 +44,6 @@ class ETR_Devis {
 		add_action( 'woocommerce_admin_process_product_object', array( __CLASS__, 'enregistrer_produit' ) );
 
 		// Relances : une fois par jour (passage horaire des rappels).
-		add_action( 'etr_rappels_horaires', array( __CLASS__, 'relances' ), 20 );
 	}
 
 	/**
@@ -872,65 +871,12 @@ class ETR_Devis {
 	/* ------------------------------------------------------------------ */
 
 	/**
-	 * Relances du jour (à partir de 9 h, une fois par jour).
+	 * Relances du jour : voir ETR_Relances (gardé pour les appels existants).
 	 *
 	 * @param bool $forcer Ignorer l'heure et le passage du jour (tests, WP-CLI).
+	 * @return int Rappels envoyés.
 	 */
 	public static function relances( $forcer = false ) {
-		if ( ! ETR_Modules::actif( 'relances' ) ) {
-			return;
-		}
-		$maintenant = current_datetime();
-		$jour       = $maintenant->format( 'Y-m-d' );
-		if ( true !== $forcer && ( (int) $maintenant->format( 'G' ) < 9 || get_option( self::OPTION_JOUR ) === $jour ) ) {
-			return;
-		}
-		update_option( self::OPTION_JOUR, $jour, false );
-
-		$ids = get_posts(
-			array(
-				'post_type'     => 'etr_demande',
-				'post_status'   => 'publish',
-				'numberposts'   => -1,
-				'fields'        => 'ids',
-				'no_found_rows' => true,
-				'meta_query'    => array( // phpcs:ignore WordPress.DB.SlowDBQuery -- demandes en cours.
-					array(
-						'key'     => '_etr_statut',
-						'value'   => array( 'en_attente', 'validee', 'livree' ),
-						'compare' => 'IN',
-					),
-				),
-			)
-		);
-		$dans_7 = $maintenant->modify( '+7 days' )->format( 'Y-m-d' );
-		foreach ( $ids as $id ) {
-			$statut = etr_get_statut( $id );
-
-			// Devis sans réponse depuis 3 jours : un rappel au traiteur.
-			$devis = self::devis( $id );
-			if ( ETR_Modules::actif( 'devis' ) && self::acceptable( $id ) && time() - (int) $devis['envoye'] >= 3 * DAY_IN_SECONDS && ! get_post_meta( $id, '_etr_devis_relance', true ) ) {
-				/* translators: 1 : événement, 2 : montant, 3 : date. */
-				ETR_Traiteur_Direct::prevenir( $id, __( 'Votre devis attend votre accord', 'espace-traiteur' ), sprintf( __( 'Le devis de « %1$s » (%2$s) est valable jusqu’au %3$s. Vous pouvez l’accepter en ligne depuis votre espace.', 'espace-traiteur' ), get_the_title( $id ), self::prix( $devis['total'] ), etr_format_date( $devis['valable'] ) ) );
-				update_post_meta( $id, '_etr_devis_relance', time() );
-				ETR_Historique::ajouter( $id, 'relance', __( 'Relance envoyée au traiteur : devis pas encore accepté', 'espace-traiteur' ), 0 );
-			}
-
-			// Reprise en retard : le bureau est prévenu (une fois par date prévue).
-			list( $livraison, $reprise ) = ETR_Operations::jours( $id );
-			if ( 'livree' === $statut && $reprise && $reprise < $jour && ! ETR_Operations::reprise( $id ) && get_post_meta( $id, '_etr_relance_reprise', true ) !== $reprise ) {
-				/* translators: %s : date. */
-				ETR_Push::notifier( 'bureau', __( 'Reprise en retard', 'espace-traiteur' ), sprintf( __( '%1$s · prévue le %2$s', 'espace-traiteur' ), get_the_title( $id ), etr_format_date( $reprise ) ), $id, '', 'relance' );
-				update_post_meta( $id, '_etr_relance_reprise', $reprise );
-			}
-
-			// Acompte non reçu à 7 jours de la livraison.
-			$a = self::acompte( $id );
-			if ( ETR_Modules::actif( 'acompte' ) && 'validee' === $statut && null !== $a['acompte'] && ! $a['acompte_recu'] && $livraison && $livraison <= $dans_7 && $livraison >= $jour && get_post_meta( $id, '_etr_relance_acompte', true ) !== $livraison ) {
-				/* translators: 1 : événement, 2 : montant, 3 : date. */
-				ETR_Push::notifier( 'bureau', __( 'Acompte non reçu', 'espace-traiteur' ), sprintf( __( '%1$s · %2$s · livraison le %3$s', 'espace-traiteur' ), get_the_title( $id ), self::prix( $a['acompte'] ), etr_format_date( $livraison ) ), $id, '', 'relance' );
-				update_post_meta( $id, '_etr_relance_acompte', $livraison ); // Une fois par date de livraison.
-			}
-		}
+		return ETR_Relances::quotidien( $forcer );
 	}
 }

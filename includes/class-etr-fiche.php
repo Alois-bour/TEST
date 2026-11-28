@@ -452,12 +452,15 @@ class ETR_Fiche {
 	/**
 	 * Numéro d'une partie, sans trou quand une partie précédente est désactivée.
 	 *
-	 * @param int $partie Partie (3 ou 4).
+	 * @param int $partie Partie (3, 4 ou 5).
 	 * @return int
 	 */
-	private static function numero( $partie ) {
+	public static function numero( $partie ) {
 		$n = 2 + ( ETR_Modules::actif( 'devis' ) || ETR_Modules::actif( 'contrat' ) ? 1 : 0 );
-		if ( 4 === $partie && ETR_Modules::actif( 'acompte' ) ) {
+		if ( $partie >= 4 && ETR_Modules::actif( 'acompte' ) ) {
+			++$n;
+		}
+		if ( $partie >= 5 && ( ETR_Modules::actif( 'casse' ) || ETR_Modules::actif( 'facture' ) ) ) {
 			++$n;
 		}
 		return $n;

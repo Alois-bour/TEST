@@ -91,7 +91,7 @@ class ETR_Push {
 			$types['avis'] = array( 'bureau', __( 'Avis d’un traiteur', 'espace-traiteur' ) );
 		}
 		if ( ETR_Modules::actif( 'relances' ) ) {
-			$types['relance'] = array( 'bureau', __( 'Relances : reprise en retard, acompte non reçu', 'espace-traiteur' ) );
+			$types['relance'] = array( 'bureau', __( 'Alertes : reprise en retard, acompte non reçu', 'espace-traiteur' ) );
 		}
 		return $types;
 	}

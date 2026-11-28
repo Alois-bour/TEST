@@ -1569,3 +1569,15 @@ html:active-view-transition-type(onglet)::view-transition-new(etr-contenu) { ani
 	.etr-tarif__ligne .etr-tarif__saisie { grid-column: 1 / -1; grid-row: 2; }
 	.etr-tarif__ligne > .etr-tarif__montant { grid-column: 2; grid-row: 1; }
 }
+
+/* Rappels au traiteur (relances automatiques) */
+.etr-relances__liste { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.etr-relances__sujet { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 0; border-bottom: 1px solid var(--etr-trait-doux); }
+.etr-relances__sujet:first-child { padding-top: 0; }
+.etr-relances__sujet > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.etr-relances__sujet strong { color: var(--etr-encre); font-weight: 500; }
+.etr-relances__sujet small { font-size: 13px; color: var(--etr-gris); }
+.etr-relances__form { margin: 0; }
+.etr-relances__pause { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px; }
+.etr-relances__pause .etr-notice { margin: 0; }
+.etr-app .etr-relances__lien { padding: 0; border: 0; background: none; font: inherit; font-size: 14px; color: var(--etr-gris); text-decoration: underline; cursor: pointer; }
