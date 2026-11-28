@@ -11,7 +11,8 @@ module.exports = async ( t ) => {
 	const mp = await menu( prep );
 	t.ok( /À préparer/.test( mp ) && ! /Traiteurs/.test( mp ), 'préparateur : « À préparer », pas les traiteurs' );
 	const refus = await prep.goto( t.url + '/gestion-traiteur/?vue=traiteurs' );
-	t.ok( ! /Ajouter un traiteur/.test( await prep.content() ) || refus.status() >= 400, 'préparateur : écran Traiteurs fermé' );
+	const connecte = refus.status() >= 400 || await prep.locator( '.etr-app__nav' ).count() > 0;
+	t.ok( connecte && ! /Ajouter un traiteur/.test( await prep.content() ), 'préparateur : toujours connecté, écran Traiteurs fermé' );
 
 	const liv = await t.connexion( 'liv' );
 	t.ok( /Tournée/.test( await menu( liv ) ), 'livreur : tournée' );

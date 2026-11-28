@@ -30,6 +30,10 @@ if ! wp core is-installed 2>/dev/null; then
   wp core install --url="$WP_URL" --title="Test" --admin_user=admin --admin_password=adminpass \
     --admin_email=admin@example.test --skip-email
 fi
+# Adresse du site forcée : installé en ligne de commande, WordPress peut la deviner à partir du
+# dossier (« …/wordpress »), et les cookies de connexion ne vaudraient plus pour /gestion-traiteur/.
+wp option update siteurl "$WP_URL" --quiet
+wp option update home "$WP_URL" --quiet
 wp option update timezone_string Europe/Paris
 
 # Le plugin tel qu'il sera déployé (sans les tests ni la documentation).
