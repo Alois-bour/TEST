@@ -167,7 +167,7 @@ class ETR_Traiteur_Direct {
 		$textes = array(
 			'validee'  => __( 'Votre demande est validée', 'espace-traiteur' ),
 			'refusee'  => __( 'Votre demande n’a pas pu être acceptée', 'espace-traiteur' ),
-			'cloturee' => __( 'Matériel repris, demande clôturée', 'espace-traiteur' ),
+			'cloturee' => ETR_Modules::actif( 'facture' ) ? __( 'Facture réglée, dossier terminé : merci !', 'espace-traiteur' ) : __( 'Matériel repris, demande clôturée', 'espace-traiteur' ),
 		);
 		$user = self::traiteur( $id );
 		if ( $user && isset( $textes[ $nouveau ] ) ) {

@@ -61,7 +61,7 @@ class ETR_Facture {
 			'delai'      => 30,
 			'iban'       => '',
 			'mentions'   => "En cas de retard de paiement : pénalités au taux de 3 fois le taux d’intérêt légal et indemnité forfaitaire pour frais de recouvrement de 40 €.\nPas d’escompte pour paiement anticipé.",
-			'cloture'    => 0,      // Établir et envoyer la facture à la clôture de la demande.
+			'cloture'    => 0,      // Établir et envoyer la facture dès une reprise complète.
 		);
 	}
 
@@ -144,7 +144,7 @@ class ETR_Facture {
 		echo '<p><label>' . esc_html__( 'Délai de paiement', 'espace-traiteur' ) . ' <input type="number" min="0" max="120" class="small-text" name="' . $nom( 'delai' ) . '" value="' . (int) $p['delai'] . '"> ' . esc_html__( 'jours', 'espace-traiteur' ) . '</label></p>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		$texte( 'iban', __( 'IBAN (affiché pour le virement, facultatif)', 'espace-traiteur' ) );
 		echo '<p><label>' . esc_html__( 'Mentions légales en pied de facture', 'espace-traiteur' ) . '<br><textarea class="large-text" rows="3" name="' . $nom( 'mentions' ) . '">' . esc_textarea( $p['mentions'] ) . '</textarea></label></p>'; // phpcs:ignore WordPress.Security.EscapeOutput
-		echo '<p><input type="hidden" name="' . $nom( 'cloture' ) . '" value="0"><label><input type="checkbox" name="' . $nom( 'cloture' ) . '" value="1"' . checked( $p['cloture'], 1, false ) . '> ' . esc_html__( 'Établir et envoyer la facture automatiquement à la clôture de la demande', 'espace-traiteur' ) . '</label></p>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		echo '<p><input type="hidden" name="' . $nom( 'cloture' ) . '" value="0"><label><input type="checkbox" name="' . $nom( 'cloture' ) . '" value="1"' . checked( $p['cloture'], 1, false ) . '> ' . esc_html__( 'Établir et envoyer la facture automatiquement dès une reprise complète (sans écart)', 'espace-traiteur' ) . '</label></p>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		echo '</fieldset>';
 	}
 
@@ -536,6 +536,10 @@ class ETR_Facture {
 		if ( $f['payee'] ) {
 			/* translators: 1 : numéro, 2 : date. */
 			ETR_Historique::ajouter( $id, 'facture', sprintf( __( 'Facture %1$s payée le %2$s', 'espace-traiteur' ), $f['numero'], etr_format_date( $f['payee'] ) ) );
+			// Facture payée, matériel repris : le dossier est terminé.
+			if ( 'livree' === etr_get_statut( $id ) && ETR_Operations::reprise( $id ) ) {
+				etr_changer_statut( $id, 'cloturee' );
+			}
 		}
 	}
 

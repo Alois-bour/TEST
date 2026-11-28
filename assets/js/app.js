@@ -351,6 +351,15 @@
 		} );
 	}() );
 
+	// Frise du parcours (jusqu'à neuf étapes) : sur téléphone, l'étape en cours est centrée.
+	( function () {
+		var courante = document.querySelector( '.etr-parcours__frise [aria-current="step"]' );
+		var frise    = courante && courante.parentNode;
+		if ( frise && frise.scrollWidth > frise.clientWidth ) {
+			frise.scrollLeft = Math.max( 0, courante.offsetLeft - ( frise.clientWidth - courante.offsetWidth ) / 2 );
+		}
+	}() );
+
 	// Confirmation après une action (« Statut enregistré… ») : en toast, et l'adresse est nettoyée
 	// pour qu'un rechargement ne la réaffiche pas.
 	( function () {

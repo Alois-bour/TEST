@@ -123,6 +123,26 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Livraison hors connexion** : confirmation sur place, puis retour à la tournée, où l'étape apparaît « Livrée sur le téléphone · envoi en attente ».
 - **Sécurité** : seules les vraies pages de l'application sont gardées, jamais l'écran de connexion ; elles sont effacées à la déconnexion, ou dès que l'écran de connexion s'affiche (session terminée, autre personne). Le jeton de sécurité est renouvelé avant chaque envoi différé.
 
+### Processus remis dans l'ordre : confirmation, facture, chargement sans scan (3.5.0)
+
+Le parcours d'une demande suit maintenant l'ordre réel du métier (les étapes s'adaptent aux fonctions activées) :
+
+**Reçue → Validée → Confirmée → Préparée → Chargée → Livrée → Reprise → Facturée → Clôturée**
+
+- **Validation et devis en une fois.** Le bureau a un bouton « Valider et envoyer le devis » (fiche et panneau Statut). Le traiteur reçoit un seul e-mail, qui annonce la validation et joint le devis.
+- **Nouvelle étape « Confirmée »** (devis, contrat ou acompte activés) : l'accord du traiteur est complet quand le devis est accepté, le contrat signé et l'acompte reçu.
+  - Le bureau voit ce qui manque et le bouton « Noter un paiement reçu ».
+  - Le préparateur et le livreur sont **prévenus mais pas bloqués** : leur carte affiche « Pas encore confirmée par le traiteur (…) », et « À préparer » marque ces commandes.
+- **Chargement sans scanner.** Le bouton « Tout est chargé (sans scanner) » apparaît sur la fiche, la tournée et l'écran du scanner. « Tout est revenu (sans scanner) » existe aussi pour le retour. Les colis sont notés « comptés sans étiquette » dans l'historique, et le scan reste possible.
+- **Facture avant la clôture.** Avec la facture activée :
+  - une reprise complète ne clôture plus la demande : l'étape suivante est « Facturée » ;
+  - la facture part automatiquement si c'est réglé ainsi (Fonctions › Facture : « dès une reprise complète ») ;
+  - la demande se **clôture d'elle-même quand la facture est payée** (marquée payée, ou paiement en ligne). Le bureau peut aussi « Clôturer sans attendre ».
+
+  Sans la facture, rien ne change : clôture à la reprise complète.
+- Caution « à rendre » dès la reprise. Filtres du bureau : « À confirmer », « À facturer », « À encaisser ». La frise défile sur iPhone, centrée sur l'étape en cours.
+- Nouveau scénario de test `09-processus`, qui suit tout le parcours.
+
 ### Revue UI/UX : accessibilité et confort sur iPhone (3.4.1)
 
 Revue faite avec le skill UI/UX Pro Max : 28 écrans des quatre rôles, sur iPhone et sur ordinateur, en mode clair et en mode sombre.

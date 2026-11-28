@@ -171,7 +171,7 @@ class ETR_Fiche {
 			if ( ! empty( $s['caution']['debit_attente']['montant'] ) && in_array( $s['caution']['statut'] ?? '', array( 'bloquee', 'enregistree' ), true ) ) {
 				$ajout( 'debit', 'argent', __( 'Débit de caution sans réponse de Stripe : à relancer', 'espace-traiteur' ), true );
 			}
-			if ( 'cloturee' === $statut && in_array( $s['caution']['statut'] ?? '', array( 'bloquee', 'enregistree' ), true ) ) {
+			if ( ( 'cloturee' === $statut || ETR_Operations::reprise( $id ) ) && in_array( $s['caution']['statut'] ?? '', array( 'bloquee', 'enregistree' ), true ) ) {
 				$ajout( 'liberer', 'argent', __( 'Caution à libérer', 'espace-traiteur' ) );
 			}
 		}

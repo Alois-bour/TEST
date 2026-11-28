@@ -266,7 +266,8 @@ class ETR_Terrain {
 				}
 			} elseif ( $bilan['colis'] && $bilan['sortis'] < $bilan['colis'] ) {
 				// Prête : d'abord charger (scanner les colis), puis livrer.
-				echo '<a class="etr-btn" data-action-etape href="' . esc_url( self::url( array( 'vue' => 'scanner', 'mode' => 'sortie', 'd' => $id ) ) ) . '">' . self::icone( 'scan' ) . '<span>' . esc_html__( 'Charger les colis', 'espace-traiteur' ) . '</span></a>'; // phpcs:ignore WordPress.Security.EscapeOutput
+				echo '<a class="etr-btn" data-action-etape href="' . esc_url( self::url( array( 'vue' => 'scanner', 'mode' => 'sortie', 'd' => $id ) ) ) . '">' . self::icone( 'scan' ) . '<span>' . esc_html__( 'Scanner le chargement', 'espace-traiteur' ) . '</span></a>'; // phpcs:ignore WordPress.Security.EscapeOutput
+				echo ETR_Operations::bouton_tout_compter( $id, 'sortie' ); // phpcs:ignore WordPress.Security.EscapeOutput -- échappé dans la fonction.
 				echo '<a class="etr-btn etr-btn--discret" data-hors-ligne href="' . esc_url( self::url( array( 'vue' => 'livrer', 'id' => $id ) ) ) . '">' . self::icone( 'coche' ) . '<span>' . esc_html__( 'Livrer', 'espace-traiteur' ) . '</span></a>'; // phpcs:ignore WordPress.Security.EscapeOutput
 			} else {
 				echo '<a class="etr-btn" data-hors-ligne data-action-etape href="' . esc_url( self::url( array( 'vue' => 'livrer', 'id' => $id ) ) ) . '">' . self::icone( 'coche' ) . '<span>' . esc_html__( 'Livrer', 'espace-traiteur' ) . '</span></a>'; // phpcs:ignore WordPress.Security.EscapeOutput
@@ -522,6 +523,11 @@ class ETR_Terrain {
 			$bilan = ETR_Operations::bilan_colis( $demande );
 			/* translators: 1 : traiteur et événement, 2 : chargés ou revenus, 3 : colis. */
 			echo '<p class="etr-scanner__contexte">' . esc_html( sprintf( 'sortie' === $mode ? __( '%1$s : %2$s / %3$s colis chargés', 'espace-traiteur' ) : __( '%1$s : %2$s / %3$s colis revenus', 'espace-traiteur' ), ETR_Operations::traiteur( $demande ) . ' — ' . get_the_title( $demande ), number_format_i18n( 'sortie' === $mode ? $bilan['sortis'] : $bilan['revenus'] ), number_format_i18n( $bilan['colis'] ) ) ) . '</p>';
+			$reste = $bilan['colis'] - ( 'sortie' === $mode ? $bilan['sortis'] : $bilan['revenus'] );
+			$statut_ok = 'sortie' === $mode ? 'validee' === etr_get_statut( $demande ) : in_array( etr_get_statut( $demande ), array( 'livree', 'cloturee' ), true );
+			if ( $reste > 0 && $statut_ok ) {
+				echo '<div class="etr-scanner__sans-scan"><p class="etr-muted">' . esc_html__( 'Pas d’étiquettes, ou pas le temps de scanner ? Confirmez d’un coup :', 'espace-traiteur' ) . '</p>' . ETR_Operations::bouton_tout_compter( $demande, $mode ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+			}
 		}
 		echo '<div class="etr-scanner" data-etr-scanner>';
 		echo '<div class="etr-segments" role="radiogroup" aria-label="' . esc_attr__( 'Type de scan', 'espace-traiteur' ) . '">';

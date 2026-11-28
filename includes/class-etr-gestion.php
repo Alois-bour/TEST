@@ -152,7 +152,9 @@ class ETR_Gestion {
 		header( 'X-ETR-Page: document' );
 
 		$action = isset( $_REQUEST['etr_gestion_action'] ) ? sanitize_key( wp_unslash( $_REQUEST['etr_gestion_action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- vérifié par action.
-		if ( $action && ! ETR_Equipe::bureau() ) {
+		// Actions du terrain (droits vérifiés par chaque action) ; toutes les autres sont au bureau.
+		$terrain = (array) apply_filters( 'etr_gestion_actions_terrain', array( 'tout_compter' ) );
+		if ( $action && ! ETR_Equipe::bureau() && ! in_array( $action, $terrain, true ) ) {
 			wp_die( esc_html__( 'Cette action est réservée au bureau.', 'espace-traiteur' ), '', array( 'response' => 403 ) );
 		}
 		if ( 'decision' === $action ) {
@@ -227,14 +229,21 @@ class ETR_Gestion {
 		}
 		$statut  = isset( $_POST['etr_statut'] ) ? sanitize_key( wp_unslash( $_POST['etr_statut'] ) ) : '';
 		$reponse = isset( $_POST['etr_reponse'] ) ? sanitize_textarea_field( wp_unslash( $_POST['etr_reponse'] ) ) : '';
-		$change  = ETR_Admin::appliquer_decision( $id, $statut, $reponse );
+		// « Valider et envoyer le devis » : un seul e-mail au traiteur (le devis annonce la validation).
+		$devis = ! empty( $_POST['etr_devis'] ) && 'validee' === $statut && ETR_Modules::actif( 'devis' ) && ! ETR_Devis::devis( $id ) && etr_get_lignes( $id );
+		ETR_Notifications::$avec_devis = $devis;
+		$change = ETR_Admin::appliquer_decision( $id, $statut, $reponse );
+		ETR_Notifications::$avec_devis = false;
+		if ( $devis && 'validee' === etr_get_statut( $id ) ) {
+			ETR_Devis::envoyer_devis( $id, $change );
+		}
 
 		wp_safe_redirect(
 			self::url(
 				array(
 					'vue'     => 'demande',
 					'id'      => $id,
-					'etr_msg' => $change ? 'statut' : 'enregistre',
+					'etr_msg' => $devis ? 'valide_devis' : ( $change ? 'statut' : 'enregistre' ),
 				)
 			)
 		);
@@ -1197,11 +1206,15 @@ class ETR_Gestion {
 			'statut'     => __( 'Statut enregistré. Le traiteur a été prévenu par e-mail.', 'espace-traiteur' ),
 			'livree'     => __( 'Livraison enregistrée : la demande est « Livrée », le bureau et le traiteur sont prévenus.', 'espace-traiteur' ),
 			'reprise'    => __( 'Reprise enregistrée : tout est revenu, la demande est clôturée.', 'espace-traiteur' ),
+			'reprise_facture' => __( 'Reprise enregistrée : tout est revenu. Prochaine étape : la facture.', 'espace-traiteur' ),
 			'reprise_ecarts' => __( 'Reprise enregistrée avec des écarts : le bureau est prévenu.', 'espace-traiteur' ),
 			'incident'   => __( 'Incident envoyé : le bureau est prévenu.', 'espace-traiteur' ),
 			'enregistre' => __( 'Message enregistré. Le statut n’a pas changé : aucun e-mail n’a été envoyé.', 'espace-traiteur' ),
 			'tarif'      => __( 'Prix enregistré.', 'espace-traiteur' ),
 			'relance'    => __( 'Rappel envoyé au traiteur.', 'espace-traiteur' ),
+			'valide_devis' => __( 'Demande validée et devis envoyé au traiteur, dans un seul e-mail.', 'espace-traiteur' ),
+			'charge'     => __( 'Chargement noté : tous les colis sont dans le camion.', 'espace-traiteur' ),
+			'revenu'     => __( 'Retour noté : tous les colis sont revenus.', 'espace-traiteur' ),
 			'relance_inutile' => __( 'Plus rien à rappeler sur ce point : rien n’a été envoyé.', 'espace-traiteur' ),
 			'cree'       => __( 'Traiteur ajouté. Il a reçu un e-mail pour choisir son mot de passe.', 'espace-traiteur' ),
 			'cree_sans_invitation' => __( 'Traiteur ajouté, sans invitation. Cliquez sur « Envoyer l’invitation » dans la liste quand vous êtes prêt.', 'espace-traiteur' ),

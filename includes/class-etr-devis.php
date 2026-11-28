@@ -144,10 +144,11 @@ class ETR_Devis {
 	/**
 	 * Envoie (ou renvoie) le devis.
 	 *
-	 * @param int $id Demande.
+	 * @param int  $id      Demande.
+	 * @param bool $validee Envoyé avec la validation : l'e-mail l'annonce aussi.
 	 * @return bool
 	 */
-	public static function envoyer_devis( $id ) {
+	public static function envoyer_devis( $id, $validee = false ) {
 		$chiffrage = etr_chiffrage( $id );
 		// Copie figée du devis : le PDF et l'acceptation portent sur ce qui a été envoyé,
 		// même si les prix du catalogue changent ensuite.
@@ -178,7 +179,11 @@ class ETR_Devis {
 		ETR_Push::notifier_traiteur( $user ? $user->ID : 0, __( 'Votre devis est prêt', 'espace-traiteur' ), get_the_title( $id ) . ' · ' . self::prix( $chiffrage['total'] ), $id );
 		/* translators: 1 : montant, 2 : date. */
 		$texte = sprintf( __( 'Votre devis pour « %1$s » est en pièce jointe (%2$s). Vous pouvez l’accepter en ligne dans votre espace :', 'espace-traiteur' ), get_the_title( $id ), self::prix( $chiffrage['total'] ) );
-		return self::envoyer_pdf( $id, 'devis', __( 'Votre devis', 'espace-traiteur' ), $texte );
+		if ( $validee ) {
+			$reponse = (string) get_post_meta( $id, '_etr_reponse', true );
+			$texte   = __( 'Bonne nouvelle : votre demande est validée, le matériel vous est réservé.', 'espace-traiteur' ) . ( $reponse ? "\n\n" . __( 'Message de notre équipe :', 'espace-traiteur' ) . "\n" . $reponse : '' ) . "\n\n" . $texte;
+		}
+		return self::envoyer_pdf( $id, 'devis', $validee ? __( 'Demande validée : votre devis', 'espace-traiteur' ) : __( 'Votre devis', 'espace-traiteur' ), $texte );
 	}
 
 	/**
