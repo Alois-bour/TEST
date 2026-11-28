@@ -123,6 +123,15 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Livraison hors connexion** : confirmation sur place, puis retour à la tournée, où l'étape apparaît « Livrée sur le téléphone · envoi en attente ».
 - **Sécurité** : seules les vraies pages de l'application sont gardées, jamais l'écran de connexion ; elles sont effacées à la déconnexion, ou dès que l'écran de connexion s'affiche (session terminée, autre personne). Le jeton de sécurité est renouvelé avant chaque envoi différé.
 
+### Toutes les couleurs dans les réglages (3.3.3)
+
+- Réglages › Couleurs liste maintenant **toutes** les couleurs :
+  - application de l'équipe ;
+  - espace traiteur (et e-mails) ;
+  - **états et planning** (nouveau, pour les deux espaces) : ambre « à faire / en attente », ambre clair, rouge des erreurs, gris des textes secondaires, sauge des livraisons, bleu des reprises.
+- Une couleur changée affiche « modifiée · d'origine #… » et un lien **« Remettre par défaut »**. Le bouton **« Remettre toutes les couleurs par défaut »** remet tout d'un coup, après confirmation.
+- Une couleur laissée à sa valeur d'origine n'est pas enregistrée.
+
 ### Logo à gauche dans l'application (3.3.2)
 
 - Application de l'équipe installée sur iPhone : le logo (ou le nom du site) est aligné à gauche dans l'en-tête, la loupe reste à droite.

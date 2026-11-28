@@ -39,6 +39,12 @@ class ETR_Apparence {
 			'traiteur_accent' => array( '#4d5b3e', __( 'Couleur principale (boutons, liens, étapes)', 'espace-traiteur' ), 'traiteur' ),
 			'traiteur_menu'   => array( '#efebe4', __( 'Menu et en-tête', 'espace-traiteur' ), 'traiteur' ),
 			'traiteur_encre'  => array( '#1d1d1b', __( 'Titres et texte foncé', 'espace-traiteur' ), 'traiteur' ),
+			'attente'         => array( '#9a6a12', __( 'À faire, en attente, reste à payer (ambre)', 'espace-traiteur' ), 'commun' ),
+			'attente_fond'    => array( '#f8eedb', __( 'Fond des pastilles et alertes (ambre clair)', 'espace-traiteur' ), 'commun' ),
+			'erreur'          => array( '#a3342a', __( 'Erreurs, manquants, casse (rouge)', 'espace-traiteur' ), 'commun' ),
+			'secondaire'      => array( '#6b655f', __( 'Textes secondaires (gris)', 'espace-traiteur' ), 'commun' ),
+			'livraison'       => array( '#8a9d68', __( 'Livraisons au planning (sauge)', 'espace-traiteur' ), 'commun' ),
+			'reprise'         => array( '#3a6f96', __( 'Reprises au planning (bleu)', 'espace-traiteur' ), 'commun' ),
 		);
 	}
 
@@ -70,9 +76,9 @@ class ETR_Apparence {
 				'default'           => array(),
 				'sanitize_callback' => function ( $saisie ) {
 					$propre = array();
-					foreach ( array_keys( self::champs() ) as $cle ) {
+					foreach ( self::champs() as $cle => $champ ) {
 						$valeur = isset( $saisie[ $cle ] ) ? sanitize_hex_color( $saisie[ $cle ] ) : '';
-						if ( $valeur ) {
+						if ( $valeur && strtolower( $valeur ) !== $champ[0] ) { // Couleur d'origine : rien à garder.
 							$propre[ $cle ] = $valeur;
 						}
 					}
@@ -90,19 +96,53 @@ class ETR_Apparence {
 		$titres = array(
 			'equipe'   => __( 'Application de l’équipe', 'espace-traiteur' ),
 			'traiteur' => __( 'Espace traiteur (et e-mails)', 'espace-traiteur' ),
+			'commun'   => __( 'États et planning (les deux espaces)', 'espace-traiteur' ),
 		);
 		echo '<tr><th scope="row" colspan="2"><h2 style="margin:16px 0 0">' . esc_html__( 'Couleurs', 'espace-traiteur' ) . '</h2></th></tr>';
 		foreach ( $titres as $espace => $titre ) {
-			echo '<tr><th scope="row">' . esc_html( $titre ) . '</th><td><fieldset>';
+			echo '<tr><th scope="row">' . esc_html( $titre ) . '</th><td><fieldset class="etr-couleurs">';
 			foreach ( self::champs() as $cle => $champ ) {
 				if ( $champ[2] !== $espace ) {
 					continue;
 				}
-				echo '<p><label><input type="color" name="' . esc_attr( self::OPTION . '[' . $cle . ']' ) . '" value="' . esc_attr( $c[ $cle ] ) . '" style="width:48px;height:32px;padding:0;vertical-align:middle"> ' . esc_html( $champ[1] ) . ' <code>' . esc_html( $c[ $cle ] ) . '</code></label></p>';
+				$modifiee = strtolower( $c[ $cle ] ) !== $champ[0];
+				echo '<p class="etr-couleur"><label><input type="color" name="' . esc_attr( self::OPTION . '[' . $cle . ']' ) . '" value="' . esc_attr( $c[ $cle ] ) . '" data-defaut="' . esc_attr( $champ[0] ) . '" style="width:48px;height:32px;padding:0;vertical-align:middle"> ' . esc_html( $champ[1] ) . '</label> <code data-code>' . esc_html( $c[ $cle ] ) . '</code>';
+				/* translators: %s : couleur d'origine. */
+				echo ' <span class="description" data-origine' . ( $modifiee ? '' : ' hidden' ) . '>' . esc_html( sprintf( __( 'modifiée · d’origine %s', 'espace-traiteur' ), $champ[0] ) ) . '</span>';
+				echo ' <button type="button" class="button-link" data-remettre' . ( $modifiee ? '' : ' hidden' ) . '>' . esc_html__( 'Remettre par défaut', 'espace-traiteur' ) . '</button></p>';
 			}
 			echo '</fieldset></td></tr>';
 		}
-		echo '<tr><th scope="row"></th><td><label><input type="checkbox" name="' . esc_attr( self::OPTION ) . '[reinitialiser]" value="1"> ' . esc_html__( 'Revenir aux couleurs d’origine', 'espace-traiteur' ) . '</label><p class="description">' . esc_html__( 'Les nuances (survol, fonds clairs) sont calculées à partir de ces couleurs. Le mode sombre de l’application garde ses propres couleurs.', 'espace-traiteur' ) . '</p></td></tr>';
+		echo '<tr><th scope="row"></th><td><button type="submit" class="button" name="' . esc_attr( self::OPTION ) . '[reinitialiser]" value="1" data-tout-remettre>' . esc_html__( 'Remettre toutes les couleurs par défaut', 'espace-traiteur' ) . '</button>';
+		echo '<p class="description">' . esc_html__( '« Remettre par défaut » sur une couleur prend effet en enregistrant la page. Les nuances (survol, fonds clairs) sont calculées à partir de ces couleurs. Le mode sombre de l’application garde ses propres couleurs.', 'espace-traiteur' ) . '</p></td></tr>';
+		?>
+		<script>
+		( function () {
+			document.querySelectorAll( '.etr-couleur' ).forEach( function ( ligne ) {
+				var champ = ligne.querySelector( 'input[type=color]' );
+				var maj   = function () {
+					var modifiee = champ.value.toLowerCase() !== champ.getAttribute( 'data-defaut' );
+					ligne.querySelector( '[data-code]' ).textContent = champ.value;
+					ligne.querySelector( '[data-origine]' ).hidden = ! modifiee;
+					ligne.querySelector( '[data-remettre]' ).hidden = ! modifiee;
+				};
+				champ.addEventListener( 'input', maj );
+				ligne.querySelector( '[data-remettre]' ).addEventListener( 'click', function () {
+					champ.value = champ.getAttribute( 'data-defaut' );
+					maj();
+				} );
+			} );
+			var tout = document.querySelector( '[data-tout-remettre]' );
+			if ( tout ) {
+				tout.addEventListener( 'click', function ( e ) {
+					if ( ! window.confirm( <?php echo wp_json_encode( __( 'Remettre toutes les couleurs d’origine ? Les autres réglages de la page sont enregistrés tels quels.', 'espace-traiteur' ) ); ?> ) ) {
+						e.preventDefault();
+					}
+				} );
+			}
+		}() );
+		</script>
+		<?php
 	}
 
 	/**
@@ -148,6 +188,14 @@ class ETR_Apparence {
 				'--etr-encre'       => $c['traiteur_encre'],
 			);
 		}
+		$v += array(
+			'--etr-ambre'       => $c['attente'],
+			'--etr-ambre-clair' => $c['attente_fond'],
+			'--etr-rouge'       => $c['erreur'],
+			'--etr-gris'        => $c['secondaire'],
+			'--etr-sauge'       => $c['livraison'],
+			'--etr-bleu'        => $c['reprise'],
+		);
 		$css = '';
 		foreach ( $v as $nom => $valeur ) {
 			$css .= $nom . ':' . $valeur . ';';
