@@ -28,6 +28,10 @@ class ETR_Push {
 	const API           = 'etr/v1';
 	const MAX_APPAREILS = 10;
 	const META_SANS     = 'etr_push_sans'; // Types de notifications désactivés par la personne.
+	const META_BOITE    = 'etr_notifs'; // Une ligne par notification gardée (cloche de l'application).
+	const META_VU       = 'etr_notifs_vu'; // Heure de la dernière ouverture de la cloche.
+	const MAX_BOITE     = 60;
+	const DUREE_BOITE   = 60; // Jours.
 
 	/**
 	 * Services de notification acceptés (pas d'envoi vers une adresse quelconque).
@@ -50,6 +54,11 @@ class ETR_Push {
 		add_action( 'etr_demande_creee', array( __CLASS__, 'nouvelle_demande' ) );
 		add_action( 'etr_demande_annulee', array( __CLASS__, 'demande_annulee' ) );
 		add_action( 'etr_statut_change', array( __CLASS__, 'statut_change' ), 10, 3 );
+		add_action( 'etr_demande_modifiee', array( __CLASS__, 'demande_modifiee' ) );
+		// Commande entièrement confirmée par le traiteur (devis, contrat, acompte) : vérifié en fin de requête.
+		add_action( 'updated_post_meta', array( __CLASS__, 'surveiller_confirmation' ), 10, 3 );
+		add_action( 'added_post_meta', array( __CLASS__, 'surveiller_confirmation' ), 10, 3 );
+		add_action( 'shutdown', array( __CLASS__, 'verifier_confirmations' ), 10 );
 		add_action( 'shutdown', array( __CLASS__, 'vider_file' ), 100 );
 	}
 
@@ -61,6 +70,7 @@ class ETR_Push {
 	public static function types() {
 		$types = array(
 			'nouvelle'         => array( 'bureau', __( 'Nouvelle demande d’un traiteur', 'espace-traiteur' ) ),
+			'modifiee'         => array( 'bureau', __( 'Demande modifiée par un traiteur', 'espace-traiteur' ) ),
 			'annulee_traiteur' => array( 'bureau', __( 'Demande annulée par un traiteur', 'espace-traiteur' ) ),
 			'livree'           => array( 'bureau', __( 'Commande livrée et signée', 'espace-traiteur' ) ),
 			'reprise'          => array( 'bureau', __( 'Matériel repris (avec ou sans écarts)', 'espace-traiteur' ) ),
@@ -78,9 +88,10 @@ class ETR_Push {
 		if ( ETR_Modules::actif( 'devis' ) ) {
 			$types['devis'] = array( 'bureau', __( 'Devis accepté par un traiteur', 'espace-traiteur' ) );
 		}
-		if ( ETR_Modules::actif( 'stripe' ) ) {
-			$types['paiement'] = array( 'bureau', __( 'Paiement en ligne reçu (acompte, caution, facture)', 'espace-traiteur' ) );
+		if ( ETR_Modules::actif( 'devis' ) || ETR_Modules::actif( 'contrat' ) || ETR_Modules::actif( 'acompte' ) ) {
+			$types['confirmee'] = array( 'bureau', __( 'Commande entièrement confirmée (devis, contrat, acompte)', 'espace-traiteur' ) );
 		}
+		$types['paiement'] = array( 'bureau', __( 'Paiement reçu (acompte, caution, facture), en ligne ou noté par un collègue', 'espace-traiteur' ) );
 		if ( ETR_Modules::actif( 'alertes_stock' ) ) {
 			$types['stock'] = array( 'bureau', __( 'Stock bas à venir', 'espace-traiteur' ) );
 		}
@@ -518,8 +529,13 @@ class ETR_Push {
 			'url'   => $url,
 			'tag'   => $demande_id ? 'etr-demande-' . (int) $demande_id : 'etr',
 		);
-		$moi = get_current_user_id();
-		foreach ( self::comptes_avec_appareil() as $user_id ) {
+		$message['boite'] = 1; // Gardée dans la cloche : le service worker la compte (app.js).
+		$moi              = get_current_user_id();
+		$appareils        = self::comptes_avec_appareil();
+		// Toute l'équipe concernée, avec ou sans téléphone (la notification est gardée dans la cloche),
+		// et les comptes abonnés dont l'accès vient d'une capacité donnée à un autre rôle.
+		$comptes = array_unique( array_merge( array_map( 'intval', wp_list_pluck( ETR_Equipe::membres(), 'ID' ) ), $appareils ) );
+		foreach ( $comptes as $user_id ) {
 			if ( $user_id === $moi || ! self::concerne( $user_id, $groupe ) ) {
 				continue;
 			}
@@ -527,16 +543,217 @@ class ETR_Push {
 				continue;
 			}
 			if ( $type && in_array( $type, self::types_desactives( $user_id ), true ) ) {
-				continue; // Désactivé par la personne (page Notifications).
+				continue; // Désactivé par la personne (page Notifications) : ni téléphone, ni cloche.
 			}
-			// Pastille sur l'icône de l'application, mise à jour même application fermée.
-			$message['badge'] = self::pastille( $user_id );
+			$telephone = in_array( $user_id, $appareils, true );
+			$personnel = $message;
+			if ( $telephone ) {
+				// Pastille sur l'icône de l'application, mise à jour même application fermée.
+				$personnel['badge'] = self::pastille( $user_id );
+			}
 			/** Permet d'écarter un destinataire ou d'adapter le message. */
-			$personnel = apply_filters( 'etr_push_message', $message, $user_id, $groupe, $demande_id );
-			if ( $personnel ) {
+			$personnel = apply_filters( 'etr_push_message', $personnel, $user_id, $groupe, $demande_id );
+			if ( ! $personnel ) {
+				continue;
+			}
+			self::ranger( $user_id, $personnel, $type, $demande_id );
+			if ( $telephone ) {
 				self::$file[] = array( $user_id, $personnel );
 			}
 		}
+	}
+
+	/**
+	 * Demande modifiée par le traiteur (tant qu'elle est en attente).
+	 *
+	 * @param int $demande_id Demande.
+	 */
+	public static function demande_modifiee( $demande_id ) {
+		/* translators: %s : traiteur. */
+		self::notifier( 'bureau', sprintf( __( 'Demande modifiée : %s', 'espace-traiteur' ), self::traiteur( $demande_id ) ), self::resume( $demande_id ), $demande_id, '', 'modifiee' );
+	}
+
+	/**
+	 * Demandes dont le devis, le contrat ou l'acompte ont changé pendant la requête.
+	 *
+	 * @var int[]
+	 */
+	private static $a_verifier = array();
+
+	/**
+	 * Note une demande à vérifier quand son devis, son contrat ou son acompte change.
+	 *
+	 * @param int    $meta_id  Identifiant (inutilisé).
+	 * @param int    $post_id  Contenu.
+	 * @param string $meta_key Clé.
+	 */
+	public static function surveiller_confirmation( $meta_id, $post_id, $meta_key ) {
+		if ( in_array( $meta_key, array( '_etr_devis', '_etr_acompte', '_etr_contrat' ), true ) && 'etr_demande' === get_post_type( $post_id ) ) {
+			self::$a_verifier[ (int) $post_id ] = true;
+		}
+	}
+
+	/**
+	 * Commande entièrement confirmée (toutes les étapes de « Confirmer ma commande » faites) :
+	 * le bureau est prévenu une fois.
+	 */
+	public static function verifier_confirmations() {
+		if ( ! self::$a_verifier || ! class_exists( 'ETR_Confirmation' ) ) {
+			return;
+		}
+		foreach ( array_keys( self::$a_verifier ) as $id ) {
+			$etapes  = ETR_Confirmation::etapes( $id );
+			$complet = 'validee' === etr_get_statut( $id ) && $etapes && ! array_filter(
+				$etapes,
+				function ( $e ) {
+					return ! $e['fait'];
+				}
+			);
+			$deja    = get_post_meta( $id, '_etr_confirmee_notifiee', true );
+			if ( $complet && ! $deja ) {
+				update_post_meta( $id, '_etr_confirmee_notifiee', time() );
+				/* translators: %s : traiteur. */
+				self::notifier( 'bureau', sprintf( __( 'Commande confirmée : %s', 'espace-traiteur' ), self::traiteur( $id ) ), self::resume( $id, true ), $id, '', 'confirmee' );
+			} elseif ( ! $complet && $deja ) {
+				delete_post_meta( $id, '_etr_confirmee_notifiee' ); // Nouveau devis à accepter : à confirmer de nouveau.
+			}
+		}
+		self::$a_verifier = array();
+	}
+
+	/**
+	 * Paiement noté à la main par un membre du bureau (virement, chèque, espèces) :
+	 * les autres membres du bureau sont prévenus.
+	 *
+	 * @param int    $demande_id Demande.
+	 * @param string $quoi       acompte | caution | facture.
+	 * @param float  $montant    Montant (0 : inconnu).
+	 */
+	public static function paiement_note( $demande_id, $quoi, $montant = 0.0 ) {
+		$libelles = array(
+			'acompte' => __( 'Acompte reçu', 'espace-traiteur' ),
+			'caution' => __( 'Caution reçue', 'espace-traiteur' ),
+			'facture' => __( 'Facture payée', 'espace-traiteur' ),
+		);
+		if ( ! isset( $libelles[ $quoi ] ) ) {
+			return;
+		}
+		$texte = get_the_title( $demande_id ) . ( $montant > 0 ? ' · ' . ETR_Devis::prix( $montant ) : '' );
+		$moi   = wp_get_current_user();
+		if ( $moi->exists() ) {
+			/* translators: %s : personne. */
+			$texte .= ' · ' . sprintf( __( 'noté par %s', 'espace-traiteur' ), etr_nom( $moi ) );
+		}
+		/* translators: 1 : type de paiement, 2 : traiteur. */
+		self::notifier( 'bureau', sprintf( __( '%1$s : %2$s', 'espace-traiteur' ), $libelles[ $quoi ], self::traiteur( $demande_id ) ), $texte, $demande_id, '', 'paiement' );
+	}
+
+	/**
+	 * Garde une notification dans la cloche de la personne. Une ligne par notification : deux
+	 * requêtes simultanées n'effacent pas la notification de l'autre.
+	 *
+	 * @param int    $user_id    Compte.
+	 * @param array  $message    { title, body, url }.
+	 * @param string $type       Type (voir types()).
+	 * @param int    $demande_id Demande concernée.
+	 */
+	public static function ranger( $user_id, $message, $type = '', $demande_id = 0 ) {
+		add_user_meta(
+			$user_id,
+			self::META_BOITE,
+			array(
+				't'       => microtime( true ),
+				'titre'   => isset( $message['title'] ) ? (string) $message['title'] : '',
+				'texte'   => isset( $message['body'] ) ? (string) $message['body'] : '',
+				'url'     => isset( $message['url'] ) ? (string) $message['url'] : '',
+				'type'    => sanitize_key( $type ),
+				'demande' => (int) $demande_id,
+			)
+		);
+		// Les plus anciennes au-delà de 60 jours ou de 60 notifications sont retirées.
+		$toutes = self::lignes( $user_id );
+		$limite = time() - self::DUREE_BOITE * DAY_IN_SECONDS;
+		foreach ( $toutes as $rang => $n ) {
+			if ( $rang >= self::MAX_BOITE || $n['t'] < $limite ) {
+				delete_user_meta( $user_id, self::META_BOITE, $n );
+			}
+		}
+	}
+
+	/**
+	 * Toutes les lignes gardées, les plus récentes d'abord.
+	 *
+	 * @param int $user_id Compte.
+	 * @return array[]
+	 */
+	private static function lignes( $user_id ) {
+		$lignes = array_values(
+			array_filter(
+				(array) get_user_meta( $user_id, self::META_BOITE ),
+				function ( $n ) {
+					return is_array( $n ) && isset( $n['t'] );
+				}
+			)
+		);
+		usort(
+			$lignes,
+			function ( $a, $b ) {
+				return $b['t'] <=> $a['t'];
+			}
+		);
+		return $lignes;
+	}
+
+	/**
+	 * Notifications gardées pour la personne (60 jours, 60 au plus), les plus récentes d'abord.
+	 *
+	 * @param int $user_id Compte.
+	 * @return array[] { t, titre, texte, url, type, demande }
+	 */
+	public static function boite( $user_id ) {
+		$limite = time() - self::DUREE_BOITE * DAY_IN_SECONDS;
+		return array_slice(
+			array_values(
+				array_filter(
+					self::lignes( $user_id ),
+					function ( $n ) use ( $limite ) {
+						return $n['t'] >= $limite;
+					}
+				)
+			),
+			0,
+			self::MAX_BOITE
+		);
+	}
+
+	/**
+	 * Nombre de notifications arrivées depuis la dernière ouverture de la cloche.
+	 *
+	 * @param int $user_id Compte.
+	 * @return int
+	 */
+	public static function non_lues( $user_id ) {
+		$vu = (float) get_user_meta( $user_id, self::META_VU, true );
+		return count(
+			array_filter(
+				self::boite( $user_id ),
+				function ( $n ) use ( $vu ) {
+					return (float) $n['t'] > $vu;
+				}
+			)
+		);
+	}
+
+	/**
+	 * La cloche est ouverte : tout ce qui est affiché est lu.
+	 *
+	 * @param int $user_id Compte.
+	 * @return float Heure de la lecture précédente (pour marquer les nouveautés à l'affichage).
+	 */
+	public static function marquer_lues( $user_id ) {
+		$avant = (float) get_user_meta( $user_id, self::META_VU, true );
+		update_user_meta( $user_id, self::META_VU, (string) microtime( true ) );
+		return $avant;
 	}
 
 	/**

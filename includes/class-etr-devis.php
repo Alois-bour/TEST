@@ -481,6 +481,13 @@ class ETR_Devis {
 			}
 			$avant = self::textes_acompte( $id );
 			update_post_meta( $id, self::META_ACOMPTE, $propre );
+			// Acompte ou caution tout juste notés comme reçus : le reste du bureau est prévenu.
+			if ( $propre['acompte_recu'] && ! $base['acompte_recu'] ) {
+				ETR_Push::paiement_note( $id, 'acompte', (float) $propre['acompte'] );
+			}
+			if ( $propre['caution_recue'] && ! $base['caution_recue'] ) {
+				ETR_Push::paiement_note( $id, 'caution', (float) $propre['caution'] );
+			}
 			$apres = self::textes_acompte( $id );
 			if ( $apres !== $avant ) {
 				ETR_Historique::ajouter( $id, 'acompte', $apres ? implode( ' · ', $apres ) : __( 'Acompte et caution retirés', 'espace-traiteur' ) );
