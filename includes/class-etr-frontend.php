@@ -39,6 +39,7 @@ class ETR_Frontend {
 	public static function init() {
 		add_shortcode( 'espace_traiteur', array( __CLASS__, 'shortcode' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'traiter_formulaires' ) );
+		add_action( 'template_redirect', array( __CLASS__, 'entetes' ), 2 );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'wp_ajax_etr_disponibilites', array( __CLASS__, 'ajax_disponibilites' ) );
 		add_filter( 'body_class', array( __CLASS__, 'classe_body' ) );
@@ -79,6 +80,15 @@ class ETR_Frontend {
 	 */
 	public static function sur_page_espace() {
 		return is_singular() && has_shortcode( (string) get_post_field( 'post_content', get_queried_object_id() ), 'espace_traiteur' );
+	}
+
+	/**
+	 * En-têtes de sécurité de la page de l'espace traiteur.
+	 */
+	public static function entetes() {
+		if ( self::sur_page_espace() ) {
+			etr_entetes_securite();
+		}
 	}
 
 	/**

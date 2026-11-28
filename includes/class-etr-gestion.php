@@ -122,6 +122,7 @@ class ETR_Gestion {
 			return;
 		}
 		nocache_headers();
+		etr_entetes_securite();
 
 		// Jeton frais pour renvoyer les saisies faites sans réseau (la page en cache a un jeton ancien).
 		if ( isset( $_GET['etr_jeton'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- lecture seule.

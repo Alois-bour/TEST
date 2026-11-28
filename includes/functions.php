@@ -854,3 +854,17 @@ function etr_url_retour( $id, $args = array() ) {
 function etr_champ_retour() {
 	return class_exists( 'ETR_Confirmation' ) && ETR_Confirmation::$en_cours ? '<input type="hidden" name="etr_retour" value="confirmer">' : '';
 }
+
+/**
+ * En-têtes de sécurité des pages de l'application et de l'espace traiteur : pas d'affichage
+ * dans le cadre d'un autre site (« clickjacking »), adresse de provenance limitée au site.
+ */
+function etr_entetes_securite() {
+	if ( headers_sent() ) {
+		return;
+	}
+	header( 'X-Frame-Options: SAMEORIGIN' );
+	header( "Content-Security-Policy: frame-ancestors 'self'" );
+	header( 'Referrer-Policy: same-origin' );
+	header( 'X-Content-Type-Options: nosniff' );
+}

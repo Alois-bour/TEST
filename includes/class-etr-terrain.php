@@ -654,7 +654,7 @@ class ETR_Terrain {
 		echo '<p class="etr-champ"><label for="etr-signataire">' . esc_html__( 'Nom', 'espace-traiteur' ) . '</label><input type="text" id="etr-signataire" name="signataire" autocomplete="name"></p>';
 		self::zone_signature( __( 'Signature', 'espace-traiteur' ), false );
 		echo '</details>';
-		echo self::pas( 4, __( 'Valider la reprise', 'espace-traiteur' ), __( 'Sans écart, la demande est clôturée ; sinon le bureau est prévenu.', 'espace-traiteur' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+		echo self::pas( 4, __( 'Valider la reprise', 'espace-traiteur' ), ( ETR_Modules::actif( 'facture' ) ? __( 'Sans écart, la facture suit ; sinon le bureau est prévenu.', 'espace-traiteur' ) : __( 'Sans écart, la demande est clôturée ; sinon le bureau est prévenu.', 'espace-traiteur' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 		echo '<div class="etr-barre-action"><p class="etr-prepa__message" data-envoi-message role="status"></p>';
 		echo '<button type="submit" class="etr-btn etr-btn--plein">' . self::icone( 'coche' ) . '<span>' . esc_html__( 'Valider la reprise', 'espace-traiteur' ) . '</span></button></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		echo '</form>';
