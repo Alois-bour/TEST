@@ -41,9 +41,9 @@ class ETR_Gestion {
 	/**
 	 * Heure de la lecture précédente de la cloche (écran Notifications) : -1 hors de cet écran.
 	 *
-	 * @var int
+	 * @var float
 	 */
-	private static $notifs_vu_avant = -1;
+	private static $notifs_vu_avant = -1.0;
 
 	/**
 	 * Cache des demandes.
@@ -1067,7 +1067,7 @@ class ETR_Gestion {
 				$jour = $groupe;
 				echo '<li class="etr-boite__jour" aria-hidden="true">' . esc_html( $groupe ) . '</li>';
 			}
-			$nouvelle = $t > $vu;
+			$nouvelle = (float) $n['t'] > $vu;
 			$heure    = time() - $t < HOUR_IN_SECONDS ? sprintf( /* translators: %s : durée. */ __( 'il y a %s', 'espace-traiteur' ), human_time_diff( $t ) ) : wp_date( get_option( 'time_format', 'H:i' ), $t );
 			$libelle  = isset( $types[ $n['type'] ] ) ? $types[ $n['type'] ][1] : '';
 			$url      = $n['url'] ? $n['url'] : ( $n['demande'] ? self::url( array( 'vue' => 'demande', 'id' => (int) $n['demande'] ) ) : '' );
@@ -1146,7 +1146,10 @@ class ETR_Gestion {
 	 * @return string HTML échappé.
 	 */
 	private static function pastille_lien( $lien ) {
-		$n = isset( $lien[3] ) ? (int) $lien[3] : 0;
+		if ( ! isset( $lien[3] ) ) {
+			return ''; // Seul le lien « Notifications » a un compteur.
+		}
+		$n = (int) $lien[3];
 		return '<span class="etr-gestion__pastille" data-etr-non-lues' . ( $n ? '' : ' hidden' ) . '>' . esc_html( $n > 99 ? '99+' : number_format_i18n( $n ) ) . '</span>';
 	}
 

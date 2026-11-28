@@ -41,7 +41,7 @@
 			if ( ! evenement.data || evenement.data.etr !== 'notification' || document.querySelector( '.etr-app__principal[data-vue="notifications"]' ) ) {
 				return;
 			}
-			document.querySelectorAll( '[data-etr-non-lues]' ).forEach( function ( pastilleCloche ) {
+			document.querySelectorAll( '.etr-app__cloche [data-etr-non-lues], a[href*="vue=notifications"] [data-etr-non-lues]' ).forEach( function ( pastilleCloche ) {
 				var n = ( parseInt( pastilleCloche.textContent.replace( /\D/g, '' ), 10 ) || 0 ) + 1;
 				pastilleCloche.textContent = n > 99 ? '99+' : String( n );
 				pastilleCloche.hidden = false;

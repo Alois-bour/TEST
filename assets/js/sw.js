@@ -184,10 +184,11 @@ self.addEventListener( 'push', ( evenement ) => {
 				badge: ETR.icone,
 				data: { url: adresseSure( message.url || ETR.accueil ) },
 			} ),
-			// Application ouverte : la cloche compte la nouvelle alerte (app.js).
-			self.clients.matchAll( { type: 'window' } ).then( ( fenetres ) => {
+			// Application ouverte : la cloche compte la nouvelle alerte (app.js), si elle y est gardée
+			// (pas la notification de test).
+			message.boite ? self.clients.matchAll( { type: 'window' } ).then( ( fenetres ) => {
 				fenetres.forEach( ( f ) => f.postMessage( { etr: 'notification' } ) );
-			} ).catch( () => {} ),
+			} ).catch( () => {} ) : Promise.resolve(),
 		] )
 	);
 } );

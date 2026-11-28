@@ -4,11 +4,12 @@
  *
  * Toujours retirés : rôles et capacités, réglages et options de l'extension,
  * verrous, données temporaires, tâches planifiées, appareils de notification,
- * clés Face ID et autres données techniques des comptes.
+ * cloche et clés Face ID.
  *
  * Gardés par défaut (historique, factures à conserver 10 ans) : demandes,
  * devis, factures, contrats, catalogue, packs, catégories, page « Espace
- * traiteur », photos et signatures, informations des profils traiteurs.
+ * traiteur », photos et signatures, informations des profils traiteurs, état
+ * des comptes (désactivé, accès retiré), compteur des factures.
  * Effacés aussi si « Tout effacer à la désinstallation » est coché dans les
  * Réglages. Les comptes des utilisateurs ne sont jamais supprimés.
  *
@@ -89,24 +90,35 @@ if ( $etr_admin ) {
 	}
 }
 
-// phpcs:disable WordPress.DB.DirectDatabaseQuery
-// Toutes les options de l'extension : réglages, compteurs, journaux, verrous
-// (etr_verrou_*, etr_stripe_*, etr_facture_verrou…), essais Face ID par IP.
-$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'etr_' ) . '%' ) );
-// Données temporaires (transients).
-$wpdb->query(
+// Toutes les options de l'extension : réglages, journaux, verrous (etr_verrou_*, etr_stripe_*,
+// etr_facture_verrou…), essais Face ID par IP, données temporaires. Une par une : le cache
+// d'objets persistant (Redis…) est vidé aussi.
+// Sans « Tout effacer », les factures et la page restent : le compteur des factures (pas de
+// numéro en double après une réinstallation) et l'adresse de la page sont gardés.
+$etr_garder = $etr_tout_effacer ? array() : array( 'etr_facture_compteur', 'etr_page_id' );
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+$etr_options = $wpdb->get_col(
 	$wpdb->prepare(
-		"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
+		"SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
+		$wpdb->esc_like( 'etr_' ) . '%',
 		$wpdb->esc_like( '_transient_etr_' ) . '%',
-		$wpdb->esc_like( '_transient_timeout_etr_' ) . '%',
-		$wpdb->esc_like( '_site_transient_etr_' ) . '%',
-		$wpdb->esc_like( '_site_transient_timeout_etr_' ) . '%'
+		$wpdb->esc_like( '_site_transient_etr_' ) . '%'
 	)
 );
-// phpcs:enable WordPress.DB.DirectDatabaseQuery
+foreach ( $etr_options as $etr_option ) {
+	if ( 0 === strpos( $etr_option, '_site_transient_' ) ) {
+		delete_site_transient( substr( $etr_option, strlen( '_site_transient_' ) ) );
+	} elseif ( 0 === strpos( $etr_option, '_transient_' ) ) {
+		delete_transient( substr( $etr_option, strlen( '_transient_' ) ) );
+	} elseif ( ! in_array( $etr_option, $etr_garder, true ) ) {
+		delete_option( $etr_option );
+	}
+}
 
-// Données techniques des comptes (les informations de profil restent sauf « Tout effacer »).
-foreach ( array( 'etr_push_appareils', 'etr_push_sans', 'etr_notifs', 'etr_notifs_vu', 'etr_cles_acces', 'etr_invitation_envoyee', 'etr_roles_retires', 'etr_role_retire', '_etr_desactive' ) as $etr_meta ) {
+// Données techniques des comptes : appareils de notification, cloche, clés Face ID.
+// L'état des comptes (désactivé, accès retiré, invitation) et les informations de profil
+// restent, sauf « Tout effacer » : un traiteur désactivé ne retrouve pas l'accès en réinstallant.
+foreach ( array( 'etr_push_appareils', 'etr_push_sans', 'etr_notifs', 'etr_notifs_vu', 'etr_cles_acces' ) as $etr_meta ) {
 	delete_metadata( 'user', 0, $etr_meta, '', true );
 }
 
@@ -115,5 +127,8 @@ foreach ( array( 'etr_migration_suite', 'etr_rappels_horaires', 'etr_estimer_tra
 	wp_unschedule_hook( $etr_tache );
 }
 
-wp_cache_delete( 'alloptions', 'options' );
-wp_cache_delete( 'notoptions', 'options' );
+// Les métadonnées effacées directement en base (« Tout effacer ») ne doivent pas survivre dans un
+// cache d'objets persistant.
+if ( $etr_tout_effacer && wp_using_ext_object_cache() ) {
+	wp_cache_flush();
+}

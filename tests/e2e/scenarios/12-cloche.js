@@ -27,20 +27,30 @@ module.exports = async ( t ) => {
 
 	// 3. Le bureau voit la cloche, sans avoir activé les notifications sur un téléphone.
 	const bureau = await t.connexion( 'bureau', { telephone: true } );
-	t.ok( '2' === t.php( 'echo ETR_Push::non_lues( get_user_by( "login", "bureau" )->ID );' ), 'bureau : 2 alertes non lues (acompte en ligne, caution notée)' );
+	t.ok( '3' === t.php( 'echo ETR_Push::non_lues( get_user_by( "login", "bureau" )->ID );' ), 'bureau : 3 alertes non lues (acompte en ligne, commande confirmée, caution notée)' );
 	t.ok( ! /Caution/.test( t.php( 'echo implode( " | ", wp_list_pluck( ETR_Push::boite( get_user_by( "login", "admin" )->ID ), "titre" ) );' ) ), 'pas d’alerte pour sa propre action (admin)' );
 	t.ok( '0' === t.php( 'echo count( ETR_Push::boite( get_user_by( "login", "liv" )->ID ) );' ), 'livreur : pas d’alerte de paiement' );
 	const pastille = bureau.locator( '.etr-app__liens a[href*="vue=notifications"] [data-etr-non-lues]' );
-	t.ok( '2' === ( await pastille.textContent() ).trim(), 'pastille « 2 » sur le lien Notifications' );
+	t.ok( '3' === ( await pastille.textContent() ).trim(), 'pastille « 3 » sur le lien Notifications' );
 	await bureau.goto( t.url + '/gestion-traiteur/?vue=notifications' );
 	const liste = bureau.locator( '.etr-boite__liste' );
 	const texte = await liste.innerText();
 	t.ok( /Acompte payé : Traiteur Un/.test( texte ), 'liste : acompte payé en ligne' );
 	t.ok( /Caution reçue : Traiteur Un/.test( texte ) && /noté par/.test( texte ), 'liste : caution notée, avec qui l’a notée' );
-	t.ok( 2 === await liste.locator( '.est-nouvelle' ).count(), 'les deux marquées comme nouvelles' );
+	t.ok( /Commande confirmée : Traiteur Un/.test( texte ), 'liste : commande entièrement confirmée (devis accepté, acompte payé)' );
+	t.ok( 3 === await liste.locator( '.est-nouvelle' ).count(), 'les trois marquées comme nouvelles' );
 	t.ok( await liste.locator( 'a[href*="vue=demande"]' ).first().getAttribute( 'href' ), 'une alerte ouvre la demande' );
 	t.ok( '0' === t.php( 'echo ETR_Push::non_lues( get_user_by( "login", "bureau" )->ID );' ), 'cloche ouverte : tout est lu' );
-	t.ok( await bureau.locator( '.etr-app__liens [data-etr-non-lues]' ).first().isHidden(), 'pastille masquée' );
+	t.ok( await bureau.locator( '.etr-app__liens a[href*="vue=notifications"] [data-etr-non-lues]' ).isHidden(), 'pastille masquée' );
+	t.ok( 0 === await bureau.locator( '.etr-app__liens a:not([href*="vue=notifications"]) [data-etr-non-lues]' ).count(), 'compteur seulement sur le lien Notifications' );
+
+	// 4. Demande modifiée par le traiteur ; un type coupé n'arrive pas dans la cloche.
+	t.php( `wp_set_current_user( get_user_by( "login", "traiteur1" )->ID ); do_action( "etr_demande_modifiee", ${ t.ids.demandes.attente } );` );
+	await bureau.goto( t.url + '/gestion-traiteur/' );
+	t.ok( '1' === ( await pastille.textContent() ).trim() && /Demande modifiée : Traiteur Un/.test( t.php( 'echo ETR_Push::boite( get_user_by( "login", "bureau" )->ID )[0]["titre"];' ) ), 'demande modifiée par le traiteur : alerte au bureau' );
+	t.php( `update_user_meta( get_user_by( "login", "bureau" )->ID, "etr_push_sans", array( "modifiee" ) ); wp_set_current_user( get_user_by( "login", "traiteur1" )->ID ); do_action( "etr_demande_modifiee", ${ t.ids.demandes.attente } );` );
+	t.ok( '1' === t.php( 'echo ETR_Push::non_lues( get_user_by( "login", "bureau" )->ID );' ), 'type coupé par la personne : rien de plus dans la cloche' );
+	t.php( 'delete_user_meta( get_user_by( "login", "bureau" )->ID, "etr_push_sans" );' );
 	const largeur = await bureau.evaluate( () => document.documentElement.scrollWidth - window.innerWidth );
 	t.ok( largeur <= 0, 'pas de défilement horizontal' );
 };

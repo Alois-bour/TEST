@@ -127,15 +127,16 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 
 - **Cloche dans l'en-tête** de l'application (iPhone) avec le nombre d'alertes non lues ; sur ordinateur, pastille sur le lien « Notifications » du compte. Le nombre monte tout seul quand une alerte arrive pendant que l'application est ouverte.
 - **Écran Notifications** : les alertes des 60 derniers jours (60 au plus), groupées par jour, les nouvelles marquées d'un point ; toucher une alerte ouvre la demande. L'ouvrir remet la cloche à zéro. Les réglages de réception sur le téléphone sont en dessous.
-- Chaque alerte est **gardée pour toute l'équipe concernée, même sans téléphone abonné** ; les interrupteurs ne coupent que l'alerte sur le téléphone, pas la cloche.
+- Chaque alerte est **gardée pour toute l'équipe concernée, même sans téléphone abonné**. Un type d'alerte coupé sur la page Notifications (« Ce que vous recevez ») n'arrive ni sur le téléphone ni dans la cloche.
+- **Nouvelles alertes du bureau** : demande modifiée par un traiteur, et **commande entièrement confirmée** (devis accepté, contrat signé et acompte reçu : toutes les étapes de « Confirmer ma commande »), une seule fois par commande. S'y ajoutent celles qui existaient : nouvelle demande, annulation, devis accepté, contrat signé, message, paiements, livraison, reprise, incident, avis, stock bas, relances.
 - **Paiements** : en plus des paiements en ligne (acompte, solde, caution), le bureau est prévenu quand un collègue note un acompte reçu, une caution reçue ou une facture payée (virement, chèque…), avec le montant et le nom de la personne qui l'a noté. Ces alertes existent maintenant même sans le module Stripe.
 
 ### Désinstallation propre (3.7.1)
 
 Quand l'extension est **supprimée** (Extensions › Désactiver › Supprimer) :
 
-- **Toujours retirés** : rôles et droits, tous les réglages et options de l'extension, verrous, données temporaires, tâches planifiées (dont l'estimation des trajets), appareils de notification, clés Face ID et autres données techniques des comptes.
-- **Gardés par défaut** : demandes, devis, factures (à conserver 10 ans), contrats signés, catalogue, packs, catégories, page « Espace traiteur », photos et signatures, informations des profils traiteurs (contact, téléphone, société). Réinstaller l'extension retrouve tout cet historique.
+- **Toujours retirés** : rôles et droits, réglages et options de l'extension, verrous, données temporaires, tâches planifiées (dont l'estimation des trajets), appareils de notification, cloche, clés Face ID. Avec un cache d'objets (Redis…), les copies en cache sont retirées aussi.
+- **Gardés par défaut** : demandes, devis, factures (à conserver 10 ans) et leur **compteur** (pas de numéro en double après une réinstallation), contrats signés, catalogue, packs, catégories, page « Espace traiteur », photos et signatures, informations des profils traiteurs (contact, téléphone, société) et **état des comptes** (un traiteur désactivé le reste). Réinstaller l'extension retrouve tout cet historique.
 - **Réglages › Désinstallation › « Tout effacer »** (décochée par défaut) : à la suppression, efface aussi tout ce qui précède, y compris le dossier privé des photos et signatures. Exportez d'abord vos factures. Les **comptes des utilisateurs ne sont jamais supprimés**, ni les produits WooCommerce ou les médias du site.
 
 ### Paiement en ligne : mode test sans compte Stripe (3.7.0)
