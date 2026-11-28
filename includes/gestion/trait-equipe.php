@@ -148,7 +148,7 @@ trait ETR_Gestion_Equipe {
 			}
 			echo '</div>';
 		}
-		// phpcs:disable WordPress.Security.NonceVerification -- formulaire réaffiché après vérification.
+		// phpcs:disable WordPress.Security.NonceVerification,WordPress.Security.ValidatedSanitizedInput -- formulaire réaffiché après vérification ; les rôles sont filtrés par normaliser_roles().
 		$coches = $code ? ETR_Equipe::normaliser_roles( isset( $_POST['roles'] ) ? wp_unslash( $_POST['roles'] ) : array() ) : array( 'etr_preparateur' );
 		$inviter = $code ? ! empty( $_POST['envoyer_invitation'] ) : true; // Invitation envoyée à la création, sauf si on décoche.
 		// phpcs:enable

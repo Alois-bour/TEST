@@ -831,7 +831,7 @@ class ETR_Gestion {
 				self::vue_demandes();
 				break;
 			case 'demande':
-				self::vue_demande( absint( $_GET['id'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+				self::vue_demande( isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0 ); // phpcs:ignore WordPress.Security.NonceVerification
 				break;
 			case 'planning':
 				self::vue_planning();

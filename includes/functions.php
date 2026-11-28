@@ -785,9 +785,13 @@ function etr_rafraichir_compte( $login ) {
 	if ( '' === $login ) {
 		return 0;
 	}
-	$colonne = is_email( $login ) ? 'user_email' : 'user_login';
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- lecture volontairement hors cache.
-	$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->users} WHERE {$colonne} = %s LIMIT 1", $login ) );
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery -- lecture volontairement hors cache.
+	if ( is_email( $login ) ) {
+		$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->users} WHERE user_email = %s LIMIT 1", $login ) );
+	} else {
+		$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->users} WHERE user_login = %s LIMIT 1", $login ) );
+	}
+	// phpcs:enable
 	if ( $id ) {
 		clean_user_cache( $id );
 	}

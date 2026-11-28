@@ -242,10 +242,12 @@ class ETR_Frontend {
 	 * Aiguillage des formulaires envoyés.
 	 */
 	public static function traiter_formulaires() {
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- chaque action vérifie son propre jeton (formulaire, ou check_admin_referer / wp_verify_nonce dans son gestionnaire).
 		if ( empty( $_POST['etr_action'] ) || ! etr_est_traiteur() ) {
 			return;
 		}
 		$action = sanitize_key( wp_unslash( $_POST['etr_action'] ) );
+		// phpcs:enable
 		if ( 'nouvelle_demande' === $action ) {
 			self::creer_demande();
 		} elseif ( 'modifier_demande' === $action ) {
@@ -642,8 +644,10 @@ class ETR_Frontend {
 
 		$vue = isset( $_GET['etr_vue'] ) ? sanitize_key( wp_unslash( $_GET['etr_vue'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		if ( self::$erreurs ) {
+			// phpcs:disable WordPress.Security.NonceVerification.Missing -- formulaire réaffiché avec ses erreurs, après vérification du jeton.
 			$vue = ! empty( $_POST['demande_id'] ) ? 'modifier' : 'nouvelle';
 			$_GET['id'] = ! empty( $_POST['demande_id'] ) ? absint( $_POST['demande_id'] ) : 0;
+			// phpcs:enable
 		}
 		if ( 'demande' === $vue && ! isset( $_GET['id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			$vue = '';
@@ -664,7 +668,7 @@ class ETR_Frontend {
 
 		if ( 'nouvelle' === $vue ) {
 			self::vue_formulaire();
-		} elseif ( 'modifier' === $vue && isset( $_GET['id'] ) ) {
+		} elseif ( 'modifier' === $vue && isset( $_GET['id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			self::vue_formulaire( absint( $_GET['id'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		} elseif ( 'demande' === $vue ) {
 			self::vue_demande( absint( $_GET['id'] ) ); // phpcs:ignore WordPress.Security.NonceVerification

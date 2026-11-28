@@ -363,7 +363,7 @@ trait ETR_Gestion_Demandes {
 			echo etr_total_indicatif_html( $chiffrage ); // phpcs:ignore WordPress.Security.EscapeOutput -- échappé dans etr_total_indicatif_html().
 		}
 		if ( $manques ) {
-			echo '<p class="etr-materiel__bilan etr-materiel__bilan--manque">' . self::icone( 'alerte' ) . esc_html(
+			echo '<p class="etr-materiel__bilan etr-materiel__bilan--manque">' . self::icone( 'alerte' ) . esc_html( // phpcs:ignore WordPress.Security.EscapeOutput -- icône statique.
 				/* translators: %s : nombre d'articles. */
 				sprintf( _n( '%s article n’est pas disponible en quantité suffisante sur ces dates.', '%s articles ne sont pas disponibles en quantité suffisante sur ces dates.', $manques, 'espace-traiteur' ), number_format_i18n( $manques ) )
 			) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput

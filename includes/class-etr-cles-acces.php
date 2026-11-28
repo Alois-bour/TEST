@@ -444,7 +444,11 @@ class ETR_Cles_Acces {
 			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s AND option_name NOT LIKE %s", $wpdb->esc_like( 'etr_echecs_cle_ip_' ) . '%', '%' . $wpdb->esc_like( '_' . (int) floor( time() / ETR_Comptes::DUREE_BLOCAGE ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			return 1;
 		}
-		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = option_value + %d WHERE option_name = %s" . ( $pas < 0 ? ' AND option_value > 0' : '' ), (int) $pas, $nom ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		if ( $pas < 0 ) {
+			$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = option_value + %d WHERE option_name = %s AND option_value > 0", (int) $pas, $nom ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		} else {
+			$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = option_value + %d WHERE option_name = %s", (int) $pas, $nom ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $nom ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	}
 
