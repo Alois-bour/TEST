@@ -114,6 +114,9 @@ jobs:
           mkdir -p tests/e2e/resultats
           cp /tmp/serveur.log tests/e2e/resultats/ 2>/dev/null || true
           cp "$WP_DIR/wp-content/debug.log" tests/e2e/resultats/ 2>/dev/null || true
+          echo "::group::Journal PHP de WordPress (fin)"; tail -n 60 "$WP_DIR/wp-content/debug.log" 2>/dev/null || echo "(vide)"; echo "::endgroup::"
+          echo "::group::Journal du serveur web (fin)"; tail -n 60 /tmp/serveur.log 2>/dev/null || echo "(vide)"; echo "::endgroup::"
+          grep "wp_version =" "$WP_DIR/wp-includes/version.php" || true
 
       - name: Envoyer les captures
         if: failure()

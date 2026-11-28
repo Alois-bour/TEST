@@ -117,6 +117,9 @@ function mails() {
 		t.ok( 0 === erreursJs.length, 'aucune erreur JavaScript' + ( erreursJs.length ? ' : ' + erreursJs.join( ' | ' ) : '' ) );
 		if ( echecs > avant ) {
 			for ( const [ i, page ] of pages.entries() ) {
+				// Où en était chaque page : utile quand seul le journal est lisible.
+				const texte = await page.evaluate( () => document.body ? document.body.innerText : '' ).catch( () => '' );
+				console.log( '    page ' + i + ' : ' + page.url() + '\n      « ' + String( texte ).replace( /\s+/g, ' ' ).slice( 0, 400 ) + ' »' );
 				await page.screenshot( { path: path.join( RESULTATS, nom + '-' + i + '.png' ), fullPage: true } ).catch( () => {} );
 			}
 		}
