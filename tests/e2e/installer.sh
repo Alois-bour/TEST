@@ -39,7 +39,7 @@ wp option update timezone_string Europe/Paris
 # Le plugin tel qu'il sera déployé (sans les tests ni la documentation).
 CIBLE="$WP_DIR/wp-content/plugins/espace-traiteur"
 rm -rf "$CIBLE" && mkdir -p "$CIBLE" "$WP_DIR/wp-content/mu-plugins"
-tar -C "$DEPOT" --exclude=.git --exclude=.github --exclude=docs --exclude=tests -cf - . | tar -xf - -C "$CIBLE"
+tar -C "$DEPOT" --exclude=.git --exclude=.github --exclude=docs --exclude=tests --exclude=.claude -cf - . | tar -xf - -C "$CIBLE"
 cp "$DEPOT"/tests/e2e/mu-plugins/*.php "$WP_DIR/wp-content/mu-plugins/"
 wp plugin activate espace-traiteur
 # Adresses lisibles (/gestion-traiteur/, /espace-traiteur/), comme sur le site.

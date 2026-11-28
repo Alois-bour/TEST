@@ -2,3 +2,6 @@
 tests/e2e/node_modules/
 tests/e2e/package-lock.json
 tests/e2e/resultats/
+
+# Scripts Python des skills.
+__pycache__/

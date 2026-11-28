@@ -129,7 +129,7 @@ jobs:
           ssh serveur "mkdir -p $(printf %q "$CIBLE")"
           rsync -rlptz --delete --itemize-changes \
             --exclude '.git' --exclude '.gitignore' --exclude '.github' \
-            --exclude 'README.md' --exclude 'docs' --exclude 'tests' \
+            --exclude 'README.md' --exclude 'docs' --exclude 'tests' --exclude '.claude' \
             ./ "serveur:$CIBLE/"
 
       - name: Mettre à jour la base de données
