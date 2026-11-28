@@ -1030,56 +1030,7 @@ class ETR_Gestion {
 	 * Dernières notifications reçues (les nouvelles depuis la dernière visite sont marquées).
 	 */
 	private static function boite_notifications() {
-		$boite = ETR_Push::boite( get_current_user_id() );
-		$vu    = max( 0, self::$notifs_vu_avant );
-		$types  = ETR_Push::types();
-		$icones = array(
-			'nouvelle'         => 'demandes',
-			'annulee_traiteur' => 'alerte',
-			'annulee'          => 'alerte',
-			'livree'           => 'camion',
-			'affectation'      => 'camion',
-			'reprise'          => 'reprise',
-			'incident'         => 'alerte',
-			'relance'          => 'alerte',
-			'validee'          => 'coche',
-			'prete'            => 'coche',
-			'rappel'           => 'calendrier',
-			'message'          => 'message',
-			'devis'            => 'facture',
-			'contrat'          => 'facture',
-			'paiement'         => 'finances',
-			'stock'            => 'inventaire',
-			'avis'             => 'fete',
-		);
-		echo '<section class="etr-panneau etr-boite" aria-labelledby="etr-boite-titre"><h2 class="etr-panneau__titre" id="etr-boite-titre">' . esc_html__( 'Récentes', 'espace-traiteur' ) . '</h2>';
-		if ( ! $boite ) {
-			echo '<p class="etr-muted">' . esc_html__( 'Aucune notification pour l’instant. Les alertes reçues (nouvelle demande, paiement, livraison…) s’affichent ici, même si elles n’ont pas pu arriver sur le téléphone.', 'espace-traiteur' ) . '</p></section>';
-			return;
-		}
-		$jour = '';
-		echo '<ul class="etr-boite__liste">';
-		foreach ( $boite as $n ) {
-			$t      = (int) $n['t'];
-			$date   = wp_date( 'Y-m-d', $t );
-			$groupe = current_time( 'Y-m-d' ) === $date ? __( 'Aujourd’hui', 'espace-traiteur' ) : ( wp_date( 'Y-m-d', time() - DAY_IN_SECONDS ) === $date ? __( 'Hier', 'espace-traiteur' ) : wp_date( 'l j F', $t ) );
-			if ( $groupe !== $jour ) {
-				$jour = $groupe;
-				echo '<li class="etr-boite__jour" aria-hidden="true">' . esc_html( $groupe ) . '</li>';
-			}
-			$nouvelle = (float) $n['t'] > $vu;
-			$heure    = time() - $t < HOUR_IN_SECONDS ? sprintf( /* translators: %s : durée. */ __( 'il y a %s', 'espace-traiteur' ), human_time_diff( $t ) ) : wp_date( get_option( 'time_format', 'H:i' ), $t );
-			$libelle  = isset( $types[ $n['type'] ] ) ? $types[ $n['type'] ][1] : '';
-			$url      = $n['url'] ? $n['url'] : ( $n['demande'] ? self::url( array( 'vue' => 'demande', 'id' => (int) $n['demande'] ) ) : '' );
-			echo '<li class="etr-boite__element' . ( $nouvelle ? ' est-nouvelle' : '' ) . ( 'paiement' === $n['type'] ? ' est-paiement' : '' ) . '">';
-			echo $url ? '<a href="' . esc_url( $url ) . '">' : '<div>';
-			echo '<span class="etr-boite__icone" aria-hidden="true">' . self::icone( isset( $icones[ $n['type'] ] ) ? $icones[ $n['type'] ] : 'cloche' ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput -- icône statique.
-			echo '<span class="etr-boite__texte"><strong>' . esc_html( $n['titre'] ) . '</strong>' . ( $n['texte'] ? '<span>' . esc_html( $n['texte'] ) . '</span>' : '' ) . '</span>';
-			echo '<time class="etr-boite__heure" datetime="' . esc_attr( wp_date( 'c', $t ) ) . '"' . ( $libelle ? ' title="' . esc_attr( $libelle ) . '"' : '' ) . '>' . ( $nouvelle ? '<span class="screen-reader-text">' . esc_html__( 'Nouvelle', 'espace-traiteur' ) . ' · </span>' : '' ) . esc_html( $heure ) . '</time>';
-			echo $url ? '</a>' : '</div>';
-			echo '</li>';
-		}
-		echo '</ul></section>';
+		ETR_Push::afficher_boite( get_current_user_id(), max( 0, self::$notifs_vu_avant ), __( 'Aucune notification pour l’instant. Les alertes reçues (nouvelle demande, paiement, livraison…) s’affichent ici, même si elles n’ont pas pu arriver sur le téléphone.', 'espace-traiteur' ) );
 	}
 
 	/**

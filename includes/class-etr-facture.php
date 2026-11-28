@@ -500,6 +500,8 @@ class ETR_Facture {
 		if ( $envoye ) {
 			/* translators: %s : numéro. */
 			ETR_Historique::ajouter( $id, 'facture', sprintf( __( 'Facture %s envoyée au traiteur', 'espace-traiteur' ), $f['numero'] ) );
+			/* translators: %s : numéro. */
+			ETR_Push::notifier_traiteur( $user->ID, sprintf( __( 'Facture %s disponible', 'espace-traiteur' ), $f['numero'] ), get_the_title( $id ) . ' · ' . sprintf( /* translators: 1 : montant, 2 : date. */ __( '%1$s à régler avant le %2$s', 'espace-traiteur' ), ETR_Devis::prix( $r['reste'] ), etr_format_date( $f['echeance'] ) ), $id, 'facture' );
 		}
 		return $envoye;
 	}

@@ -176,7 +176,7 @@ class ETR_Devis {
 		delete_post_meta( $id, '_etr_devis_relance' );
 		ETR_Historique::ajouter( $id, 'devis', sprintf( /* translators: %s : montant. */ __( 'Devis envoyé au traiteur (%s)', 'espace-traiteur' ), self::prix( $chiffrage['total'] ) ) );
 		$user = get_userdata( (int) get_post_field( 'post_author', $id ) );
-		ETR_Push::notifier_traiteur( $user ? $user->ID : 0, __( 'Votre devis est prêt', 'espace-traiteur' ), get_the_title( $id ) . ' · ' . self::prix( $chiffrage['total'] ), $id );
+		ETR_Push::notifier_traiteur( $user ? $user->ID : 0, __( 'Votre devis est prêt', 'espace-traiteur' ), get_the_title( $id ) . ' · ' . self::prix( $chiffrage['total'] ), $id, 'devis_pret', class_exists( 'ETR_Confirmation' ) && ETR_Confirmation::a_confirmer( $id ) ? ETR_Confirmation::url( $id ) : '' );
 		/* translators: 1 : montant, 2 : date. */
 		$texte = sprintf( __( 'Votre devis pour « %1$s » est en pièce jointe (%2$s). Vous pouvez l’accepter en ligne dans votre espace :', 'espace-traiteur' ), get_the_title( $id ), self::prix( $chiffrage['total'] ) );
 		if ( $validee ) {
@@ -454,6 +454,7 @@ class ETR_Devis {
 			$texte = sprintf( __( 'Après la reprise du matériel de « %1$s », voici le relevé de la casse et des manquants (%2$s), en pièce jointe. Il reste disponible dans votre espace :', 'espace-traiteur' ), get_the_title( $id ), self::prix( $releve['total'] ) );
 			if ( self::envoyer_pdf( $id, 'releve', __( 'Relevé de casse et de manquants', 'espace-traiteur' ), $texte ) ) {
 				update_post_meta( $id, self::META_RELEVE, array( 'envoye' => time(), 'total' => $releve['total'] ) );
+				ETR_Push::notifier_traiteur( (int) get_post_field( 'post_author', $id ), __( 'Relevé de casse et de manquants', 'espace-traiteur' ), get_the_title( $id ) . ' · ' . self::prix( $releve['total'] ), $id, 'releve' );
 				ETR_Historique::ajouter( $id, 'casse', sprintf( /* translators: %s : montant. */ __( 'Relevé de casse et de manquants envoyé au traiteur (%s)', 'espace-traiteur' ), self::prix( $releve['total'] ) ) );
 				$msg = 'releve_envoye';
 			} else {

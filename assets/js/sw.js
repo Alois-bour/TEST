@@ -184,11 +184,11 @@ self.addEventListener( 'push', ( evenement ) => {
 				badge: ETR.icone,
 				data: { url: adresseSure( message.url || ETR.accueil ) },
 			} ),
-			// Application ouverte : la cloche compte la nouvelle alerte (app.js), si elle y est gardée
-			// (pas la notification de test).
-			message.boite ? self.clients.matchAll( { type: 'window' } ).then( ( fenetres ) => {
-				fenetres.forEach( ( f ) => f.postMessage( { etr: 'notification' } ) );
-			} ).catch( () => {} ) : Promise.resolve(),
+			// Application ouverte : bandeau dans l'application (l'iPhone peut ne pas en montrer quand
+			// elle est au premier plan) et cloche qui compte l'alerte si elle y est gardée (app.js).
+			self.clients.matchAll( { type: 'window' } ).then( ( fenetres ) => {
+				fenetres.forEach( ( f ) => f.postMessage( { etr: 'notification', boite: !! message.boite, titre: message.title || '' } ) );
+			} ).catch( () => {} ),
 		] )
 	);
 } );

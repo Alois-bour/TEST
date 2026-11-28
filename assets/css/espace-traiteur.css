@@ -1539,3 +1539,38 @@ body.etr-plein-ecran { margin: 0; padding: 0; background: var(--etr-fond-carte, 
 .etr-confirmer__texte small { font-size: 14px; color: var(--etr-gris); }
 .etr-app .etr-confirmer__iban { padding: 10px 12px; border-radius: 10px; background: var(--etr-lin); font-variant-numeric: tabular-nums; }
 .etr-confirmer__fini .etr-btn { margin-top: 6px; }
+
+/* Cloche : dernières notifications. */
+.etr-boite { max-width: 680px; margin-bottom: 20px; }
+.etr-boite__liste { margin: 0; padding: 0; list-style: none; }
+.etr-boite__jour { margin: 14px 0 6px; color: var(--etr-gris); font-size: 13px; font-weight: 600; text-transform: capitalize; }
+.etr-boite__jour:first-child { margin-top: 0; }
+.etr-boite__element > a,
+.etr-boite__element > div { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: start; padding: 12px; border-radius: 12px; color: var(--etr-encre); text-decoration: none; }
+.etr-boite__element > a:hover { background: var(--etr-lin); }
+.etr-boite__element > a:focus-visible { outline: 2px solid var(--etr-olive); outline-offset: 2px; }
+.etr-boite__element + .etr-boite__element { border-top: 1px solid var(--etr-trait-doux, #eee); }
+.etr-boite__icone { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--etr-lin); color: var(--etr-olive-fonce, #3f4b2c); }
+.etr-app .etr-boite__icone .etr-icone { width: 20px; height: 20px; }
+.etr-boite__element.est-paiement .etr-boite__icone { background: var(--etr-olive-clair, #e7eddc); }
+.etr-boite__texte { display: grid; gap: 2px; min-width: 0; }
+.etr-boite__texte strong { font-weight: 600; line-height: 1.35; }
+.etr-boite__texte span { color: var(--etr-gris); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.etr-boite__heure { color: var(--etr-gris); font-size: 13px; white-space: nowrap; }
+@media (max-width: 600px) {
+	.etr-boite__element > a,
+	.etr-boite__element > div { grid-template-columns: 40px 1fr; row-gap: 4px; padding: 12px 8px; }
+	.etr-boite__heure { grid-column: 2; }
+}
+
+.etr-boite__element.est-nouvelle .etr-boite__texte strong::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--etr-bleu, #3a6f96); vertical-align: 2px; }
+.etr-boite__element.est-nouvelle > a { background: color-mix(in srgb, var(--etr-bleu, #3a6f96) 7%, transparent); }
+
+/* Cloche de l'espace traiteur : nombre de non lues sur le lien (icône seule sur téléphone). */
+.etr-app .etr-app__liens a.etr-app__cloche-traiteur { position: relative; }
+.etr-cloche__nombre { min-width: 20px; margin-left: auto; padding: 1px 6px; border-radius: 999px; background: var(--etr-olive, #5f6f45); color: #fff; font: 600 12px/1.4 var(--etr-sans, sans-serif); text-align: center; }
+.etr-cloche__nombre[hidden] { display: none; }
+.etr-app .etr-app__liens a.etr-app__cloche-traiteur[aria-current="page"] { color: var(--etr-encre); }
+@media (max-width: 900px) {
+	.etr-app .etr-app__liens a.etr-app__cloche-traiteur .etr-cloche__nombre { position: absolute; top: 0; left: calc(50% + 2px); min-width: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; }
+}

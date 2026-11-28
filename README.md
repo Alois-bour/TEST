@@ -123,6 +123,16 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Livraison hors connexion** : confirmation sur place, puis retour à la tournée, où l'étape apparaît « Livrée sur le téléphone · envoi en attente ».
 - **Sécurité** : seules les vraies pages de l'application sont gardées, jamais l'écran de connexion ; elles sont effacées à la déconnexion, ou dès que l'écran de connexion s'affiche (session terminée, autre personne). Le jeton de sécurité est renouvelé avant chaque envoi différé.
 
+### Cloche dans l'espace traiteur (3.9.0)
+
+- **Cloche dans l'en-tête de l'espace traiteur** (à côté de « Retour au site » et « Se déconnecter » ; lien « Notifications » sur ordinateur), avec le nombre de nouvelles non lues, mis à jour en direct si l'espace est ouvert.
+- **Écran Notifications** du traiteur : les nouvelles de ses commandes sur 60 jours, groupées par jour ; toucher une nouvelle ouvre la commande (ou « Confirmer ma commande »).
+- **Ce qui y arrive** : devis prêt, demande validée ou refusée, dates de livraison ou de reprise modifiées, livreur en route, matériel livré, message de l'équipe, facture disponible, relevé de casse, caution débitée, rappels (livraison dans trois jours, reprise, relances), **paiement reçu** (acompte, facture, caution : un reçu à chaque paiement en ligne), dossier terminé, demande d'avis.
+- Gardées **même sans les notifications sur l'iPhone** ; la fonction « Notifications sur l'iPhone du traiteur » ajoute l'alerte sur le téléphone.
+- **Plusieurs comptes par société** : chaque compte de la société reçoit les nouvelles des commandes partagées.
+- **Chaque alerte s'affiche** sur l'iPhone avec son bandeau et son son : une nouvelle alerte ne remplace plus en silence la précédente (même demande, notification de test répétée). Une alerte reçue pendant que l'application est à l'écran s'affiche aussi en bandeau dans l'application.
+- **Notification de test** : « Envoi… » puis confirmation (ou la raison de l'échec) dès le toucher ; sans réponse après 20 s, un message l'indique.
+
 ### Cloche des notifications et alertes de paiement (3.8.0)
 
 - **Cloche dans l'en-tête** de l'application (iPhone) avec le nombre d'alertes non lues ; sur ordinateur, pastille sur le lien « Notifications » du compte. Le nombre monte tout seul quand une alerte arrive pendant que l'application est ouverte.
