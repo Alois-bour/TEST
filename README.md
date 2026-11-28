@@ -123,6 +123,14 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Livraison hors connexion** : confirmation sur place, puis retour à la tournée, où l'étape apparaît « Livrée sur le téléphone · envoi en attente ».
 - **Sécurité** : seules les vraies pages de l'application sont gardées, jamais l'écran de connexion ; elles sont effacées à la déconnexion, ou dès que l'écran de connexion s'affiche (session terminée, autre personne). Le jeton de sécurité est renouvelé avant chaque envoi différé.
 
+### Désinstallation propre (3.7.1)
+
+Quand l'extension est **supprimée** (Extensions › Désactiver › Supprimer) :
+
+- **Toujours retirés** : rôles et droits, tous les réglages et options de l'extension, verrous, données temporaires, tâches planifiées (dont l'estimation des trajets), appareils de notification, clés Face ID et autres données techniques des comptes.
+- **Gardés par défaut** : demandes, devis, factures (à conserver 10 ans), contrats signés, catalogue, packs, catégories, page « Espace traiteur », photos et signatures, informations des profils traiteurs (contact, téléphone, société). Réinstaller l'extension retrouve tout cet historique.
+- **Réglages › Désinstallation › « Tout effacer »** (décochée par défaut) : à la suppression, efface aussi tout ce qui précède, y compris le dossier privé des photos et signatures. Exportez d'abord vos factures. Les **comptes des utilisateurs ne sont jamais supprimés**, ni les produits WooCommerce ou les médias du site.
+
 ### Paiement en ligne : mode test sans compte Stripe (3.7.0)
 
 - **Mode test (bac à sable)**, à cocher dans Espace traiteur › Fonctions › Paiement en ligne (Stripe). Aucun compte Stripe ni aucune clé n'est nécessaire.
