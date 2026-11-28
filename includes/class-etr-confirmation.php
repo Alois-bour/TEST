@@ -232,6 +232,7 @@ class ETR_Confirmation {
 		$montant = class_exists( 'ETR_Stripe' ) && ETR_Stripe::pret() ? ETR_Stripe::a_payer( $id, 'acompte' ) : 0;
 		if ( $montant > 0 ) {
 			/* translators: %s : montant. */
+			echo ETR_Stripe::bandeau_test(); // phpcs:ignore WordPress.Security.EscapeOutput -- échappé dans bandeau_test().
 			echo ETR_Stripe::bouton( $id, 'acompte', sprintf( __( 'Payer l’acompte (%s) par carte', 'espace-traiteur' ), ETR_Devis::prix( $montant ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- échappé dans bouton().
 			echo '<p class="etr-muted etr-stripe__secure">' . esc_html__( 'Paiement sécurisé par Stripe : vos données bancaires ne passent pas par notre site.', 'espace-traiteur' ) . '</p>';
 		} else {

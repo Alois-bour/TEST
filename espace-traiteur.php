@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Espace Traiteur
  * Description:       Espace privé pour les traiteurs : chaque traiteur se connecte à son espace et fait ses demandes de mobilier, vaisselle, linge et matériel, à partir des produits WooCommerce du site.
- * Version:           3.6.0
+ * Version:           3.7.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * License:           GPL-2.0-or-later
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ETR_VERSION', '3.6.0' );
+define( 'ETR_VERSION', '3.7.0' );
 define( 'ETR_FILE', __FILE__ );
 define( 'ETR_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ETR_URL', plugin_dir_url( __FILE__ ) );
@@ -53,6 +53,7 @@ require_once ETR_DIR . 'includes/class-etr-stock-plus.php';
 require_once ETR_DIR . 'includes/class-etr-facture.php';
 require_once ETR_DIR . 'includes/class-etr-finances.php';
 require_once ETR_DIR . 'includes/class-etr-stripe.php';
+require_once ETR_DIR . 'includes/class-etr-stripe-simulation.php';
 require_once ETR_DIR . 'includes/class-etr-admin.php';
 require_once ETR_DIR . 'includes/class-etr-frontend.php';
 require_once ETR_DIR . 'includes/class-etr-statistiques.php';
@@ -100,6 +101,7 @@ add_action(
 		ETR_Stock_Plus::init();
 		ETR_Facture::init();
 		ETR_Stripe::init();
+		ETR_Stripe_Simulation::init();
 		ETR_Contrat::init();
 		ETR_Parcours::init();
 		ETR_Fiche::init();
