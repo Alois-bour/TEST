@@ -39,6 +39,13 @@ class ETR_Gestion {
 	private static $erreurs_membre = array();
 
 	/**
+	 * Heure de la lecture précédente de la cloche (écran Notifications) : -1 hors de cet écran.
+	 *
+	 * @var int
+	 */
+	private static $notifs_vu_avant = -1;
+
+	/**
 	 * Cache des demandes.
 	 *
 	 * @var int[]|null
@@ -800,6 +807,9 @@ class ETR_Gestion {
 			'face-id'   => '',
 		);
 		$actif  = isset( $parent[ $vue ] ) ? $parent[ $vue ] : $vue;
+		if ( 'notifications' === $vue ) {
+			self::$notifs_vu_avant = ETR_Push::marquer_lues( get_current_user_id() ); // Avant l'en-tête : cloche à zéro.
+		}
 
 		echo '<div class="etr-app etr-gestion">';
 		self::barre_laterale( $actif );
@@ -964,9 +974,11 @@ class ETR_Gestion {
 	 * Page « Notifications » : activer, tester ou désactiver sur cet appareil.
 	 */
 	private static function vue_notifications() {
-		self::entete( __( 'Notifications', 'espace-traiteur' ), __( 'Des alertes sur ce téléphone, même quand l’application est fermée.', 'espace-traiteur' ) );
+		self::entete( __( 'Notifications', 'espace-traiteur' ), __( 'Les alertes des 60 derniers jours, et leur réception sur ce téléphone.', 'espace-traiteur' ) );
 
-		echo '<section class="etr-panneau etr-notifs" id="etr-notifs">';
+		self::boite_notifications();
+
+		echo '<section class="etr-panneau etr-notifs" id="etr-notifs"><h2 class="etr-panneau__titre">' . esc_html__( 'Alertes sur ce téléphone', 'espace-traiteur' ) . '</h2>';
 		if ( ! ETR_Push::disponible() ) {
 			echo '<p class="etr-notifs__etat etr-notifs__etat--erreur">' . esc_html__( 'Le serveur du site ne peut pas envoyer de notifications : l’extension PHP OpenSSL est absente ou trop ancienne. Demandez à l’hébergeur de l’activer.', 'espace-traiteur' ) . '</p>';
 			echo '</section>';
@@ -1012,6 +1024,62 @@ class ETR_Gestion {
 			echo '</ul>';
 		}
 		echo '</section>';
+	}
+
+	/**
+	 * Dernières notifications reçues (les nouvelles depuis la dernière visite sont marquées).
+	 */
+	private static function boite_notifications() {
+		$boite = ETR_Push::boite( get_current_user_id() );
+		$vu    = max( 0, self::$notifs_vu_avant );
+		$types  = ETR_Push::types();
+		$icones = array(
+			'nouvelle'         => 'demandes',
+			'annulee_traiteur' => 'alerte',
+			'annulee'          => 'alerte',
+			'livree'           => 'camion',
+			'affectation'      => 'camion',
+			'reprise'          => 'reprise',
+			'incident'         => 'alerte',
+			'relance'          => 'alerte',
+			'validee'          => 'coche',
+			'prete'            => 'coche',
+			'rappel'           => 'calendrier',
+			'message'          => 'message',
+			'devis'            => 'facture',
+			'contrat'          => 'facture',
+			'paiement'         => 'finances',
+			'stock'            => 'inventaire',
+			'avis'             => 'fete',
+		);
+		echo '<section class="etr-panneau etr-boite" aria-labelledby="etr-boite-titre"><h2 class="etr-panneau__titre" id="etr-boite-titre">' . esc_html__( 'Récentes', 'espace-traiteur' ) . '</h2>';
+		if ( ! $boite ) {
+			echo '<p class="etr-muted">' . esc_html__( 'Aucune notification pour l’instant. Les alertes reçues (nouvelle demande, paiement, livraison…) s’affichent ici, même si elles n’ont pas pu arriver sur le téléphone.', 'espace-traiteur' ) . '</p></section>';
+			return;
+		}
+		$jour = '';
+		echo '<ul class="etr-boite__liste">';
+		foreach ( $boite as $n ) {
+			$t      = (int) $n['t'];
+			$date   = wp_date( 'Y-m-d', $t );
+			$groupe = current_time( 'Y-m-d' ) === $date ? __( 'Aujourd’hui', 'espace-traiteur' ) : ( wp_date( 'Y-m-d', time() - DAY_IN_SECONDS ) === $date ? __( 'Hier', 'espace-traiteur' ) : wp_date( 'l j F', $t ) );
+			if ( $groupe !== $jour ) {
+				$jour = $groupe;
+				echo '<li class="etr-boite__jour" aria-hidden="true">' . esc_html( $groupe ) . '</li>';
+			}
+			$nouvelle = $t > $vu;
+			$heure    = time() - $t < HOUR_IN_SECONDS ? sprintf( /* translators: %s : durée. */ __( 'il y a %s', 'espace-traiteur' ), human_time_diff( $t ) ) : wp_date( get_option( 'time_format', 'H:i' ), $t );
+			$libelle  = isset( $types[ $n['type'] ] ) ? $types[ $n['type'] ][1] : '';
+			$url      = $n['url'] ? $n['url'] : ( $n['demande'] ? self::url( array( 'vue' => 'demande', 'id' => (int) $n['demande'] ) ) : '' );
+			echo '<li class="etr-boite__element' . ( $nouvelle ? ' est-nouvelle' : '' ) . ( 'paiement' === $n['type'] ? ' est-paiement' : '' ) . '">';
+			echo $url ? '<a href="' . esc_url( $url ) . '">' : '<div>';
+			echo '<span class="etr-boite__icone" aria-hidden="true">' . self::icone( isset( $icones[ $n['type'] ] ) ? $icones[ $n['type'] ] : 'cloche' ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput -- icône statique.
+			echo '<span class="etr-boite__texte"><strong>' . esc_html( $n['titre'] ) . '</strong>' . ( $n['texte'] ? '<span>' . esc_html( $n['texte'] ) . '</span>' : '' ) . '</span>';
+			echo '<time class="etr-boite__heure" datetime="' . esc_attr( wp_date( 'c', $t ) ) . '"' . ( $libelle ? ' title="' . esc_attr( $libelle ) . '"' : '' ) . '>' . ( $nouvelle ? '<span class="screen-reader-text">' . esc_html__( 'Nouvelle', 'espace-traiteur' ) . ' · </span>' : '' ) . esc_html( $heure ) . '</time>';
+			echo $url ? '</a>' : '</div>';
+			echo '</li>';
+		}
+		echo '</ul></section>';
 	}
 
 	/**
@@ -1072,6 +1140,17 @@ class ETR_Gestion {
 	}
 
 	/**
+	 * Pastille d'un lien du compte (notifications non lues).
+	 *
+	 * @param array $lien { url, libellé, icône, nombre }.
+	 * @return string HTML échappé.
+	 */
+	private static function pastille_lien( $lien ) {
+		$n = isset( $lien[3] ) ? (int) $lien[3] : 0;
+		return '<span class="etr-gestion__pastille" data-etr-non-lues' . ( $n ? '' : ' hidden' ) . '>' . esc_html( $n > 99 ? '99+' : number_format_i18n( $n ) ) . '</span>';
+	}
+
+	/**
 	 * Liens du compte (notifications, réglages, déconnexion…).
 	 *
 	 * @return array[] { url, libellé, icône }
@@ -1079,7 +1158,7 @@ class ETR_Gestion {
 	private static function liens_compte() {
 		$liens = array(
 			array( self::url( array( 'vue' => 'recherche' ) ), __( 'Rechercher', 'espace-traiteur' ), 'recherche' ),
-			array( self::url( array( 'vue' => 'notifications' ) ), __( 'Notifications', 'espace-traiteur' ), 'cloche' ),
+			array( self::url( array( 'vue' => 'notifications' ) ), __( 'Notifications', 'espace-traiteur' ), 'cloche', ETR_Push::non_lues( get_current_user_id() ) ),
 		);
 		if ( ETR_Cles_Acces::disponible() ) {
 			$liens[] = array( self::url( array( 'vue' => 'face-id' ) ), __( 'Connexion par Face ID', 'espace-traiteur' ), 'visage' );
@@ -1122,6 +1201,9 @@ class ETR_Gestion {
 		// Titre compact : affiché dans l'en-tête quand le grand titre de la page a défilé (app.js).
 		echo '<p class="etr-app__titre-compact" aria-hidden="true"></p>';
 		echo '<a class="etr-app__chercher" href="' . esc_url( self::url( array( 'vue' => 'recherche' ) ) ) . '" aria-label="' . esc_attr__( 'Rechercher', 'espace-traiteur' ) . '">' . self::icone( 'recherche' ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		// Cloche : dernières notifications, avec le nombre de non lues (mis à jour à l'arrivée d'une alerte, app.js).
+		$non_lues = ETR_Push::non_lues( $user->ID );
+		echo '<a class="etr-app__cloche" href="' . esc_url( self::url( array( 'vue' => 'notifications' ) ) ) . '" aria-label="' . esc_attr__( 'Notifications', 'espace-traiteur' ) . '"' . ( 'notifications' === $actif ? ' aria-current="page"' : '' ) . '>' . self::icone( 'cloche' ) . '<span class="etr-gestion__pastille" data-etr-non-lues' . ( $non_lues ? '' : ' hidden' ) . '>' . esc_html( $non_lues > 99 ? '99+' : number_format_i18n( $non_lues ) ) . '</span></a>'; // phpcs:ignore WordPress.Security.EscapeOutput
 
 		// Libellés courts de la barre d'onglets (application installée sur téléphone).
 		$courts = array(
@@ -1144,7 +1226,7 @@ class ETR_Gestion {
 		echo '<p class="etr-app__societe">' . esc_html( etr_nom( $user ) ) . '<span>' . esc_html( $role ? $role : $user->user_email ) . '</span></p>';
 		echo '<ul class="etr-app__liens">';
 		foreach ( self::liens_compte() as $lien ) {
-			echo '<li' . ( '#etr-cookies' === $lien[0] ? ' hidden' : '' ) . '><a href="' . esc_url( $lien[0] ) . '">' . self::icone( $lien[2] ) . '<span>' . esc_html( $lien[1] ) . '</span></a></li>'; // phpcs:ignore WordPress.Security.EscapeOutput
+			echo '<li' . ( '#etr-cookies' === $lien[0] ? ' hidden' : '' ) . '><a href="' . esc_url( $lien[0] ) . '">' . self::icone( $lien[2] ) . '<span>' . esc_html( $lien[1] ) . '</span>' . self::pastille_lien( $lien ) . '</a></li>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		}
 		echo '</ul></div>';
 		echo '</header>';
@@ -1172,7 +1254,7 @@ class ETR_Gestion {
 		}
 		echo '<p class="etr-feuille__groupe">' . esc_html__( 'Compte', 'espace-traiteur' ) . '</p><ul class="etr-feuille__liste">';
 		foreach ( self::liens_compte() as $lien ) {
-			echo '<li' . ( '#etr-cookies' === $lien[0] ? ' hidden' : '' ) . '><a href="' . esc_url( $lien[0] ) . '"' . ( 'sortie' === $lien[2] ? ' class="est-danger"' : '' ) . '>' . self::icone( $lien[2] ) . '<span>' . esc_html( $lien[1] ) . '</span>' . ( 'sortie' === $lien[2] ? '' : self::icone( 'suite' ) ) . '</a></li>'; // phpcs:ignore WordPress.Security.EscapeOutput
+			echo '<li' . ( '#etr-cookies' === $lien[0] ? ' hidden' : '' ) . '><a href="' . esc_url( $lien[0] ) . '"' . ( 'sortie' === $lien[2] ? ' class="est-danger"' : '' ) . '>' . self::icone( $lien[2] ) . '<span>' . esc_html( $lien[1] ) . '</span>' . self::pastille_lien( $lien ) . ( 'sortie' === $lien[2] ? '' : self::icone( 'suite' ) ) . '</a></li>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		}
 		echo '</ul></dialog>';
 	}

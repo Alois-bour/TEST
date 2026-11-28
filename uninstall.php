@@ -106,7 +106,7 @@ $wpdb->query(
 // phpcs:enable WordPress.DB.DirectDatabaseQuery
 
 // Données techniques des comptes (les informations de profil restent sauf « Tout effacer »).
-foreach ( array( 'etr_push_appareils', 'etr_push_sans', 'etr_cles_acces', 'etr_invitation_envoyee', 'etr_roles_retires', 'etr_role_retire', '_etr_desactive' ) as $etr_meta ) {
+foreach ( array( 'etr_push_appareils', 'etr_push_sans', 'etr_notifs', 'etr_notifs_vu', 'etr_cles_acces', 'etr_invitation_envoyee', 'etr_roles_retires', 'etr_role_retire', '_etr_desactive' ) as $etr_meta ) {
 	delete_metadata( 'user', 0, $etr_meta, '', true );
 }
 

@@ -176,13 +176,19 @@ self.addEventListener( 'push', ( evenement ) => {
 		( message.badge > 0 ? self.navigator.setAppBadge( message.badge ) : self.navigator.clearAppBadge() ).catch( () => {} );
 	}
 	evenement.waitUntil(
-		self.registration.showNotification( message.title || ETR.nom, {
-			body: message.body || '',
-			tag: message.tag || 'etr',
-			icon: ETR.icone,
-			badge: ETR.icone,
-			data: { url: adresseSure( message.url || ETR.accueil ) },
-		} )
+		Promise.all( [
+			self.registration.showNotification( message.title || ETR.nom, {
+				body: message.body || '',
+				tag: message.tag || 'etr',
+				icon: ETR.icone,
+				badge: ETR.icone,
+				data: { url: adresseSure( message.url || ETR.accueil ) },
+			} ),
+			// Application ouverte : la cloche compte la nouvelle alerte (app.js).
+			self.clients.matchAll( { type: 'window' } ).then( ( fenetres ) => {
+				fenetres.forEach( ( f ) => f.postMessage( { etr: 'notification' } ) );
+			} ).catch( () => {} ),
+		] )
 	);
 } );
 

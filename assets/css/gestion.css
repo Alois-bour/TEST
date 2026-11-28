@@ -1055,6 +1055,43 @@ html:active-view-transition-type(onglet)::view-transition-new(etr-contenu) { ani
 	.etr-installee .etr-gestion .etr-app__chercher .etr-icone { width: 22px; height: 22px; }
 }
 
+/* Cloche de l'en-tête (application installée sur téléphone ; ailleurs, lien « Notifications » du compte). */
+.etr-app__cloche { display: none; }
+@media (max-width: 900px) {
+	.etr-installee .etr-gestion .etr-app__cloche { position: absolute; right: 8px; bottom: 3px; display: grid; place-items: center; width: 44px; height: 44px; color: #fff; }
+	.etr-installee .etr-gestion .etr-app__cloche .etr-icone { width: 22px; height: 22px; }
+	.etr-installee .etr-gestion .etr-app__cloche .etr-gestion__pastille { top: 1px; left: calc(50% + 2px); min-width: 20px; padding: 1px 5px; font-size: 11px; }
+	.etr-installee .etr-gestion .etr-app__chercher { right: 52px; }
+	.etr-installee .etr-app__titre-compact { left: 100px; right: 100px; }
+}
+.etr-app__liens .etr-gestion__pastille[hidden],
+.etr-gestion__pastille[hidden] { display: none; }
+
+/* Cloche : dernières notifications. */
+.etr-boite { max-width: 680px; margin-bottom: 20px; }
+.etr-boite__liste { margin: 0; padding: 0; list-style: none; }
+.etr-boite__jour { margin: 14px 0 6px; color: var(--etr-gris); font-size: 13px; font-weight: 600; text-transform: capitalize; }
+.etr-boite__jour:first-child { margin-top: 0; }
+.etr-boite__element > a,
+.etr-boite__element > div { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: start; padding: 12px; border-radius: 12px; color: var(--etr-encre); text-decoration: none; }
+.etr-boite__element > a:hover { background: var(--etr-lin); }
+.etr-boite__element > a:focus-visible { outline: 2px solid var(--etr-olive); outline-offset: 2px; }
+.etr-boite__element + .etr-boite__element { border-top: 1px solid var(--etr-trait-doux, #eee); }
+.etr-boite__icone { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--etr-lin); color: var(--etr-olive-fonce, #3f4b2c); }
+.etr-app .etr-boite__icone .etr-icone { width: 20px; height: 20px; }
+.etr-boite__element.est-paiement .etr-boite__icone { background: var(--etr-olive-clair, #e7eddc); }
+.etr-boite__texte { display: grid; gap: 2px; min-width: 0; }
+.etr-boite__texte strong { font-weight: 600; line-height: 1.35; }
+.etr-boite__texte span { color: var(--etr-gris); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.etr-boite__heure { color: var(--etr-gris); font-size: 13px; white-space: nowrap; }
+@media (max-width: 600px) {
+	.etr-boite__element > a,
+	.etr-boite__element > div { grid-template-columns: 40px 1fr; row-gap: 4px; padding: 12px 8px; }
+	.etr-boite__heure { grid-column: 2; }
+}
+.etr-boite__element.est-nouvelle .etr-boite__texte strong::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--etr-bleu); vertical-align: 2px; }
+.etr-boite__element.est-nouvelle > a { background: color-mix(in srgb, var(--etr-bleu) 7%, transparent); }
+
 /* Choix en pastilles (type d'incident). */
 .etr-choix { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
 .etr-choix input { position: absolute; opacity: 0; pointer-events: none; }

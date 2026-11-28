@@ -613,7 +613,13 @@ class ETR_Facture {
 		} elseif ( 'envoyer' === $quoi ) {
 			$msg = self::envoyer( $id ) ? 'facture_envoyee' : 'mail_echec';
 		} elseif ( 'payee' === $quoi ) {
+			$avant = self::facture( $id );
+			$reste = $avant ? self::reglements( $id, $avant )['reste'] : 0;
 			self::marquer_payee( $id, isset( $_POST['payee'] ) ? sanitize_text_field( wp_unslash( $_POST['payee'] ) ) : '' );
+			$apres = self::facture( $id );
+			if ( $avant && empty( $avant['payee'] ) && ! empty( $apres['payee'] ) ) {
+				ETR_Push::paiement_note( $id, 'facture', (float) $reste );
+			}
 		}
 		wp_safe_redirect( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => $msg ) ) );
 		exit;
