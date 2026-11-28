@@ -1474,3 +1474,52 @@ body.etr-plein-ecran { margin: 0; padding: 0; background: var(--etr-fond-carte, 
 		display: none !important;
 	}
 }
+
+/* ------------------------------------------------------------------ */
+/* Revue UI/UX (ui-ux-pro-max), commun aux deux espaces (3.4.1)       */
+/* ------------------------------------------------------------------ */
+
+/* Zones tactiles : 44 × 44 px au moins sur écran tactile (rien ne change à la souris). */
+@media (pointer: coarse) {
+	.etr-app .etr-btn,
+	.etr-app .etr-filtres a,
+	.etr-app .etr-fiche-onglets a,
+	.etr-gestion .etr-app__nav a,
+	.etr-app .etr-app__liens a,
+	.etr-app .etr-retour,
+	.etr-app .etr-table__principal,
+	.etr-app .etr-familles__btn,
+	.etr-app .etr-article__qte,
+	.etr-app input[type="text"],
+	.etr-app input[type="search"],
+	.etr-app input[type="email"],
+	.etr-app input[type="tel"],
+	.etr-app input[type="date"],
+	.etr-app input[type="month"],
+	.etr-app input[type="number"],
+	.etr-app select { min-height: 44px; }
+	.etr-app .etr-btn--icone,
+	.etr-app .etr-qte__btn,
+	.etr-app .etr-installer__fermer,
+	.etr-espace .etr-installer__fermer { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+	.etr-app .etr-app__liens a { min-width: 44px; justify-content: center; }
+	.etr-app .etr-app__liens { gap: 0; }
+	.etr-app .etr-app__barre { column-gap: 8px; }
+	.etr-app .etr-app__logo { display: flex; align-items: center; min-height: 44px; }
+	.etr-app .etr-article__qte { min-height: 44px !important; }
+	.etr-app .etr-prochain a { padding-block: 8px; margin-block: -8px; }
+	.etr-app .etr-retour { display: inline-flex; align-items: center; }
+	/* Liens texte isolés : zone agrandie sans décaler la mise en page. */
+	.etr-app a.etr-lien,
+	.etr-app button.etr-lien { padding-block: 14px; margin-block: -14px; }
+}
+
+/* Mouvements réduits : plus d'animations ni de transitions de page. */
+@media (prefers-reduced-motion: reduce) {
+	.etr-app *,
+	.etr-app *::before,
+	.etr-app *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) { animation: none !important; }
+}

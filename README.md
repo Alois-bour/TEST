@@ -123,6 +123,20 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Livraison hors connexion** : confirmation sur place, puis retour à la tournée, où l'étape apparaît « Livrée sur le téléphone · envoi en attente ».
 - **Sécurité** : seules les vraies pages de l'application sont gardées, jamais l'écran de connexion ; elles sont effacées à la déconnexion, ou dès que l'écran de connexion s'affiche (session terminée, autre personne). Le jeton de sécurité est renouvelé avant chaque envoi différé.
 
+### Revue UI/UX : accessibilité et confort sur iPhone (3.4.1)
+
+Revue faite avec le skill UI/UX Pro Max : 28 écrans des quatre rôles, sur iPhone et sur ordinateur, en mode clair et en mode sombre.
+- **Contraste du texte** (4,5:1 au moins) :
+  - ambre des « à faire » assombri (#875c0d) ;
+  - « Rien de prévu » et les jours hors du mois plus foncés ;
+  - en mode sombre, texte foncé sur le filtre choisi, sur les pastilles des onglets et sur les actions du glisser (illisibles avant).
+- **Zones tactiles de 44 px** sur écran tactile, sans rien changer à la souris : boutons, filtres, onglets de la fiche, menu, icônes de l'en-tête, champs, quantités (−/+), liens isolés.
+- **En-tête sur une seule ligne** sur iPhone dans Safari (plus bas qu'avant).
+- **Textes de 12 px au moins** : frise du parcours, types du planning.
+- **Champ « Filtrer les articles »** de l'inventaire nommé pour les lecteurs d'écran.
+- **Mouvements réduits** (réglage de l'iPhone) : plus d'animations, de transitions de page ni de défilements animés.
+- **Nouveau scénario de test** (08-accessibilite), qui bloque une PR si un de ces défauts revient.
+
 ### Relances automatiques, écran Finances, tests sur chaque PR, code rangé (3.4.0)
 
 - **Relances automatiques** (Fonctions › Relances automatiques). Chaque jour à 9 h, un rappel par e-mail part au traiteur (et en notification sur son iPhone si elle est activée) pour :

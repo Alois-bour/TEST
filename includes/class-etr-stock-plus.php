@@ -277,7 +277,7 @@ class ETR_Stock_Plus {
 		echo '<form method="post" class="etr-inventaire" action="' . esc_url( ETR_Gestion::url( array( 'vue' => 'inventaire' ) ) ) . '">';
 		wp_nonce_field( 'etr_inventaire', 'etr_nonce' );
 		echo '<input type="hidden" name="etr_gestion_action" value="inventaire">';
-		echo '<p><input type="search" class="etr-inventaire__filtre" placeholder="' . esc_attr__( 'Filtrer les articles…', 'espace-traiteur' ) . '" oninput="var q=this.value.toLowerCase();document.querySelectorAll(\'.etr-inventaire__ligne\').forEach(function(l){l.hidden=l.dataset.r.indexOf(q)<0;});"></p>';
+		echo '<p><input type="search" class="etr-inventaire__filtre" aria-label="' . esc_attr__( 'Filtrer les articles', 'espace-traiteur' ) . '" placeholder="' . esc_attr__( 'Filtrer les articles…', 'espace-traiteur' ) . '" oninput="var q=this.value.toLowerCase();document.querySelectorAll(\'.etr-inventaire__ligne\').forEach(function(l){l.hidden=l.dataset.r.indexOf(q)<0;});"></p>';
 		echo '<ul class="etr-inventaire__liste">';
 		foreach ( $articles as $a ) {
 			$s = self::attendu( $a['id'], $dehors );

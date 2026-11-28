@@ -111,7 +111,7 @@
 			e.preventDefault();
 			zone.classList.add( 'est-erreur' );
 			aide.textContent = textes.vide;
-			zone.scrollIntoView( { behavior: 'smooth', block: 'center' } );
+			zone.scrollIntoView( { behavior: window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ? 'auto' : 'smooth', block: 'center' } );
 			return;
 		}
 		// Fond blanc sous les traits (une image transparente se lit mal sur le PDF).
