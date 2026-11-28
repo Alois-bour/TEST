@@ -38,14 +38,16 @@ class ETR_Historique {
 	 * @param int    $user_id    Auteur (par défaut l'utilisateur connecté, 0 = automatique).
 	 */
 	public static function ajouter( $demande_id, $type, $texte, $user_id = null ) {
-		$entrees   = self::entrees( $demande_id );
-		$entrees[] = array(
-			'date' => time(),
-			'user' => null === $user_id ? get_current_user_id() : (int) $user_id,
-			'type' => sanitize_key( $type ),
-			'text' => (string) $texte,
+		etr_ajouter_a_liste(
+			$demande_id,
+			self::META,
+			array(
+				'date' => time(),
+				'user' => null === $user_id ? get_current_user_id() : (int) $user_id,
+				'type' => sanitize_key( $type ),
+				'text' => (string) $texte,
+			)
 		);
-		update_post_meta( $demande_id, self::META, $entrees );
 	}
 
 	/**
