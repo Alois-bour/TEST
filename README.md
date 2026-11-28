@@ -123,7 +123,7 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Livraison hors connexion** : confirmation sur place, puis retour à la tournée, où l'étape apparaît « Livrée sur le téléphone · envoi en attente ».
 - **Sécurité** : seules les vraies pages de l'application sont gardées, jamais l'écran de connexion ; elles sont effacées à la déconnexion, ou dès que l'écran de connexion s'affiche (session terminée, autre personne). Le jeton de sécurité est renouvelé avant chaque envoi différé.
 
-### Relances automatiques, tests sur chaque PR, code rangé (3.4.0)
+### Relances automatiques, écran Finances, tests sur chaque PR, code rangé (3.4.0)
 
 - **Relances automatiques** (Fonctions › Relances automatiques). Chaque jour à 9 h, un rappel par e-mail part au traiteur (et en notification sur son iPhone si elle est activée) pour :
   - un devis sans réponse ;
@@ -134,9 +134,15 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
   On règle le délai avant chaque premier rappel, l'intervalle entre deux rappels et le nombre maximal de rappels. Le compteur repart à zéro quand la situation change (nouveau devis, autre facture), et un sujet réglé n'est plus rappelé.
 - **Onglet Finances, partie « Rappels au traiteur »** : rappels déjà envoyés, date du prochain, bouton « Relancer maintenant », pause pour une demande. Chaque rappel est noté dans l'historique.
 - **Le bureau reste prévenu** d'une reprise en retard et d'un acompte non reçu à 7 jours de la livraison.
+- **Écran « Finances » du bureau**, dans le menu, quand le devis, l'acompte ou la facture est activé :
+  - les chiffres du mois : chiffre (factures TTC), encaissé (acomptes et factures payées), factures à encaisser, acomptes attendus, cautions détenues ;
+  - le chiffre des six derniers mois ;
+  - les listes à suivre : factures impayées (« en retard » après l'échéance), acomptes attendus (« livraison proche » à 7 jours), cautions détenues (« à rendre » une fois la demande clôturée), devis en attente d'accord.
+
+  Chaque ligne ouvre l'onglet Finances de la demande. On peut choisir le mois.
 - **Tests sur chaque pull request** (`.github/workflows/tests.yml`) :
   - syntaxe PHP (7.4 et 8.3) et tests unitaires ;
-  - puis un vrai WordPress (MySQL) piloté par Chromium. Six scénarios : accès par rôle, parcours bureau → préparateur, prix de la location, relances, couleurs, iPhone.
+  - puis un vrai WordPress (MySQL) piloté par Chromium. Sept scénarios : accès par rôle, parcours bureau → préparateur, prix de la location, relances, couleurs, iPhone, écran Finances.
 
   En cas d'échec, les captures d'écran sont jointes au résultat sur GitHub. En local : `WP_DIR=… WP_CLI=… bash tests/e2e/installer.sh`, puis `WP_DIR=… node tests/e2e/lancer.js`.
 - **Code de l'application de l'équipe rangé par écran** (`includes/gestion/`), sans changement visible.

@@ -1581,3 +1581,44 @@ html:active-view-transition-type(onglet)::view-transition-new(etr-contenu) { ani
 .etr-relances__pause { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px; }
 .etr-relances__pause .etr-notice { margin: 0; }
 .etr-app .etr-relances__lien { padding: 0; border: 0; background: none; font: inherit; font-size: 14px; color: var(--etr-gris); text-decoration: underline; cursor: pointer; }
+
+/* Écran Finances (bureau) */
+.etr-chiffres--montants { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.etr-chiffres--montants strong { font-size: 32px; white-space: nowrap; }
+.etr-chiffres--montants li > div { display: flex; flex-direction: column; gap: 4px; height: 100%; }
+.etr-app .etr-chiffres--montants li > a,
+.etr-app .etr-chiffres--montants li > div,
+.etr-app .etr-chiffres--montants li:first-child > a,
+.etr-app .etr-chiffres--montants li:nth-child(3) > a { padding: 18px 20px; }
+.etr-finances-mois { margin-top: 24px; }
+.etr-finances-mois__barres { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; align-items: end; height: 190px; margin: 0; padding: 0; list-style: none; }
+.etr-finances-mois__barres li { height: 100%; }
+.etr-app .etr-finances-mois__barres a { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; height: 100%; color: var(--etr-gris); text-decoration: none; }
+.etr-finances-mois__barre { display: block; width: 100%; max-width: 56px; height: var(--part); min-height: 3px; border-radius: 6px 6px 2px 2px; background: var(--etr-olive-clair); transition: background .15s ease; }
+.etr-finances-mois__barres a:hover .etr-finances-mois__barre,
+.etr-finances-mois__barres .est-courant .etr-finances-mois__barre { background: var(--etr-olive); }
+.etr-finances-mois__valeur { font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.etr-finances-mois__nom { font-size: 13px; text-transform: capitalize; }
+.etr-finances-mois__barres .est-courant .etr-finances-mois__nom { color: var(--etr-encre); font-weight: 600; }
+.etr-finances-liste { margin-top: 18px; scroll-margin-top: 80px; }
+.etr-finances-liste__lignes { margin: 0; padding: 0; list-style: none; }
+.etr-finances-liste__lignes li + li { border-top: 1px solid var(--etr-trait-doux); }
+.etr-app .etr-finances-liste__lignes a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; color: inherit; text-decoration: none; }
+.etr-finances-liste__qui { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.etr-finances-liste__qui strong { color: var(--etr-encre); font-weight: 500; }
+.etr-finances-liste__qui small { font-size: 13px; color: var(--etr-gris); }
+.etr-finances-liste__montant { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; white-space: nowrap; color: var(--etr-encre); font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) {
+	.etr-chiffres--montants { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.etr-chiffres.etr-chiffres--montants li:nth-child(odd) { border-left: 0; }
+	.etr-chiffres.etr-chiffres--montants li:nth-child(even) { border-left: 1px solid var(--etr-trait); }
+	.etr-app .etr-chiffres--montants li > a,
+	.etr-app .etr-chiffres--montants li > div,
+	.etr-app .etr-chiffres--montants li:first-child > a,
+	.etr-app .etr-chiffres--montants li:nth-child(3) > a { padding: 14px 16px; }
+}
+@media (max-width: 640px) {
+	.etr-chiffres--montants strong { font-size: 24px; }
+	.etr-finances-mois__valeur { font-size: 10px; }
+	.etr-finances-mois__barres { height: 160px; gap: 6px; }
+}

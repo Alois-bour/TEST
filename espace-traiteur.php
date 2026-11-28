@@ -50,6 +50,7 @@ require_once ETR_DIR . 'includes/class-etr-logistique.php';
 require_once ETR_DIR . 'includes/class-etr-traiteur-plus.php';
 require_once ETR_DIR . 'includes/class-etr-stock-plus.php';
 require_once ETR_DIR . 'includes/class-etr-facture.php';
+require_once ETR_DIR . 'includes/class-etr-finances.php';
 require_once ETR_DIR . 'includes/class-etr-stripe.php';
 require_once ETR_DIR . 'includes/class-etr-admin.php';
 require_once ETR_DIR . 'includes/class-etr-frontend.php';
@@ -89,6 +90,7 @@ add_action(
 		ETR_Materiel::init();
 		ETR_Devis::init();
 		ETR_Relances::init();
+		ETR_Finances::init();
 		ETR_Pilotage::init();
 		ETR_Estimation::init();
 		ETR_Logistique::init();
