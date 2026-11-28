@@ -65,6 +65,7 @@ require_once ETR_DIR . 'includes/class-etr-notifications.php';
 require_once ETR_DIR . 'includes/class-etr-historique.php';
 require_once ETR_DIR . 'includes/class-etr-bons.php';
 require_once ETR_DIR . 'includes/class-etr-sante.php';
+require_once ETR_DIR . 'includes/class-etr-rgpd.php';
 
 register_activation_hook( __FILE__, array( 'ETR_Installer', 'activate' ) );
 register_deactivation_hook( __FILE__, array( 'ETR_Installer', 'deactivate' ) );
@@ -107,6 +108,7 @@ add_action(
 		ETR_Parcours::init();
 		ETR_Fiche::init();
 		ETR_Sante::init();
+		ETR_RGPD::init();
 		ETR_Admin::init();
 		ETR_Frontend::init();
 		ETR_Gestion::init();
