@@ -96,14 +96,19 @@ function mails() {
 					await page.goto( URL + '/wp-login.php' );
 					await page.fill( '#user_login', 'admin' );
 					await page.fill( '#user_pass', COMPTES.admin );
-					await page.click( '#wp-submit' );
+					await Promise.all( [ page.waitForURL( /wp-admin/ ), page.click( '#wp-submit' ) ] );
 				} else {
 					await page.goto( URL + '/' + espace + '/' );
 					await page.fill( '#user_login', login );
 					await page.fill( '#user_pass', COMPTES[ login ] );
-					await page.click( 'button[type=submit]' );
+					// Attendre la fin de la connexion (page suivante chargée, formulaire parti) :
+					// sinon la navigation suivante du scénario interromprait l'envoi.
+					await Promise.all( [ page.waitForNavigation(), page.click( 'button[type=submit]' ) ] );
 				}
 				await page.waitForLoadState();
+				if ( await page.locator( '#user_login' ).count() ) {
+					throw new Error( 'connexion refusée pour ' + login );
+				}
 				return page;
 			},
 		};
