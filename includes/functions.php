@@ -824,3 +824,47 @@ function etr_changer_statut( $demande_id, $nouveau ) {
 	do_action( 'etr_statut_change', $demande_id, $ancien, $nouveau );
 	return true;
 }
+
+/**
+ * Le formulaire vient-il de la page « Confirmer ma commande » ? (champ ou paramètre etr_retour)
+ *
+ * @return bool
+ */
+function etr_retour_confirmer() {
+	return isset( $_REQUEST['etr_retour'] ) && 'confirmer' === sanitize_key( wp_unslash( $_REQUEST['etr_retour'] ) ); // phpcs:ignore WordPress.Security.NonceVerification -- simple choix de la page de retour.
+}
+
+/**
+ * Page où renvoyer le traiteur après une action sur une demande : la page « Confirmer ma
+ * commande » s'il en vient, sinon la demande.
+ *
+ * @param int   $id   Demande.
+ * @param array $args Paramètres en plus.
+ * @return string
+ */
+function etr_url_retour( $id, $args = array() ) {
+	return etr_url( array_merge( array( 'etr_vue' => etr_retour_confirmer() ? 'confirmer' : 'demande', 'id' => (int) $id ), $args ) );
+}
+
+/**
+ * Champ caché des formulaires affichés sur la page « Confirmer ma commande ».
+ *
+ * @return string
+ */
+function etr_champ_retour() {
+	return class_exists( 'ETR_Confirmation' ) && ETR_Confirmation::$en_cours ? '<input type="hidden" name="etr_retour" value="confirmer">' : '';
+}
+
+/**
+ * En-têtes de sécurité des pages de l'application et de l'espace traiteur : pas d'affichage
+ * dans le cadre d'un autre site (« clickjacking »), adresse de provenance limitée au site.
+ */
+function etr_entetes_securite() {
+	if ( headers_sent() ) {
+		return;
+	}
+	header( 'X-Frame-Options: SAMEORIGIN' );
+	header( "Content-Security-Policy: frame-ancestors 'self'" );
+	header( 'Referrer-Policy: same-origin' );
+	header( 'X-Content-Type-Options: nosniff' );
+}

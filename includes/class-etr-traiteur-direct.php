@@ -65,7 +65,7 @@ class ETR_Traiteur_Direct {
 	 * @param string $texte Texte.
 	 * @param bool   $mail  Envoyer aussi un e-mail.
 	 */
-	public static function prevenir( $id, $titre, $texte, $mail = true ) {
+	public static function prevenir( $id, $titre, $texte, $mail = true, $lien = '' ) {
 		$user = self::traiteur( $id );
 		if ( ! $user ) {
 			return;
@@ -76,7 +76,7 @@ class ETR_Traiteur_Direct {
 			$objet  = sprintf( __( '[%1$s] Demande #%2$d : %3$s', 'espace-traiteur' ), etr_nom_site(), $id, $titre );
 			/* translators: %s : nom. */
 			$corps  = sprintf( __( 'Bonjour %s,', 'espace-traiteur' ), etr_nom( $user ) ) . "\n\n" . $texte . "\n\n";
-			$corps .= __( 'Voir la demande :', 'espace-traiteur' ) . ' ' . etr_url( array( 'etr_vue' => 'demande', 'id' => $id ) ) . "\n";
+			$corps .= ( $lien ? __( 'C’est par ici :', 'espace-traiteur' ) . ' ' . $lien : __( 'Voir la demande :', 'espace-traiteur' ) . ' ' . etr_url( array( 'etr_vue' => 'demande', 'id' => $id ) ) ) . "\n";
 			etr_envoyer_mail( $user->user_email, $objet, $corps );
 		}
 	}

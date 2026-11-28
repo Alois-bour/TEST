@@ -410,6 +410,7 @@ class ETR_Contrat {
 		echo '</details>';
 		echo '<form method="post" class="etr-contrat__signer" action="' . esc_url( etr_url( array( 'etr_vue' => 'demande', 'id' => $id ) ) ) . '">';
 		wp_nonce_field( 'etr_contrat_' . $id, 'etr_nonce' );
+		echo etr_champ_retour(); // phpcs:ignore WordPress.Security.EscapeOutput -- champ caché statique.
 		echo '<input type="hidden" name="etr_action" value="signer_contrat"><input type="hidden" name="demande_id" value="' . (int) $id . '"><input type="hidden" name="empreinte" value="' . esc_attr( self::empreinte( $c ) ) . '"><input type="hidden" name="signature" value="" data-contrat-signature>';
 		echo '<p class="etr-champ"><label for="etr-contrat-nom">' . esc_html__( 'Votre nom', 'espace-traiteur' ) . '</label><input type="text" id="etr-contrat-nom" name="nom" required maxlength="100" autocomplete="name" value="' . esc_attr( etr_nom( wp_get_current_user() ) ) . '"></p>';
 		echo '<div class="etr-champ etr-contrat__zone" data-contrat-zone><span class="etr-contrat__libelle" id="etr-contrat-signature-libelle">' . esc_html__( 'Votre signature', 'espace-traiteur' ) . '</span><canvas class="etr-contrat__toile" aria-labelledby="etr-contrat-signature-libelle" role="img"></canvas><button type="button" class="etr-lien" data-contrat-effacer>' . esc_html__( 'Effacer', 'espace-traiteur' ) . '</button><span class="etr-contrat__aide" data-contrat-aide>' . esc_html__( 'Signez avec le doigt ou la souris dans le cadre.', 'espace-traiteur' ) . '</span></div>';
@@ -488,7 +489,7 @@ class ETR_Contrat {
 		if ( ! wp_verify_nonce( $nonce, 'etr_contrat_' . $id ) || ! etr_peut_voir_demande( $id ) ) {
 			wp_die( esc_html__( 'Action non autorisée.', 'espace-traiteur' ), '', array( 'response' => 403 ) );
 		}
-		$retour = etr_url( array( 'etr_vue' => 'demande', 'id' => $id ) );
+		$retour = etr_url_retour( $id );
 		$erreur = function ( $message ) use ( $retour ) {
 			set_transient( 'etr_contrat_erreur_' . get_current_user_id(), $message, 120 );
 			wp_safe_redirect( add_query_arg( 'etr_msg', 'contrat_erreur', $retour ) . '#etr-contrat' );

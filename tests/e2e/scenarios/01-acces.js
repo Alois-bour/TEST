@@ -27,4 +27,10 @@ module.exports = async ( t ) => {
 	const autre = await t.connexion( 'traiteur2', { espace: 'espace-traiteur' } );
 	await autre.goto( t.url + '/espace-traiteur/?etr_vue=demande&id=' + t.ids.demandes.attente );
 	t.ok( ! /Mariage Dupont/.test( await autre.content() ), 'autre traiteur : ne voit pas la demande' );
+
+	// Pas d'affichage dans le cadre d'un autre site (clickjacking).
+	for ( const page of [ '/gestion-traiteur/', '/espace-traiteur/' ] ) {
+		const r = await bureau.request.get( t.url + page );
+		t.ok( 'SAMEORIGIN' === r.headers()[ 'x-frame-options' ] && /frame-ancestors 'self'/.test( r.headers()[ 'content-security-policy' ] || '' ), page + ' : protégée contre l’affichage dans un autre site' );
+	}
 };

@@ -263,7 +263,8 @@ class ETR_Relances {
 		$etat  = self::etat( $donnees, isset( $suivi[ $sujet ] ) ? $suivi[ $sujet ] : array() );
 		$noms  = self::sujets();
 		/* translators: %s : sujet (Devis à accepter…). */
-		ETR_Traiteur_Direct::prevenir( $id, sprintf( __( 'Rappel : %s', 'espace-traiteur' ), mb_strtolower( $noms[ $sujet ] ) ), $donnees['texte'] );
+		$lien = 'facture' !== $sujet && ETR_Confirmation::a_confirmer( $id ) ? ETR_Confirmation::url( $id ) : '';
+		ETR_Traiteur_Direct::prevenir( $id, sprintf( __( 'Rappel : %s', 'espace-traiteur' ), mb_strtolower( $noms[ $sujet ] ) ), $donnees['texte'], true, $lien );
 		$suivi[ $sujet ] = array(
 			'cle'      => $donnees['cle'],
 			'n'        => $etat['n'] + 1,

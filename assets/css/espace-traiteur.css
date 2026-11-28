@@ -1523,3 +1523,19 @@ body.etr-plein-ecran { margin: 0; padding: 0; background: var(--etr-fond-carte, 
 	::view-transition-old(*),
 	::view-transition-new(*) { animation: none !important; }
 }
+
+/* Page « Confirmer ma commande » (3.6.0) */
+.etr-confirmer__etapes { display: flex; flex-direction: column; gap: 0; margin: 0 0 20px; padding: 0; list-style: none; }
+.etr-confirmer__etape { position: relative; display: flex; align-items: flex-start; gap: 14px; padding: 12px 0; }
+.etr-confirmer__etape + .etr-confirmer__etape::before { content: ""; position: absolute; top: -12px; left: 15px; width: 2px; height: 24px; background: var(--etr-trait); }
+.etr-confirmer__etape.est-fait + .etr-confirmer__etape::before { background: var(--etr-olive); }
+.etr-confirmer__puce { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border: 2px solid var(--etr-trait); border-radius: 50%; background: var(--etr-fond-carte, #fff); color: var(--etr-gris); font: 600 14px/1 var(--etr-sans); }
+.etr-confirmer__puce .etr-icone { width: 16px; height: 16px; stroke-width: 3; }
+.etr-confirmer__etape.est-fait .etr-confirmer__puce { border-color: var(--etr-olive); background: var(--etr-olive); color: #fff; }
+.etr-confirmer__etape.est-courant .etr-confirmer__puce { border-color: var(--etr-encre); background: var(--etr-encre); color: #fff; }
+.etr-confirmer__texte { display: flex; flex-direction: column; gap: 2px; padding-top: 5px; }
+.etr-confirmer__texte strong { color: var(--etr-encre); font-weight: 600; }
+.etr-confirmer__etape.est-a-venir .etr-confirmer__texte strong { color: var(--etr-gris); font-weight: 500; }
+.etr-confirmer__texte small { font-size: 14px; color: var(--etr-gris); }
+.etr-app .etr-confirmer__iban { padding: 10px 12px; border-radius: 10px; background: var(--etr-lin); font-variant-numeric: tabular-nums; }
+.etr-confirmer__fini .etr-btn { margin-top: 6px; }

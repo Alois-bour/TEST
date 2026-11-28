@@ -123,6 +123,17 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Livraison hors connexion** : confirmation sur place, puis retour à la tournée, où l'étape apparaît « Livrée sur le téléphone · envoi en attente ».
 - **Sécurité** : seules les vraies pages de l'application sont gardées, jamais l'écran de connexion ; elles sont effacées à la déconnexion, ou dès que l'écran de connexion s'affiche (session terminée, autre personne). Le jeton de sécurité est renouvelé avant chaque envoi différé.
 
+### « Confirmer ma commande » et audit de sécurité (3.6.0)
+
+- **Page « Confirmer ma commande »** dans l'espace traiteur. Le traiteur fait trois choses dans l'ordre, sur une seule page guidée :
+  1. accepter le devis ;
+  2. signer le contrat ;
+  3. régler l'acompte (par carte si Stripe est prêt, sinon par virement, avec l'IBAN des réglages).
+
+  Seule l'étape du moment est ouverte, et le traiteur revient sur la page après chacune, y compris au retour du paiement. Dans « Actions de votre part », une seule action « Confirmer ma commande (n étapes) ». L'e-mail du devis et les rappels mènent à cette page.
+- **Audit de sécurité complet** (`docs/AUDIT-SECURITE.md`). Un seul point corrigé : l'application et l'espace traiteur ne peuvent plus être affichés dans un autre site (protection contre le « clickjacking »). Le reste est vérifié sans défaut : API, formulaires, documents, photos, Stripe, base de données, affichage, comptes, Face ID.
+- Nouveau scénario de test `10-confirmer`.
+
 ### Processus remis dans l'ordre : confirmation, facture, chargement sans scan (3.5.0)
 
 Le parcours d'une demande suit maintenant l'ordre réel du métier (les étapes s'adaptent aux fonctions activées) :

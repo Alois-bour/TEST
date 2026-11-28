@@ -500,23 +500,8 @@ class ETR_Devis {
 			return;
 		}
 		$blocs = array();
-		$devis = ETR_Modules::actif( 'devis' ) ? self::devis( $id ) : array();
-		if ( $devis ) {
-			$html = '<h2 class="etr-panneau__titre">' . esc_html__( 'Devis', 'espace-traiteur' ) . '</h2>';
-			/* translators: 1 : montant, 2 : date. */
-			$html .= '<p>' . esc_html( sprintf( __( 'Montant : %1$s · envoyé le %2$s', 'espace-traiteur' ), self::prix( $devis['total'] ), wp_date( 'j F Y', (int) $devis['envoye'] ) ) ) . ' — <a class="etr-lien" href="' . esc_url( self::url_pdf( $id, 'devis' ) ) . '">' . esc_html__( 'Télécharger (PDF)', 'espace-traiteur' ) . '</a></p>';
-			if ( ! empty( $devis['accepte'] ) ) {
-				/* translators: 1 : nom, 2 : date. */
-				$html .= '<p class="etr-notice etr-notice--succes">' . esc_html( sprintf( __( 'Devis accepté par %1$s le %2$s. Merci !', 'espace-traiteur' ), $devis['accepte']['nom'], wp_date( 'j F Y à H:i', (int) $devis['accepte']['le'] ) ) ) . '</p>';
-			} elseif ( self::acceptable( $id ) ) {
-				$cgv   = (string) get_option( 'etr_cgv_url' );
-				$html .= '<form method="post" class="etr-devis-accepter" id="etr-devis-accepter" action="' . esc_url( etr_url( array( 'etr_vue' => 'demande', 'id' => $id ) ) ) . '">' . wp_nonce_field( 'etr_accepter_devis_' . $id, 'etr_nonce', true, false );
-				$html .= '<input type="hidden" name="etr_action" value="accepter_devis"><input type="hidden" name="demande_id" value="' . (int) $id . '"><input type="hidden" name="devis_envoye" value="' . (int) $devis['envoye'] . '">';
-				$html .= '<p class="etr-champ"><label for="etr-devis-nom">' . esc_html__( 'Votre nom', 'espace-traiteur' ) . '</label><input type="text" id="etr-devis-nom" name="etr_nom" required maxlength="100" value="' . esc_attr( etr_nom( wp_get_current_user() ) ) . '" autocomplete="name"></p>';
-				$html .= '<p class="etr-case"><label><input type="checkbox" name="etr_cgv" value="1" required> ' . ( $cgv ? sprintf( /* translators: %s : lien. */ esc_html__( 'J’ai lu et j’accepte les %s.', 'espace-traiteur' ), '<a href="' . esc_url( $cgv ) . '" target="_blank" rel="noopener">' . esc_html__( 'conditions générales', 'espace-traiteur' ) . '</a>' ) : esc_html__( 'J’accepte ce devis et les conditions de location.', 'espace-traiteur' ) ) . '</label></p>';
-				/* translators: %s : date. */
-				$html .= '<button type="submit" class="etr-btn">' . esc_html__( 'Accepter le devis', 'espace-traiteur' ) . '</button> <span class="etr-muted">' . esc_html( sprintf( __( 'Valable jusqu’au %s.', 'espace-traiteur' ), etr_format_date( $devis['valable'] ) ) ) . '</span></form>';
-			}
+		$html  = self::html_devis( $id );
+		if ( '' !== $html ) {
 			$blocs[] = $html;
 		}
 		$acompte = ETR_Modules::actif( 'acompte' ) ? self::textes_acompte( $id ) : array();
@@ -531,6 +516,35 @@ class ETR_Devis {
 		foreach ( $blocs as $bloc ) {
 			echo '<section class="etr-panneau etr-encart-traiteur">' . $bloc . '</section>'; // phpcs:ignore WordPress.Security.EscapeOutput -- construit et échappé ci-dessus.
 		}
+	}
+
+	/**
+	 * Devis côté traiteur : montant, PDF, acceptation en ligne (ou déjà accepté).
+	 *
+	 * @param int $id Demande.
+	 * @return string HTML (vide sans devis).
+	 */
+	public static function html_devis( $id ) {
+		$devis = ETR_Modules::actif( 'devis' ) ? self::devis( $id ) : array();
+		if ( $devis ) {
+			$html = '<h2 class="etr-panneau__titre">' . esc_html__( 'Devis', 'espace-traiteur' ) . '</h2>';
+			/* translators: 1 : montant, 2 : date. */
+			$html .= '<p>' . esc_html( sprintf( __( 'Montant : %1$s · envoyé le %2$s', 'espace-traiteur' ), self::prix( $devis['total'] ), wp_date( 'j F Y', (int) $devis['envoye'] ) ) ) . ' — <a class="etr-lien" href="' . esc_url( self::url_pdf( $id, 'devis' ) ) . '">' . esc_html__( 'Télécharger (PDF)', 'espace-traiteur' ) . '</a></p>';
+			if ( ! empty( $devis['accepte'] ) ) {
+				/* translators: 1 : nom, 2 : date. */
+				$html .= '<p class="etr-notice etr-notice--succes">' . esc_html( sprintf( __( 'Devis accepté par %1$s le %2$s. Merci !', 'espace-traiteur' ), $devis['accepte']['nom'], wp_date( 'j F Y à H:i', (int) $devis['accepte']['le'] ) ) ) . '</p>';
+			} elseif ( self::acceptable( $id ) ) {
+				$cgv   = (string) get_option( 'etr_cgv_url' );
+				$html .= '<form method="post" class="etr-devis-accepter" id="etr-devis-accepter" action="' . esc_url( etr_url( array( 'etr_vue' => 'demande', 'id' => $id ) ) ) . '">' . wp_nonce_field( 'etr_accepter_devis_' . $id, 'etr_nonce', true, false ) . etr_champ_retour();
+				$html .= '<input type="hidden" name="etr_action" value="accepter_devis"><input type="hidden" name="demande_id" value="' . (int) $id . '"><input type="hidden" name="devis_envoye" value="' . (int) $devis['envoye'] . '">';
+				$html .= '<p class="etr-champ"><label for="etr-devis-nom">' . esc_html__( 'Votre nom', 'espace-traiteur' ) . '</label><input type="text" id="etr-devis-nom" name="etr_nom" required maxlength="100" value="' . esc_attr( etr_nom( wp_get_current_user() ) ) . '" autocomplete="name"></p>';
+				$html .= '<p class="etr-case"><label><input type="checkbox" name="etr_cgv" value="1" required> ' . ( $cgv ? sprintf( /* translators: %s : lien. */ esc_html__( 'J’ai lu et j’accepte les %s.', 'espace-traiteur' ), '<a href="' . esc_url( $cgv ) . '" target="_blank" rel="noopener">' . esc_html__( 'conditions générales', 'espace-traiteur' ) . '</a>' ) : esc_html__( 'J’accepte ce devis et les conditions de location.', 'espace-traiteur' ) ) . '</label></p>';
+				/* translators: %s : date. */
+				$html .= '<button type="submit" class="etr-btn">' . esc_html__( 'Accepter le devis', 'espace-traiteur' ) . '</button> <span class="etr-muted">' . esc_html( sprintf( __( 'Valable jusqu’au %s.', 'espace-traiteur' ), etr_format_date( $devis['valable'] ) ) ) . '</span></form>';
+			}
+			return $html;
+		}
+		return '';
 	}
 
 	/**
@@ -554,13 +568,13 @@ class ETR_Devis {
 		$version = isset( $_POST['devis_envoye'] ) ? absint( $_POST['devis_envoye'] ) : 0;
 		$devis   = self::devis( $id );
 		if ( $devis && (int) $devis['envoye'] !== $version ) {
-			wp_safe_redirect( etr_url( array( 'etr_vue' => 'demande', 'id' => $id, 'etr_msg' => 'devis_change' ) ) );
+			wp_safe_redirect( etr_url_retour( $id, array( 'etr_msg' => 'devis_change' ) ) );
 			exit;
 		}
 		if ( self::acceptable( $id ) && '' !== $nom && ! empty( $_POST['etr_cgv'] ) ) {
 			self::accepter( $id, $nom );
 		}
-		wp_safe_redirect( etr_url( array( 'etr_vue' => 'demande', 'id' => $id ) ) );
+		wp_safe_redirect( etr_url_retour( $id ) );
 		exit;
 	}
 
@@ -656,7 +670,8 @@ class ETR_Devis {
 		/* translators: 1 : site, 2 : titre, 3 : événement. */
 		$objet  = sprintf( __( '[%1$s] %2$s — %3$s', 'espace-traiteur' ), etr_nom_site(), $titre, get_the_title( $id ) );
 		/* translators: %s : nom. */
-		$corps  = sprintf( __( 'Bonjour %s,', 'espace-traiteur' ), etr_nom( $user ) ) . "\n\n" . $texte . "\n" . etr_url( array( 'etr_vue' => 'demande', 'id' => $id ) ) . "\n";
+		$lien   = 'devis' === $type ? ETR_Confirmation::url( $id ) : etr_url( array( 'etr_vue' => 'demande', 'id' => $id ) ); // Devis : la page guidée (accepter, signer, payer).
+		$corps  = sprintf( __( 'Bonjour %s,', 'espace-traiteur' ), etr_nom( $user ) ) . "\n\n" . $texte . "\n" . $lien . "\n";
 		$envoye = etr_envoyer_mail( $user->user_email, $objet, $corps, array(), array( $fichier ) );
 		wp_delete_file( $fichier );
 		@rmdir( $dossier ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
