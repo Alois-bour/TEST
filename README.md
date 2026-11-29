@@ -123,6 +123,12 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Livraison hors connexion** : confirmation sur place, puis retour à la tournée, où l'étape apparaît « Livrée sur le téléphone · envoi en attente ».
 - **Sécurité** : seules les vraies pages de l'application sont gardées, jamais l'écran de connexion ; elles sont effacées à la déconnexion, ou dès que l'écran de connexion s'affiche (session terminée, autre personne). Le jeton de sécurité est renouvelé avant chaque envoi différé.
 
+### Prestations libres sur le devis (3.13.0)
+
+- **Prix de la location › Prestations** (bureau) : ce qui n'est pas dans le catalogue (montage, nappage, personnel de service…) se chiffre ligne par ligne : **libellé, quantité, prix unitaire** (20 lignes au plus, même convention de prix que le matériel : TTC ou HT selon les Réglages de facturation). Une ligne vide est toujours proposée, « Ajouter une prestation » en crée d'autres, « × » la retire. Le **total de la location se recalcule en direct** et un rappel signale ce qui n'est pas enregistré.
+- **Les prestations suivent partout** : total de la location (la remise ne porte que sur le matériel), détail du prix vu par le traiteur, **devis** (copie figée, une ligne du tableau par prestation, montant « Prestations » dans les totaux du PDF), **contrat**, **facture** (une ligne par prestation, TVA et total TTC recalculés), fiche (onglet Finances), paiement Stripe.
+- Modifier les prestations **retire le devis non accepté** (à renvoyer) ou, s'il est accepté, le marque à ré-accepter, comme pour la remise ou la livraison ; l'historique note « 2 prestations ».
+
 ### Administration WordPress plus claire (3.12.0)
 
 - **Bandeau commun** sur tous les écrans de l'extension (demandes, catalogue, packs, réglages, fonctions, santé) : navigation d'un écran à l'autre, écran courant repéré, version, bouton « Ouvrir l'application ». Il prend la couleur du menu de l'application.

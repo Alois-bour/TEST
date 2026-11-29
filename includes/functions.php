@@ -225,7 +225,48 @@ function etr_tarif( $demande_id ) {
 	return array(
 		'remise_pct' => '' === $remise ? 0.0 : min( 100.0, max( 0.0, (float) $remise ) ),
 		'livraison'  => '' === $livraison ? null : max( 0.0, (float) $livraison ),
+		'libres'     => etr_lignes_libres( $demande_id ),
 	);
+}
+
+/**
+ * Prestations libres d'une demande (montage, nappage, personnel…), chiffrées par le bureau et
+ * ajoutées au devis, à la facture et au contrat : libellé, quantité, prix unitaire (même convention
+ * que les prix du matériel : TTC ou HT selon les Réglages de facturation).
+ *
+ * @param int $demande_id Demande.
+ * @return array[] { libelle, quantite, unitaire }
+ */
+function etr_lignes_libres( $demande_id ) {
+	$lignes = get_post_meta( $demande_id, '_etr_lignes_libres', true );
+	return etr_nettoyer_lignes_libres( is_array( $lignes ) ? $lignes : array() );
+}
+
+/**
+ * Nettoie des prestations libres (saisie ou données enregistrées) : 20 au plus, libellé obligatoire.
+ *
+ * @param array $lignes Lignes brutes { libelle, quantite, unitaire }.
+ * @return array[]
+ */
+function etr_nettoyer_lignes_libres( $lignes ) {
+	$propres = array();
+	foreach ( array_slice( array_values( (array) $lignes ), 0, 20 ) as $ligne ) {
+		if ( ! is_array( $ligne ) ) {
+			continue;
+		}
+		$libelle = mb_substr( trim( sanitize_text_field( isset( $ligne['libelle'] ) && is_scalar( $ligne['libelle'] ) ? (string) $ligne['libelle'] : '' ) ), 0, 120 );
+		if ( '' === $libelle ) {
+			continue;
+		}
+		$quantite  = isset( $ligne['quantite'] ) && is_scalar( $ligne['quantite'] ) ? absint( $ligne['quantite'] ) : 1;
+		$unitaire  = isset( $ligne['unitaire'] ) && is_scalar( $ligne['unitaire'] ) ? etr_lire_nombre( (string) $ligne['unitaire'] ) : null;
+		$propres[] = array(
+			'libelle'  => $libelle,
+			'quantite' => min( 999, max( 1, $quantite ) ),
+			'unitaire' => null === $unitaire ? 0.0 : $unitaire,
+		);
+	}
+	return $propres;
 }
 
 /**
@@ -257,6 +298,8 @@ function etr_chiffrage( $demande_id ) {
 		'remise_pct' => 0.0,
 		'remise'     => 0.0,
 		'livraison'  => null,
+		'libres'     => array(),
+		'total_libres' => 0.0,
 		'total'      => 0.0,
 		'sans_prix'  => 0,
 	);
@@ -277,7 +320,13 @@ function etr_chiffrage( $demande_id ) {
 	$chiffrage['remise_pct'] = $tarif['remise_pct'];
 	$chiffrage['remise']     = round( $chiffrage['sous_total'] * $tarif['remise_pct'] / 100, 2 );
 	$chiffrage['livraison']  = $tarif['livraison'];
-	$chiffrage['total']      = $chiffrage['sous_total'] - $chiffrage['remise'] + (float) $tarif['livraison'];
+	foreach ( $tarif['libres'] as $libre ) {
+		$libre['total']                = round( $libre['unitaire'] * $libre['quantite'], 2 );
+		$chiffrage['libres'][]         = $libre;
+		$chiffrage['total_libres']    += $libre['total'];
+	}
+	// La remise porte sur le matériel ; les prestations s'ajoutent comme la livraison.
+	$chiffrage['total'] = $chiffrage['sous_total'] - $chiffrage['remise'] + (float) $tarif['livraison'] + $chiffrage['total_libres'];
 	return $chiffrage;
 }
 
@@ -288,7 +337,7 @@ function etr_chiffrage( $demande_id ) {
  * @return array<int,array{0:string,1:string}> Libellé, montant HTML.
  */
 function etr_detail_chiffrage( $chiffrage ) {
-	if ( ! $chiffrage['remise_pct'] && null === $chiffrage['livraison'] ) {
+	if ( ! $chiffrage['remise_pct'] && null === $chiffrage['livraison'] && empty( $chiffrage['libres'] ) ) {
 		return array();
 	}
 	$detail = array( array( __( 'Sous-total du matériel', 'espace-traiteur' ), etr_format_prix( $chiffrage['sous_total'] ) ) );
@@ -298,6 +347,11 @@ function etr_detail_chiffrage( $chiffrage ) {
 	}
 	if ( null !== $chiffrage['livraison'] ) {
 		$detail[] = array( __( 'Livraison et reprise', 'espace-traiteur' ), $chiffrage['livraison'] ? '+&nbsp;' . etr_format_prix( $chiffrage['livraison'] ) : esc_html__( 'Offertes', 'espace-traiteur' ) );
+	}
+	if ( ! empty( $chiffrage['libres'] ) ) {
+		foreach ( $chiffrage['libres'] as $libre ) {
+			$detail[] = array( $libre['libelle'] . ( $libre['quantite'] > 1 ? ' × ' . number_format_i18n( $libre['quantite'] ) : '' ), $libre['total'] ? '+&nbsp;' . etr_format_prix( $libre['total'] ) : esc_html__( 'Offert', 'espace-traiteur' ) );
+		}
 	}
 	return $detail;
 }

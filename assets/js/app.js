@@ -381,7 +381,15 @@
 		var livraison = form.querySelector( '#etr-livraison' );
 		var sousTotal = parseFloat( form.getAttribute( 'data-sous-total' ) ) || 0;
 		var etat      = form.querySelector( '[data-tarif-etat]' );
-		var initial   = remise.value + '|' + livraison.value;
+		var liste     = form.querySelector( '[data-liste-prestations]' );
+		var modele    = form.querySelector( '[data-modele-prestation]' );
+		function empreinte() {
+			var champs = Array.prototype.map.call( form.querySelectorAll( '[data-prestations] input' ), function ( c ) {
+				return c.value;
+			} );
+			return remise.value + '|' + livraison.value + '|' + champs.join( ',' );
+		}
+		var initial   = empreinte();
 		var format    = new Intl.NumberFormat( document.documentElement.lang || 'fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 } );
 		function euros( m ) {
 			return format.format( m ) + '\u00a0€';
@@ -396,19 +404,54 @@
 				o.textContent = texte;
 			}
 		}
+		function totalPrestations() {
+			var somme = 0;
+			form.querySelectorAll( '.etr-prestation' ).forEach( function ( ligne ) {
+				var champs = ligne.querySelectorAll( 'input' );
+				if ( champs[ 0 ].value.trim() === '' ) {
+					return; // Sans libellé : ignorée à l'enregistrement.
+				}
+				somme += Math.round( ( Math.max( 1, parseInt( champs[ 1 ].value, 10 ) || 1 ) * ( lire( champs[ 2 ].value ) || 0 ) ) * 100 ) / 100;
+			} );
+			return somme;
+		}
 		function calculer() {
 			var pct = Math.min( 100, lire( remise.value ) || 0 );
 			var liv = lire( livraison.value );
 			var r   = Math.round( sousTotal * pct ) / 100;
+			var pre = totalPrestations();
 			afficher( 'remise', r ? '− ' + euros( r ) : '—' );
 			afficher( 'livraison', liv === null ? 'à chiffrer' : ( liv ? '+ ' + euros( liv ) : 'offertes' ) );
-			afficher( 'total', euros( sousTotal - r + ( liv || 0 ) ) );
-			var modifie = remise.value + '|' + livraison.value !== initial;
+			afficher( 'prestations', pre ? '+ ' + euros( pre ) : '—' );
+			afficher( 'total', euros( sousTotal - r + ( liv || 0 ) + pre ) );
+			var modifie = empreinte() !== initial;
 			form.classList.toggle( 'est-modifie', modifie );
 			etat.textContent = modifie ? 'Pas encore enregistré' : '';
 		}
 		form.addEventListener( 'input', calculer );
 		form.addEventListener( 'click', function ( e ) {
+			// Prestations libres : ajouter ou retirer une ligne.
+			if ( e.target.closest( '[data-ajouter-prestation]' ) && modele && liste ) {
+				var indice = liste.querySelectorAll( '.etr-prestation' ).length;
+				var vide   = document.createElement( 'div' );
+				vide.innerHTML = modele.innerHTML.replace( /__N__/g, String( indice ) );
+				liste.appendChild( vide.firstElementChild );
+				liste.lastElementChild.querySelector( 'input' ).focus();
+				return;
+			}
+			var retrait = e.target.closest( '[data-retirer-prestation]' );
+			if ( retrait ) {
+				var ligne = retrait.closest( '.etr-prestation' );
+				if ( liste.querySelectorAll( '.etr-prestation' ).length > 1 ) {
+					ligne.remove();
+				} else {
+					ligne.querySelectorAll( 'input' ).forEach( function ( c, i ) {
+						c.value = i === 1 ? '1' : '';
+					} );
+				}
+				calculer();
+				return;
+			}
 			var bouton = e.target.closest( '[data-remplir-livraison]' );
 			if ( ! bouton ) {
 				return;

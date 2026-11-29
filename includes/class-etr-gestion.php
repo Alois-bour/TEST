@@ -269,7 +269,8 @@ class ETR_Gestion {
 		}
 		$remise    = isset( $_POST['etr_remise_pct'] ) ? sanitize_text_field( wp_unslash( $_POST['etr_remise_pct'] ) ) : '';
 		$livraison = isset( $_POST['etr_frais_livraison'] ) ? sanitize_text_field( wp_unslash( $_POST['etr_frais_livraison'] ) ) : '';
-		ETR_Admin::appliquer_tarif( $id, $remise, $livraison );
+		$libres    = isset( $_POST['libres'] ) && is_array( $_POST['libres'] ) ? wp_unslash( $_POST['libres'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- nettoyé champ par champ par etr_nettoyer_lignes_libres().
+		ETR_Admin::appliquer_tarif( $id, $remise, $livraison, $libres );
 
 		wp_safe_redirect(
 			self::url(

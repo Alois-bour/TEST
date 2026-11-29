@@ -931,8 +931,16 @@ class ETR_Admin {
 	 * @param string $livraison Frais de livraison et reprise saisis (vide = non chiffrés).
 	 * @return bool Le tarif a-t-il changé ?
 	 */
-	public static function appliquer_tarif( $post_id, $remise, $livraison ) {
+	public static function appliquer_tarif( $post_id, $remise, $livraison, $libres = null ) {
 		$avant     = etr_tarif( $post_id );
+		if ( is_array( $libres ) ) { // Null : les prestations ne changent pas (administration WordPress).
+			$libres = etr_nettoyer_lignes_libres( $libres );
+			if ( $libres ) {
+				update_post_meta( $post_id, '_etr_lignes_libres', $libres );
+			} else {
+				delete_post_meta( $post_id, '_etr_lignes_libres' );
+			}
+		}
 		$remise    = etr_lire_nombre( $remise );
 		$livraison = etr_lire_nombre( $livraison );
 
@@ -959,6 +967,10 @@ class ETR_Admin {
 		} else {
 			/* translators: %s : montant. */
 			$texte[] = $apres['livraison'] ? sprintf( __( 'livraison %s', 'espace-traiteur' ), html_entity_decode( wp_strip_all_tags( etr_format_prix( $apres['livraison'] ) ) ) ) : __( 'livraison offerte', 'espace-traiteur' );
+		}
+		if ( ! empty( $apres['libres'] ) ) {
+			/* translators: %s : nombre de prestations. */
+			$texte[] = sprintf( _n( '%s prestation', '%s prestations', count( $apres['libres'] ), 'espace-traiteur' ), number_format_i18n( count( $apres['libres'] ) ) );
 		}
 		/* translators: %s : détail du tarif. */
 		ETR_Historique::ajouter( $post_id, 'tarif', sprintf( __( 'Tarif : %s', 'espace-traiteur' ), implode( ', ', $texte ) ) );
