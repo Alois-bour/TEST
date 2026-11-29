@@ -122,6 +122,12 @@ class ETR_Traiteurs {
 			! empty( $_POST['envoyer_invitation'] )
 		);
 		if ( is_wp_error( $resultat ) ) {
+			// Ce qui a été saisi est gardé quelques minutes : le formulaire se rouvre rempli.
+			$saisie = array();
+			foreach ( array( 'societe', 'contact', 'email', 'telephone', 'identifiant' ) as $champ ) {
+				$saisie[ $champ ] = isset( $_POST[ $champ ] ) ? sanitize_text_field( wp_unslash( $_POST[ $champ ] ) ) : '';
+			}
+			set_transient( 'etr_saisie_traiteur_' . get_current_user_id(), $saisie, 5 * MINUTE_IN_SECONDS );
 			wp_safe_redirect( self::url( array( 'etr_erreur' => $resultat->get_error_code() ) ) );
 			exit;
 		}
@@ -294,7 +300,11 @@ class ETR_Traiteurs {
 			'creation'           => __( 'Le compte n’a pas pu être créé.', 'espace-traiteur' ),
 		);
 
-		echo '<div class="wrap etr-page-traiteurs"><h1 class="wp-heading-inline">' . esc_html__( 'Traiteurs', 'espace-traiteur' ) . '</h1> <a href="#etr-ajout" class="page-title-action" data-etr-ouvrir="etr-ajout">' . esc_html__( 'Ajouter un traiteur', 'espace-traiteur' ) . '</a><hr class="wp-header-end">';
+		echo '<div class="wrap etr-page-traiteurs"><h1 class="wp-heading-inline">' . esc_html__( 'Traiteurs', 'espace-traiteur' ) . '</h1>';
+		if ( current_user_can( 'gerer_espace_traiteur' ) ) {
+			echo ' <a href="#etr-ajout" class="page-title-action" data-etr-ouvrir="etr-ajout">' . esc_html__( 'Ajouter un traiteur', 'espace-traiteur' ) . '</a>';
+		}
+		echo '<hr class="wp-header-end">';
 		if ( isset( $notices[ $notice ] ) ) {
 			$echec  = in_array( $notice, array( 'cree_sans_mail', 'mail_echec' ), true );
 			$raison = $echec ? etr_raison_echec_mail() : '';
@@ -376,6 +386,9 @@ class ETR_Traiteurs {
 	private static function formulaire() {
 		// Déplié après une erreur de création, replié sinon : la liste passe avant.
 		$ouvert = isset( $_GET['etr_erreur'] ); // phpcs:ignore WordPress.Security.NonceVerification
+		$saisie = $ouvert ? get_transient( 'etr_saisie_traiteur_' . get_current_user_id() ) : false;
+		$saisie = is_array( $saisie ) ? $saisie : array();
+		delete_transient( 'etr_saisie_traiteur_' . get_current_user_id() );
 		echo '<details class="etr-depliant" id="etr-ajout"' . ( $ouvert ? ' open' : '' ) . '><summary><h2>' . esc_html__( 'Ajouter un traiteur', 'espace-traiteur' ) . '</h2></summary>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="etr-formulaire-grille">';
 		wp_nonce_field( 'etr_creer_traiteur' );
@@ -390,13 +403,14 @@ class ETR_Traiteurs {
 		);
 		foreach ( $champs as $cle => $champ ) {
 			printf(
-				'<tr><th scope="row"><label for="etr-%1$s">%2$s%3$s</label></th><td><input type="%4$s" class="regular-text" id="etr-%1$s" name="%1$s"%5$s>%6$s</td></tr>',
+				'<tr><th scope="row"><label for="etr-%1$s">%2$s%3$s</label></th><td><input type="%4$s" class="regular-text" id="etr-%1$s" name="%1$s" value="%7$s"%5$s>%6$s</td></tr>',
 				esc_attr( $cle ),
 				esc_html( $champ[0] ),
 				$champ[2] ? ' <span class="description">(' . esc_html__( 'obligatoire', 'espace-traiteur' ) . ')</span>' : '',
 				esc_attr( $champ[1] ),
 				$champ[2] ? ' required' : '',
-				$champ[3] ? '<p class="description">' . esc_html( $champ[3] ) . '</p>' : ''
+				$champ[3] ? '<p class="description">' . esc_html( $champ[3] ) . '</p>' : '',
+				esc_attr( isset( $saisie[ $cle ] ) ? $saisie[ $cle ] : '' )
 			);
 		}
 		echo '<tr><th scope="row">' . esc_html__( 'Invitation', 'espace-traiteur' ) . '</th><td><label><input type="checkbox" name="envoyer_invitation" value="1"> ' . esc_html__( 'Envoyer l’invitation maintenant', 'espace-traiteur' ) . '</label>';

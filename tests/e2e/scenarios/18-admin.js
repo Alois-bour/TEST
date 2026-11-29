@@ -62,6 +62,12 @@ module.exports = async ( t ) => {
 	await admin.selectOption( 'select[name="etr_statut"]', 'refusee' );
 	await Promise.all( [ admin.waitForNavigation(), admin.locator( '#publish' ).click() ] );
 	t.ok( 'refusee' === t.php( `echo etr_get_statut( ${ attente } );` ), 'fiche : statut changé et enregistré depuis la page' );
+	// Une demande en brouillon (ou programmée) est republiée à l'enregistrement, avec un avertissement avant.
+	t.php( `global $wpdb; $wpdb->update( $wpdb->posts, array( "post_status" => "draft" ), array( "ID" => ${ attente } ) ); clean_post_cache( ${ attente } );` );
+	await admin.goto( t.url + '/wp-admin/post.php?post=' + attente + '&action=edit' );
+	t.ok( /pas publiée/.test( await admin.locator( '.notice-warning' ).first().innerText() ), 'fiche : avertissement si la demande n’est pas publiée' );
+	await Promise.all( [ admin.waitForNavigation(), admin.locator( '#publish' ).click() ] );
+	t.ok( 'publish' === t.php( `clean_post_cache( ${ attente } ); echo get_post_status( ${ attente } );` ), 'fiche : demande brouillon republiée à l’enregistrement' );
 	t.ok( 'publish' === t.php( `echo get_post_status( ${ attente } );` ), 'fiche : la demande reste publiée (visible du traiteur)' );
 
 	// Traiteurs : bandeau repère l'écran, formulaire d'ajout replié puis déplié par le bouton.
@@ -70,8 +76,14 @@ module.exports = async ( t ) => {
 	t.ok( await admin.locator( '#etr-ajout' ).evaluate( ( d ) => ! d.open ), 'Traiteurs : formulaire d’ajout replié' );
 	await admin.locator( '[data-etr-ouvrir]' ).click();
 	t.ok( await admin.locator( '#etr-ajout' ).evaluate( ( d ) => d.open ) && await admin.locator( '#etr-societe' ).isVisible(), 'Traiteurs : « Ajouter un traiteur » déplie le formulaire' );
-	await admin.goto( base + '&page=etr-traiteurs&etr_erreur=email' );
+	// Création refusée (e-mail déjà utilisé) : le formulaire se rouvre déplié et rempli.
+	await admin.goto( base + '&page=etr-traiteurs' );
+	await admin.locator( '[data-etr-ouvrir]' ).click();
+	await admin.fill( '#etr-societe', 'Société test' );
+	await admin.fill( '#etr-email', 'traiteur1@example.test' );
+	await Promise.all( [ admin.waitForURL( /etr_erreur=email_existe/ ), admin.locator( '#etr-ajout [type=submit]' ).click() ] );
 	t.ok( await admin.locator( '#etr-ajout' ).evaluate( ( d ) => d.open ), 'Traiteurs : formulaire déplié après une erreur' );
+	t.ok( 'Société test' === await admin.inputValue( '#etr-societe' ) && 'traiteur1@example.test' === await admin.inputValue( '#etr-email' ), 'Traiteurs : ce qui a été saisi est conservé après l’erreur' );
 
 	// Catégories : « Catégories » repéré dans le bandeau et dans le menu.
 	await admin.goto( t.url + '/wp-admin/edit-tags.php?taxonomy=etr_categorie&post_type=etr_article' );

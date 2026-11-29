@@ -39,6 +39,7 @@ class ETR_Admin_UI {
 		add_action( 'edit_form_top', array( __CLASS__, 'resume_demande' ) );
 		add_action( 'add_meta_boxes_etr_demande', array( __CLASS__, 'boite_enregistrer' ), 20 );
 		add_filter( 'enter_title_here', array( __CLASS__, 'titre_demande' ), 10, 2 );
+		add_filter( 'wp_insert_post_data', array( __CLASS__, 'forcer_publication' ), 10, 2 );
 
 		// Catégories : le menu de l'extension reste déplié et « Catégories » y est repéré.
 		add_filter( 'parent_file', array( __CLASS__, 'menu_parent' ) );
@@ -65,6 +66,25 @@ class ETR_Admin_UI {
 	public static function menu_sous_menu( $fichier ) {
 		global $taxonomy;
 		return isset( $taxonomy ) && 'etr_categorie' === $taxonomy ? 'edit-tags.php?taxonomy=etr_categorie&post_type=etr_article' : $fichier;
+	}
+
+	/**
+	 * Une demande enregistrée depuis la fiche reste publiée (c'est ainsi que le traiteur la voit) :
+	 * brouillon, en attente de relecture et publication programmée n'ont pas de sens ici.
+	 *
+	 * @param array $donnees Données du contenu.
+	 * @param array $brut    Données reçues.
+	 * @return array
+	 */
+	public static function forcer_publication( $donnees, $brut ) {
+		if ( isset( $donnees['post_type'] ) && 'etr_demande' === $donnees['post_type'] && ! empty( $brut['ID'] ) && in_array( $donnees['post_status'], array( 'draft', 'pending', 'future' ), true ) ) {
+			$donnees['post_status'] = 'publish';
+			if ( 'future' === $brut['post_status'] ) {
+				$donnees['post_date']     = current_time( 'mysql' );
+				$donnees['post_date_gmt'] = current_time( 'mysql', true );
+			}
+		}
+		return $donnees;
 	}
 
 	/**
@@ -113,6 +133,9 @@ class ETR_Admin_UI {
 			array( __( 'Reprise', 'espace-traiteur' ), $periode[1] ? etr_format_date( $periode[1] ) : '—', '' ),
 			array( __( 'Articles', 'espace-traiteur' ), number_format_i18n( $total ), '' ),
 		);
+		if ( 'publish' !== $post->post_status ) {
+			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Cette demande n’est pas publiée : le traiteur ne la voit pas. Elle sera publiée au prochain enregistrement.', 'espace-traiteur' ) . '</p></div>';
+		}
 		echo '<div class="etr-fiche-resume"><div class="etr-fiche-resume__tete">';
 		echo etr_statut_badge( etr_get_statut( $id ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- échappé dans etr_statut_badge().
 		echo '<span class="etr-fiche-resume__ref">' . esc_html( sprintf( /* translators: %d : numéro. */ __( 'Demande n° %d', 'espace-traiteur' ), $id ) ) . '</span>';
@@ -154,8 +177,8 @@ class ETR_Admin_UI {
 		if ( isset( $correspondances[ $ecran->id ] ) ) {
 			return $correspondances[ $ecran->id ];
 		}
-		if ( 0 === strpos( (string) $ecran->taxonomy, 'etr_' ) ) {
-			return 'categories'; // Avant le type de contenu : l'écran des catégories est rattaché aux articles.
+		if ( 'etr_categorie' === $ecran->taxonomy ) {
+			return etr_source_woocommerce() ? '' : 'categories'; // Avant le type de contenu : cet écran est rattaché aux articles.
 		}
 		$types = array(
 			'etr_demande' => 'demandes',
