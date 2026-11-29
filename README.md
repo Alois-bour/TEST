@@ -123,6 +123,14 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Livraison hors connexion** : confirmation sur place, puis retour à la tournée, où l'étape apparaît « Livrée sur le téléphone · envoi en attente ».
 - **Sécurité** : seules les vraies pages de l'application sont gardées, jamais l'écran de connexion ; elles sont effacées à la déconnexion, ou dès que l'écran de connexion s'affiche (session terminée, autre personne). Le jeton de sécurité est renouvelé avant chaque envoi différé.
 
+### Modifier une commande validée (3.11.0)
+
+- **Fiche d'une demande validée › Matériel › « Modifier la commande »** (bureau) : changer une quantité, retirer un article (quantité 0) ou en ajouter un, sans repasser la demande « en attente ».
+- **Disponibilité vérifiée** sur les dates de la commande : le matériel ajouté ou augmenté doit être disponible, sinon la modification est refusée avec la raison.
+- **Préparation conservée ligne par ligne** : ce qui est déjà préparé reste, article par article (jamais plus que la nouvelle quantité) ; les colis comptés sont gardés ; une commande « prête » est rouverte. Les préparateurs et livreurs sont prévenus (« Commande modifiée »).
+- **Devis** : si un devis avait été envoyé, case « Renvoyer le devis mis à jour » (cochée) : le traiteur doit l'accepter de nouveau. Sinon le devis est simplement retiré ou marqué à refaire.
+- **Traiteur prévenu** (e-mail, cloche, iPhone) avec le détail des changements ; tout est noté dans l'historique. Impossible une fois la commande livrée.
+
 ### Santé, données personnelles, contrôle du code (3.10.0)
 
 - **Demandes › Santé** : si ce qui tourne en arrière-plan tourne vraiment. Tâches planifiées (prochaine échéance, dernier passage, retard, planificateur WordPress désactivé), derniers e-mails de l'extension (adresses masquées, échecs signalés), notifications iPhone (OpenSSL, nombre de personnes abonnées, dernier envoi), paiement en ligne (secret du webhook, dernier paiement, dernier appel de Stripe), place prise par les photos, informations serveur. Chaque contrôle est « En ordre », « À surveiller » ou « À corriger ».

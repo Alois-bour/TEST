@@ -78,6 +78,7 @@ class ETR_Push {
 			'reprise'          => array( 'bureau', __( 'Matériel repris (avec ou sans écarts)', 'espace-traiteur' ) ),
 			'incident'         => array( 'bureau', __( 'Incident signalé par le terrain', 'espace-traiteur' ) ),
 			'validee'          => array( 'terrain', __( 'Commande validée par le bureau', 'espace-traiteur' ) ),
+			'ajustee'          => array( 'terrain', __( 'Commande modifiée par le bureau (à revoir)', 'espace-traiteur' ) ),
 			'annulee'          => array( 'terrain', __( 'Commande validée puis annulée', 'espace-traiteur' ) ),
 			'prete'            => array( 'livreur', __( 'Commande prête à livrer', 'espace-traiteur' ) ),
 			'affectation'      => array( 'livreur', __( 'Livraison ou reprise qui vous est confiée', 'espace-traiteur' ) ),
@@ -816,6 +817,7 @@ class ETR_Push {
 			'facture'          => 'facture',
 			'releve'           => 'alerte',
 			'dates'            => 'calendrier',
+			'ajustee'          => 'alerte',
 		);
 		echo '<section class="etr-panneau etr-boite" aria-labelledby="etr-boite-titre"><h2 class="etr-panneau__titre" id="etr-boite-titre">' . esc_html__( 'Récentes', 'espace-traiteur' ) . '</h2>';
 		if ( ! $boite ) {

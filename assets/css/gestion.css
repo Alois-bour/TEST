@@ -1687,3 +1687,13 @@ html:active-view-transition-type(onglet)::view-transition-new(etr-contenu) { ani
 .etr-parcours__detail { padding: 0 3px; overflow-wrap: anywhere; }
 .etr-app .etr-parcours__alerte { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--etr-ambre-clair); color: var(--etr-ambre); font-size: 14px; font-weight: 500; }
 .etr-parcours__alerte .etr-icone { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+
+/* Modifier une commande validée (bureau). */
+.etr-gestion .etr-ajustement__lignes { margin: 0 0 14px; padding: 0; list-style: none; }
+.etr-gestion .etr-ajustement__lignes li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--etr-trait-doux); }
+.etr-gestion .etr-ajustement__lignes label { flex: 1 1 auto; min-width: 0; }
+.etr-gestion .etr-ajustement__lignes input,
+.etr-gestion .etr-ajustement__ajout input { flex: none; width: 96px; min-height: 44px; text-align: right; }
+.etr-gestion .etr-ajustement__ajout { display: flex; gap: 10px; align-items: center; }
+.etr-gestion .etr-ajustement__ajout select { flex: 1 1 auto; width: auto; min-width: 0; min-height: 44px; }
+.etr-gestion .etr-ajustement .etr-btn[type="submit"] { margin-top: 12px; }
