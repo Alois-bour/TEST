@@ -33,6 +33,69 @@ class ETR_Admin_UI {
 		add_action( 'manage_etr_demande_posts_custom_column', array( __CLASS__, 'contenu_colonne_date' ), 10, 2 );
 		add_filter( 'post_row_actions', array( __CLASS__, 'action_ouvrir' ), 20, 2 );
 		add_filter( 'manage_etr_article_posts_columns', array( __CLASS__, 'sans_date' ), 20 );
+		add_filter( 'manage_etr_pack_posts_columns', array( __CLASS__, 'sans_date' ), 20 );
+
+		// Fiche d'une demande.
+		add_action( 'edit_form_top', array( __CLASS__, 'resume_demande' ) );
+		add_action( 'add_meta_boxes_etr_demande', array( __CLASS__, 'boite_enregistrer' ), 20 );
+		add_filter( 'enter_title_here', array( __CLASS__, 'titre_demande' ), 10, 2 );
+	}
+
+	/**
+	 * Invite du champ titre.
+	 *
+	 * @param string  $texte Texte.
+	 * @param WP_Post $post  Contenu.
+	 * @return string
+	 */
+	public static function titre_demande( $texte, $post ) {
+		return $post && 'etr_demande' === $post->post_type ? __( 'Nom de l’événement', 'espace-traiteur' ) : $texte;
+	}
+
+	/**
+	 * « Publier » devient « Enregistrer » : une demande n'est ni publiée ni programmée, seul son
+	 * statut compte (boîte « Statut et réponse »). Les lignes Statut, Visibilité et Date sont masquées.
+	 */
+	public static function boite_enregistrer() {
+		remove_meta_box( 'submitdiv', 'etr_demande', 'side' );
+		add_meta_box( 'submitdiv', __( 'Enregistrer', 'espace-traiteur' ), 'post_submit_meta_box', 'etr_demande', 'side', 'high', array( '__back_compat_meta_box' => true ) );
+	}
+
+	/**
+	 * Résumé en tête de la fiche : statut, traiteur, dates, articles, accès à l'application.
+	 *
+	 * @param WP_Post $post Demande.
+	 */
+	public static function resume_demande( $post ) {
+		if ( ! $post || 'etr_demande' !== $post->post_type || 'auto-draft' === $post->post_status ) {
+			return;
+		}
+		$id      = (int) $post->ID;
+		$user    = get_userdata( (int) $post->post_author );
+		$periode = etr_periode_demande( $id );
+		$total   = 0;
+		foreach ( etr_get_lignes( $id ) as $ligne ) {
+			$total += (int) $ligne['quantite'];
+		}
+		$evenement = (string) get_post_meta( $id, '_etr_date_evenement', true );
+		$jours     = etr_date_valide( $evenement ) ? (int) floor( ( strtotime( $evenement . ' 12:00:00 UTC' ) - strtotime( current_time( 'Y-m-d' ) . ' 12:00:00 UTC' ) ) / DAY_IN_SECONDS ) : null;
+		$delai     = null === $jours ? '' : ( $jours < 0 ? __( 'passé', 'espace-traiteur' ) : ( 0 === $jours ? __( 'aujourd’hui', 'espace-traiteur' ) : sprintf( /* translators: %s : nombre de jours. */ _n( 'dans %s jour', 'dans %s jours', $jours, 'espace-traiteur' ), number_format_i18n( $jours ) ) ) );
+		$faits     = array(
+			array( __( 'Traiteur', 'espace-traiteur' ), $user ? etr_nom( $user ) : '—', $user ? $user->user_email : '' ),
+			array( __( 'Événement', 'espace-traiteur' ), $evenement ? etr_format_date( $evenement ) : '—', $delai ),
+			array( __( 'Livraison', 'espace-traiteur' ), $periode[0] ? etr_format_date( $periode[0] ) : '—', '' ),
+			array( __( 'Reprise', 'espace-traiteur' ), $periode[1] ? etr_format_date( $periode[1] ) : '—', '' ),
+			array( __( 'Articles', 'espace-traiteur' ), number_format_i18n( $total ), '' ),
+		);
+		echo '<div class="etr-fiche-resume"><div class="etr-fiche-resume__tete">';
+		echo etr_statut_badge( etr_get_statut( $id ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- échappé dans etr_statut_badge().
+		echo '<span class="etr-fiche-resume__ref">' . esc_html( sprintf( /* translators: %d : numéro. */ __( 'Demande n° %d', 'espace-traiteur' ), $id ) ) . '</span>';
+		echo '<a class="button button-primary etr-fiche-resume__app" href="' . esc_url( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id ) ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Ouvrir dans l’application', 'espace-traiteur' ) . ' <span aria-hidden="true">↗</span></a>';
+		echo '</div><dl class="etr-fiche-resume__faits">';
+		foreach ( $faits as $fait ) {
+			echo '<div><dt>' . esc_html( $fait[0] ) . '</dt><dd>' . esc_html( $fait[1] ) . ( $fait[2] ? '<small>' . esc_html( $fait[2] ) . '</small>' : '' ) . '</dd></div>';
+		}
+		echo '</dl></div>';
 	}
 
 	/**

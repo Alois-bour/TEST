@@ -52,6 +52,18 @@ module.exports = async ( t ) => {
 	t.ok( '' === t.php( 'echo ETR_Modules::actif( "inventaire" ) ? "1" : "";' ), 'fonction désactivée par l’interrupteur, enregistrée' );
 	t.php( '$m = get_option( "etr_modules" ); $m["inventaire"] = "1"; update_option( "etr_modules", $m );' );
 
+	// Fiche d'une demande : résumé, boîte « Enregistrer », statut modifiable depuis cette page.
+	const attente = t.ids.demandes.attente;
+	await admin.goto( t.url + '/wp-admin/post.php?post=' + attente + '&action=edit' );
+	const resume = await admin.locator( '.etr-fiche-resume' ).innerText();
+	t.ok( /Traiteur Un/i.test( resume ) && /En attente/i.test( resume ) && /Livraison/i.test( resume ) && /Reprise/i.test( resume ), 'fiche : résumé (statut, traiteur, dates)' );
+	t.ok( await admin.locator( '.etr-fiche-resume__app' ).getAttribute( 'href' ).then( ( h ) => h.includes( 'vue=demande' ) && h.includes( 'id=' + attente ) ), 'fiche : lien « Ouvrir dans l’application » vers la demande' );
+	t.ok( /Enregistrer/.test( await admin.locator( '#submitdiv h2' ).innerText() ) && await admin.locator( '#misc-publishing-actions' ).isHidden(), 'fiche : « Publier » devenu « Enregistrer », sans statut de publication ni visibilité' );
+	await admin.selectOption( 'select[name="etr_statut"]', 'refusee' );
+	await Promise.all( [ admin.waitForNavigation(), admin.locator( '#publish' ).click() ] );
+	t.ok( 'refusee' === t.php( `echo etr_get_statut( ${ attente } );` ), 'fiche : statut changé et enregistré depuis la page' );
+	t.ok( 'publish' === t.php( `echo get_post_status( ${ attente } );` ), 'fiche : la demande reste publiée (visible du traiteur)' );
+
 	// Santé : cartes.
 	await admin.goto( base + '&page=etr-sante' );
 	t.ok( 4 <= await admin.locator( '.etr-controle' ).count(), 'Santé : une carte par contrôle' );

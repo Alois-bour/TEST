@@ -152,3 +152,17 @@
 	.etr-interrupteur__piste,
 	.etr-interrupteur__piste::after { transition: none; }
 }
+
+/* Fiche d'une demande : résumé en tête, boîte « Enregistrer » simplifiée. */
+.etr-fiche-resume { margin: 14px 0 6px; padding: 14px 18px; border: 1px solid var(--etr-a-trait); border-radius: 14px; background: var(--etr-a-carte); }
+.etr-fiche-resume__tete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.etr-fiche-resume__ref { color: var(--etr-a-gris); font-size: 13px; }
+.etr-fiche-resume__app { margin-left: auto; }
+.etr-fiche-resume__faits { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 20px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid #f0f0f1; }
+.etr-fiche-resume__faits dt { margin: 0 0 2px; color: var(--etr-a-gris); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.etr-fiche-resume__faits dd { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.etr-fiche-resume__faits dd small { display: block; margin-top: 1px; color: var(--etr-a-gris); font-size: 12px; font-weight: 400; }
+.post-type-etr_demande #misc-publishing-actions { display: none; }
+.post-type-etr_demande #minor-publishing { display: none; }
+.post-type-etr_demande #major-publishing-actions { border-top: 0; background: none; }
+.post-type-etr_demande #titlediv #title { font-size: 20px; font-weight: 600; }

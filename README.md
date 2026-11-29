@@ -130,6 +130,7 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Fonctions en cartes**, avec un interrupteur par fonction, une **recherche** et le nombre de fonctions activées ; les fonctions désactivées sont grisées.
 - **Santé** : une carte par contrôle, colorée selon l'état.
 - **Liste des demandes** : filtres par statut avec le nombre de demandes (à la place de « Tous | Publiés »), date « il y a … » lisible, lien « Ouvrir dans l'application » sur chaque ligne. La colonne « Date » du catalogue disparaît.
+- **Fiche d'une demande dans WordPress** (3.12.1) : un **résumé en tête** (statut, numéro, traiteur et e-mail, date de l'événement avec « dans 6 jours », livraison, reprise, nombre d'articles) et un bouton **« Ouvrir dans l'application »** ; la boîte « Publier » devient **« Enregistrer »** (sans statut de publication, visibilité ni date, qui n'ont pas de sens pour une demande) ; le champ titre s'appelle « Nom de l'événement ». La colonne « Date » des Packs disparaît aussi.
 
 ### Modifier une commande validée (3.11.0)
 
