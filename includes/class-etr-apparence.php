@@ -98,7 +98,7 @@ class ETR_Apparence {
 			'traiteur' => __( 'Espace traiteur (et e-mails)', 'espace-traiteur' ),
 			'commun'   => __( 'États et planning (les deux espaces)', 'espace-traiteur' ),
 		);
-		echo '<tr><th scope="row" colspan="2"><h2 style="margin:16px 0 0">' . esc_html__( 'Couleurs', 'espace-traiteur' ) . '</h2></th></tr>';
+		ETR_Admin_UI::onglet( 'couleurs', __( 'Couleurs', 'espace-traiteur' ) );
 		foreach ( $titres as $espace => $titre ) {
 			echo '<tr><th scope="row">' . esc_html( $titre ) . '</th><td><fieldset class="etr-couleurs">';
 			foreach ( self::champs() as $cle => $champ ) {

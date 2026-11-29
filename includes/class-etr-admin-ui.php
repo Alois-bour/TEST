@@ -1,0 +1,270 @@
+<?php
+/**
+ * Interface de l'administration WordPress : bandeau commun à tous les écrans de l'extension
+ * (nom, navigation entre écrans, accès à l'application), filtres par statut sur la liste des
+ * demandes, onglets des Réglages.
+ *
+ * @package EspaceTraiteur
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Habillage de l'administration.
+ */
+class ETR_Admin_UI {
+
+	/**
+	 * Un onglet de Réglages est ouvert (tableau en cours).
+	 *
+	 * @var bool
+	 */
+	private static $ouvert = false;
+
+	/**
+	 * Hooks.
+	 */
+	public static function init() {
+		add_action( 'in_admin_header', array( __CLASS__, 'bandeau' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
+		add_filter( 'admin_body_class', array( __CLASS__, 'classe_corps' ) );
+		add_filter( 'views_edit-etr_demande', array( __CLASS__, 'vues_demandes' ) );
+		add_filter( 'manage_etr_demande_posts_columns', array( __CLASS__, 'colonne_date' ), 20 );
+		add_action( 'manage_etr_demande_posts_custom_column', array( __CLASS__, 'contenu_colonne_date' ), 10, 2 );
+		add_filter( 'post_row_actions', array( __CLASS__, 'action_ouvrir' ), 20, 2 );
+		add_filter( 'manage_etr_article_posts_columns', array( __CLASS__, 'sans_date' ), 20 );
+	}
+
+	/**
+	 * Catalogue : la date de publication d'un article n'apporte rien.
+	 *
+	 * @param array $colonnes Colonnes.
+	 * @return array
+	 */
+	public static function sans_date( $colonnes ) {
+		unset( $colonnes['date'] );
+		return $colonnes;
+	}
+
+	/**
+	 * L'écran courant est-il un écran de l'extension ?
+	 *
+	 * @return string Clé de navigation (demandes, catalogue, packs, reglages, fonctions, sante, categories), ou ''.
+	 */
+	private static function ecran() {
+		$ecran = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $ecran ) {
+			return '';
+		}
+		$correspondances = array(
+			'etr_demande_page_etr-reglages'  => 'reglages',
+			'etr_demande_page_etr-fonctions' => 'fonctions',
+			'etr_demande_page_etr-sante'     => 'sante',
+		);
+		if ( isset( $correspondances[ $ecran->id ] ) ) {
+			return $correspondances[ $ecran->id ];
+		}
+		$types = array(
+			'etr_demande' => 'demandes',
+			'etr_article' => 'catalogue',
+			'etr_pack'    => 'packs',
+		);
+		if ( isset( $types[ $ecran->post_type ] ) ) {
+			return $types[ $ecran->post_type ];
+		}
+		return 0 === strpos( (string) $ecran->taxonomy, 'etr_' ) ? 'catalogue' : '';
+	}
+
+	/**
+	 * Classe du corps de page sur les écrans de l'extension.
+	 *
+	 * @param string $classes Classes.
+	 * @return string
+	 */
+	public static function classe_corps( $classes ) {
+		return self::ecran() ? $classes . ' etr-admin-ui' : $classes;
+	}
+
+	/**
+	 * Feuilles de style et scripts.
+	 */
+	public static function assets() {
+		if ( ! self::ecran() ) {
+			return;
+		}
+		wp_enqueue_style( 'espace-traiteur-admin', ETR_URL . 'assets/css/admin-ui.css', array(), ETR_VERSION );
+		wp_enqueue_script( 'espace-traiteur-admin', ETR_URL . 'assets/js/admin-ui.js', array(), ETR_VERSION, true );
+	}
+
+	/**
+	 * Bandeau commun : nom, navigation, application.
+	 */
+	public static function bandeau() {
+		$actif = self::ecran();
+		if ( ! $actif || ! current_user_can( 'gerer_espace_traiteur' ) ) {
+			return;
+		}
+		$liens = array(
+			'demandes'  => array( admin_url( 'edit.php?post_type=etr_demande' ), __( 'Demandes', 'espace-traiteur' ) ),
+			'catalogue' => array( admin_url( 'edit.php?post_type=etr_article' ), __( 'Catalogue', 'espace-traiteur' ) ),
+			'packs'     => array( admin_url( 'edit.php?post_type=etr_pack' ), __( 'Packs', 'espace-traiteur' ) ),
+			'reglages'  => array( admin_url( 'edit.php?post_type=etr_demande&page=etr-reglages' ), __( 'Réglages', 'espace-traiteur' ) ),
+			'fonctions' => array( admin_url( 'edit.php?post_type=etr_demande&page=etr-fonctions' ), __( 'Fonctions', 'espace-traiteur' ) ),
+			'sante'     => array( admin_url( 'edit.php?post_type=etr_demande&page=etr-sante' ), __( 'Santé', 'espace-traiteur' ) ),
+		);
+		if ( etr_source_woocommerce() ) {
+			unset( $liens['catalogue'], $liens['packs'] ); // Le catalogue est celui de WooCommerce.
+			if ( ETR_Modules::actif( 'packs' ) ) {
+				$liens['packs'] = array( admin_url( 'edit.php?post_type=etr_pack' ), __( 'Packs', 'espace-traiteur' ) );
+			}
+		}
+		if ( ! ETR_Modules::actif( 'packs' ) ) {
+			unset( $liens['packs'] );
+		}
+		echo '<div class="etr-bandeau" style="--etr-bandeau:' . esc_attr( ETR_Apparence::barre( 'equipe' ) ) . '">';
+		echo '<span class="etr-bandeau__nom">' . esc_html__( 'Espace traiteur', 'espace-traiteur' ) . '<small>' . esc_html( ETR_VERSION ) . '</small></span>';
+		echo '<nav class="etr-bandeau__nav" aria-label="' . esc_attr__( 'Espace traiteur', 'espace-traiteur' ) . '">';
+		foreach ( $liens as $cle => $lien ) {
+			echo '<a href="' . esc_url( $lien[0] ) . '"' . ( $cle === $actif ? ' aria-current="page"' : '' ) . '>' . esc_html( $lien[1] ) . '</a>';
+		}
+		echo '</nav>';
+		echo '<a class="etr-bandeau__app" href="' . esc_url( ETR_Gestion::url() ) . '" target="_blank" rel="noopener">' . esc_html__( 'Ouvrir l’application', 'espace-traiteur' ) . ' <span aria-hidden="true">↗</span></a>';
+		echo '</div>';
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Liste des demandes                                                 */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * Filtres de la liste : un par statut, avec le nombre de demandes (à la place de « Tous | Publiés »).
+	 *
+	 * @param array $vues Vues de WordPress.
+	 * @return array
+	 */
+	public static function vues_demandes( $vues ) {
+		$courant = isset( $_GET['etr_statut'] ) ? sanitize_key( wp_unslash( $_GET['etr_statut'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$base    = admin_url( 'edit.php?post_type=etr_demande' );
+		$total   = (int) wp_count_posts( 'etr_demande' )->publish;
+		$nouvelles = array(
+			'all' => '<a href="' . esc_url( $base ) . '"' . ( '' === $courant ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html__( 'Toutes', 'espace-traiteur' ) . ' <span class="count">(' . esc_html( number_format_i18n( $total ) ) . ')</span></a>',
+		);
+		foreach ( etr_statuts() as $slug => $libelle ) {
+			$n = (int) ( new WP_Query(
+				array(
+					'post_type'      => 'etr_demande',
+					'post_status'    => 'publish',
+					'posts_per_page' => 1,
+					'fields'         => 'ids',
+					'meta_key'       => '_etr_statut', // phpcs:ignore WordPress.DB.SlowDBQuery
+					'meta_value'     => $slug, // phpcs:ignore WordPress.DB.SlowDBQuery
+				)
+			) )->found_posts;
+			if ( ! $n && $courant !== $slug ) {
+				continue;
+			}
+			$nouvelles[ 'etr-' . $slug ] = '<a href="' . esc_url( add_query_arg( 'etr_statut', $slug, $base ) ) . '"' . ( $courant === $slug ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( $libelle ) . ' <span class="count">(' . esc_html( number_format_i18n( $n ) ) . ')</span></a>';
+		}
+		foreach ( array( 'trash', 'draft', 'pending', 'private', 'future' ) as $cle ) {
+			if ( isset( $vues[ $cle ] ) ) {
+				$nouvelles[ $cle ] = $vues[ $cle ]; // Corbeille et autres, s'il y en a.
+			}
+		}
+		return $nouvelles;
+	}
+
+	/**
+	 * Colonne « Envoyée le » : date lisible, sans « Publié ».
+	 *
+	 * @param array $colonnes Colonnes.
+	 * @return array
+	 */
+	public static function colonne_date( $colonnes ) {
+		if ( isset( $colonnes['date'] ) ) {
+			$colonnes['etr_envoyee'] = $colonnes['date'];
+			unset( $colonnes['date'] );
+		}
+		return $colonnes;
+	}
+
+	/**
+	 * Contenu de la colonne « Envoyée le ».
+	 *
+	 * @param string $colonne Colonne.
+	 * @param int    $post_id Demande.
+	 */
+	public static function contenu_colonne_date( $colonne, $post_id ) {
+		if ( 'etr_envoyee' !== $colonne ) {
+			return;
+		}
+		$t = (int) get_post_time( 'U', true, $post_id );
+		echo '<time datetime="' . esc_attr( wp_date( 'c', $t ) ) . '" title="' . esc_attr( wp_date( 'j F Y H:i', $t ) ) . '">' . esc_html( human_time_diff( $t ) ? sprintf( /* translators: %s : durée. */ __( 'il y a %s', 'espace-traiteur' ), human_time_diff( $t ) ) : '' ) . '</time><br><small class="etr-discret">' . esc_html( wp_date( 'j M Y', $t ) ) . '</small>';
+	}
+
+	/**
+	 * Lien « Ouvrir dans l'application » sur chaque ligne.
+	 *
+	 * @param array   $actions Actions.
+	 * @param WP_Post $post    Demande.
+	 * @return array
+	 */
+	public static function action_ouvrir( $actions, $post ) {
+		if ( 'etr_demande' === $post->post_type ) {
+			$actions['etr_app'] = '<a href="' . esc_url( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $post->ID ) ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Ouvrir dans l’application', 'espace-traiteur' ) . '</a>';
+		}
+		return $actions;
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Onglets des Réglages                                               */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * Ouvre un onglet (ferme le précédent) : une section et son tableau de champs.
+	 *
+	 * @param string        $id       Identifiant (adresse #id).
+	 * @param string        $titre    Titre de l'onglet.
+	 * @param callable|null $intro    Contenu avant le tableau (facultatif).
+	 */
+	public static function onglet( $id, $titre, $intro = null ) {
+		self::onglet_fin();
+		echo '<section class="etr-onglet" id="etr-onglet-' . esc_attr( $id ) . '" data-titre="' . esc_attr( $titre ) . '">';
+		if ( $intro ) {
+			call_user_func( $intro );
+		}
+		echo '<table class="form-table" role="presentation"><tbody>';
+		self::$ouvert = true;
+	}
+
+	/**
+	 * Ferme l'onglet ouvert.
+	 */
+	public static function onglet_fin() {
+		if ( self::$ouvert ) {
+			echo '</tbody></table></section>';
+			self::$ouvert = false;
+		}
+	}
+
+	/**
+	 * Section d'onglet hors formulaire (contenu libre, sans bouton « Enregistrer »).
+	 *
+	 * @param string   $id     Identifiant.
+	 * @param string   $titre  Titre de l'onglet.
+	 * @param callable $rendu  Contenu.
+	 */
+	public static function section_libre( $id, $titre, $rendu ) {
+		echo '<section class="etr-onglet" id="etr-onglet-' . esc_attr( $id ) . '" data-titre="' . esc_attr( $titre ) . '" data-sans-enregistrer>';
+		call_user_func( $rendu );
+		echo '</section>';
+	}
+
+	/**
+	 * Barre d'enregistrement : reste visible en bas de l'écran.
+	 */
+	public static function barre_enregistrer() {
+		echo '<div class="etr-barre-enregistrer" data-etr-barre><span class="etr-barre-enregistrer__etat" data-etr-etat hidden>' . esc_html__( 'Modifications non enregistrées', 'espace-traiteur' ) . '</span>';
+		submit_button( __( 'Enregistrer les modifications', 'espace-traiteur' ), 'primary', 'submit', false );
+		echo '</div>';
+	}
+}

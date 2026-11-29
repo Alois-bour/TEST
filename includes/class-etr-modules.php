@@ -241,19 +241,31 @@ class ETR_Modules {
 		if ( ! current_user_can( 'gerer_espace_traiteur' ) ) {
 			return;
 		}
-		echo '<div class="wrap"><h1>' . esc_html__( 'Fonctions de l’espace traiteur', 'espace-traiteur' ) . '</h1>';
-		echo '<p>' . esc_html__( 'Activez seulement ce que vous utilisez. Une fonction désactivée disparaît de l’application de l’équipe et de l’espace des traiteurs ; ses données sont gardées et réapparaissent si vous la réactivez.', 'espace-traiteur' ) . '</p>';
-		settings_errors();
-		echo '<form method="post" action="options.php">';
-		settings_fields( 'etr_modules' );
-		echo '<table class="form-table" role="presentation"><tbody>';
+		$total  = 0;
+		$actives = 0;
 		foreach ( self::groupes() as $groupe ) {
-			echo '<tr><th scope="row" colspan="2"><h2 style="margin:16px 0 0">' . esc_html( $groupe[0] ) . '</h2></th></tr>';
+			foreach ( array_keys( $groupe[1] ) as $cle ) {
+				++$total;
+				$actives += self::actif( $cle ) ? 1 : 0;
+			}
+		}
+		echo '<div class="wrap etr-fonctions"><h1>' . esc_html__( 'Fonctions de l’espace traiteur', 'espace-traiteur' ) . '</h1>';
+		echo '<p class="etr-intro">' . esc_html__( 'Activez seulement ce que vous utilisez. Une fonction désactivée disparaît de l’application de l’équipe et de l’espace des traiteurs ; ses données sont gardées et réapparaissent si vous la réactivez.', 'espace-traiteur' ) . '</p>';
+		settings_errors();
+		echo '<div class="etr-outil"><label class="screen-reader-text" for="etr-fonctions-q">' . esc_html__( 'Rechercher une fonction', 'espace-traiteur' ) . '</label><input type="search" id="etr-fonctions-q" placeholder="' . esc_attr__( 'Rechercher une fonction…', 'espace-traiteur' ) . '" data-etr-recherche>';
+		/* translators: 1 : fonctions activées, 2 : total. */
+		echo '<span class="etr-outil__compte" data-etr-compte data-modele="' . esc_attr__( '%1$s sur %2$s activées', 'espace-traiteur' ) . '">' . esc_html( sprintf( __( '%1$s sur %2$s activées', 'espace-traiteur' ), number_format_i18n( $actives ), number_format_i18n( $total ) ) ) . '</span></div>';
+		echo '<form method="post" action="options.php" data-etr-formulaire>';
+		settings_fields( 'etr_modules' );
+		foreach ( self::groupes() as $groupe ) {
+			echo '<section class="etr-groupe" data-etr-groupe><h2>' . esc_html( $groupe[0] ) . '</h2><div class="etr-cartes">';
 			foreach ( $groupe[1] as $cle => $fonction ) {
-				echo '<tr><th scope="row">' . esc_html( $fonction[0] ) . '</th><td>';
-				echo '<input type="hidden" name="' . esc_attr( self::OPTION . '[' . $cle . ']' ) . '" value="0">';
-				echo '<label><input type="checkbox" name="' . esc_attr( self::OPTION . '[' . $cle . ']' ) . '" value="1"' . checked( self::actif( $cle ), true, false ) . '> ' . esc_html__( 'Activée', 'espace-traiteur' ) . '</label>';
+				$nom = self::OPTION . '[' . $cle . ']';
+				echo '<div class="etr-carte" data-etr-carte data-recherche="' . esc_attr( remove_accents( mb_strtolower( $fonction[0] . ' ' . $fonction[1] ) ) ) . '">';
+				echo '<div class="etr-carte__tete"><h3>' . esc_html( $fonction[0] ) . '</h3>';
+				echo '<label class="etr-interrupteur"><input type="hidden" name="' . esc_attr( $nom ) . '" value="0"><input type="checkbox" role="switch" name="' . esc_attr( $nom ) . '" value="1"' . checked( self::actif( $cle ), true, false ) . '><span class="etr-interrupteur__piste" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html( sprintf( /* translators: %s : fonction. */ __( 'Activer : %s', 'espace-traiteur' ), $fonction[0] ) ) . '</span></label></div>';
 				echo '<p class="description">' . esc_html( $fonction[1] ) . '</p>';
+				echo '<div class="etr-carte__reglages">';
 				if ( 'devis' === $cle ) {
 					echo '<p><label>' . esc_html__( 'Conditions générales (adresse de la page)', 'espace-traiteur' ) . '<br><input type="url" class="regular-text" name="etr_cgv_url" value="' . esc_attr( get_option( 'etr_cgv_url' ) ) . '" placeholder="https://"></label></p>';
 					echo '<p><label>' . esc_html__( 'Validité du devis (jours)', 'espace-traiteur' ) . ' <input type="number" min="1" max="365" class="small-text" name="etr_devis_validite" value="' . esc_attr( (string) get_option( 'etr_devis_validite', 30 ) ) . '"></label></p>';
@@ -262,11 +274,12 @@ class ETR_Modules {
 				if ( 'casse' === $cle ) {
 					echo '<p class="description">' . esc_html__( 'Prix de remplacement : fiche produit WooCommerce › Inventaire › « Prix de remplacement (casse) ». Sans prix, la ligne est indiquée « à chiffrer ».', 'espace-traiteur' ) . '</p>';
 				}
-				echo '</td></tr>';
+				echo '</div></div>';
 			}
+			echo '</div></section>';
 		}
-		echo '</tbody></table>';
-		submit_button();
+		echo '<p class="etr-vide" data-etr-vide hidden>' . esc_html__( 'Aucune fonction ne correspond à cette recherche.', 'espace-traiteur' ) . '</p>';
+		ETR_Admin_UI::barre_enregistrer();
 		echo '</form></div>';
 	}
 }

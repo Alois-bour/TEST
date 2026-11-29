@@ -181,11 +181,12 @@ class ETR_Admin {
 		);
 		$termes    = is_wp_error( $termes ) ? array() : $termes;
 
-		echo '<div class="wrap"><h1>' . esc_html__( 'Réglages de l’espace traiteur', 'espace-traiteur' ) . '</h1>';
-		self::recapitulatif();
-		echo '<form method="post" action="options.php">';
+		echo '<div class="wrap etr-reglages"><h1>' . esc_html__( 'Réglages de l’espace traiteur', 'espace-traiteur' ) . '</h1>';
+		settings_errors();
+		echo '<div class="etr-onglets" data-etr-onglets>';
+		echo '<form method="post" action="options.php" data-etr-formulaire>';
 		settings_fields( 'etr_reglages' );
-		echo '<table class="form-table" role="presentation"><tbody>';
+		ETR_Admin_UI::onglet( 'general', __( 'Général', 'espace-traiteur' ), array( __CLASS__, 'recapitulatif' ) );
 
 		echo '<tr><th scope="row">' . esc_html__( 'Catalogue', 'espace-traiteur' ) . '</th><td>';
 		if ( etr_source_woocommerce() ) {
@@ -210,30 +211,37 @@ class ETR_Admin {
 		echo '<tr><th scope="row">' . esc_html__( 'Espace des traiteurs', 'espace-traiteur' ) . '</th><td><input type="hidden" name="etr_espace_plein_ecran" value="0"><label><input type="checkbox" name="etr_espace_plein_ecran" value="1"' . checked( get_option( 'etr_espace_plein_ecran', '1' ), '1', false ) . '> ' . esc_html__( 'Application plein écran une fois connecté (sans l’en-tête ni le pied de page du site)', 'espace-traiteur' ) . '</label></td></tr>';
 
 		ETR_Apparence::champs_reglages();
-		echo '<tr><th scope="row" colspan="2"><h2 style="margin:16px 0 0">' . esc_html__( 'Page de connexion', 'espace-traiteur' ) . '</h2></th></tr>';
+		ETR_Admin_UI::onglet( 'connexion', __( 'Page de connexion', 'espace-traiteur' ) );
 		echo '<tr><th scope="row">' . esc_html__( 'Affichage', 'espace-traiteur' ) . '</th><td><input type="hidden" name="etr_connexion_plein_ecran" value="0"><label><input type="checkbox" name="etr_connexion_plein_ecran" value="1"' . checked( get_option( 'etr_connexion_plein_ecran', '1' ), '1', false ) . '> ' . esc_html__( 'Plein écran (sans l’en-tête ni le pied de page du site)', 'espace-traiteur' ) . '</label></td></tr>';
 		self::champ_media( 'etr_logo', __( 'Logo', 'espace-traiteur' ), __( 'Affiché au-dessus du formulaire. Sans choix : le logo du site est utilisé automatiquement.', 'espace-traiteur' ), ETR_Comptes::logo_id( true ) );
 		self::champ_media( 'etr_image_connexion', __( 'Photo d’ambiance', 'espace-traiteur' ), __( 'Grande photo à côté du formulaire (portrait ou carré, 1200 px de large conseillé). Sans choix : une photo d’ambiance du site est utilisée automatiquement.', 'espace-traiteur' ), ETR_Comptes::photo_id( true ) );
 
-		echo '<tr><th scope="row" colspan="2"><h2 style="margin:16px 0 0">' . esc_html__( 'Données personnelles', 'espace-traiteur' ) . '</h2></th></tr>';
+		ETR_Admin_UI::onglet( 'donnees', __( 'Données personnelles', 'espace-traiteur' ) );
 		echo '<tr><th scope="row"><label for="etr-conservation">' . esc_html__( 'Photos et signatures', 'espace-traiteur' ) . '</label></th><td><select id="etr-conservation" name="' . esc_attr( ETR_RGPD::OPTION_CONSERVATION ) . '">';
 		foreach ( array( 0 => __( 'Garder pour toujours', 'espace-traiteur' ), 12 => __( 'Supprimer après 12 mois', 'espace-traiteur' ), 24 => __( 'Supprimer après 24 mois', 'espace-traiteur' ), 36 => __( 'Supprimer après 36 mois', 'espace-traiteur' ), 60 => __( 'Supprimer après 5 ans', 'espace-traiteur' ) ) as $mois => $libelle ) {
 			echo '<option value="' . (int) $mois . '"' . selected( ETR_RGPD::mois_conservation(), $mois, false ) . '>' . esc_html( $libelle ) . '</option>';
 		}
 		echo '</select><p class="description">' . esc_html__( 'Photos de livraison et de reprise, signatures de réception : supprimées automatiquement une fois la commande terminée et ce délai écoulé. Les factures (10 ans) et la signature du contrat de location sont gardées. Pour exporter ou effacer les données d’un traiteur : Outils › Exporter / Effacer les données personnelles.', 'espace-traiteur' ) . '</p></td></tr>';
-		echo '<tr><th scope="row" colspan="2"><h2 style="margin:16px 0 0">' . esc_html__( 'Désinstallation', 'espace-traiteur' ) . '</h2></th></tr>';
+		ETR_Admin_UI::onglet( 'desinstallation', __( 'Désinstallation', 'espace-traiteur' ) );
 		echo '<tr><th scope="row">' . esc_html__( 'Tout effacer', 'espace-traiteur' ) . '</th><td><input type="hidden" name="etr_tout_effacer" value="0"><label><input type="checkbox" name="etr_tout_effacer" value="1"' . checked( get_option( 'etr_tout_effacer', '0' ), '1', false ) . '> ' . esc_html__( 'Effacer toutes les données de l’extension quand elle est supprimée', 'espace-traiteur' ) . '</label>';
 		echo '<p class="description">' . esc_html__( 'Décochée : seuls les réglages, les rôles et les données techniques sont retirés ; les demandes, devis, factures, contrats, le catalogue, les photos et les signatures restent dans la base (historique, factures à garder 10 ans).', 'espace-traiteur' ) . '</p>';
 		echo '<p class="description" style="color:#b32d2e"><strong>' . esc_html__( 'Cochée : à la suppression de l’extension, les demandes, devis, factures, contrats signés, le catalogue, les packs, la page « Espace traiteur », les photos, les signatures et les informations ajoutées aux profils sont effacés définitivement. Exportez d’abord vos factures. Les comptes des utilisateurs ne sont jamais supprimés.', 'espace-traiteur' ) . '</strong></p></td></tr>';
 
-		echo '</tbody></table>';
-		submit_button();
+		ETR_Admin_UI::onglet_fin();
+		ETR_Admin_UI::barre_enregistrer();
 		echo '</form>';
-		self::test_mail();
-		self::test_lien();
-		self::journal_liens();
-		self::mises_a_jour();
-		echo '</div>';
+		// Hors du formulaire des réglages (ils ont les leurs) : onglets sans bouton « Enregistrer ».
+		ETR_Admin_UI::section_libre(
+			'emails',
+			__( 'E-mails', 'espace-traiteur' ),
+			function () {
+				self::test_mail();
+				self::test_lien();
+				self::journal_liens();
+			}
+		);
+		ETR_Admin_UI::section_libre( 'mises-a-jour', __( 'Mises à jour', 'espace-traiteur' ), array( __CLASS__, 'mises_a_jour' ) );
+		echo '</div></div>';
 	}
 
 	/**
@@ -541,7 +549,7 @@ class ETR_Admin {
 	/**
 	 * Section « Mises à jour » : versions et journal des migrations.
 	 */
-	private static function mises_a_jour() {
+	public static function mises_a_jour() {
 		// phpcs:ignore WordPress.Security.NonceVerification -- simple message après redirection.
 		$etat = isset( $_GET['etr_migration'] ) ? sanitize_key( wp_unslash( $_GET['etr_migration'] ) ) : '';
 		$messages = array(
@@ -621,7 +629,7 @@ class ETR_Admin {
 	/**
 	 * Récapitulatif du catalogue proposé aux traiteurs.
 	 */
-	private static function recapitulatif() {
+	public static function recapitulatif() {
 		$recap = etr_recapitulatif_catalogue();
 
 		echo '<div class="etr-recap">';

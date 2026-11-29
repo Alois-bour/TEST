@@ -43,7 +43,7 @@ module.exports = async ( t ) => {
 
 	// Réglage dans l'administration.
 	const admin = await t.connexion( 'admin' );
-	await admin.goto( t.url + '/wp-admin/edit.php?post_type=etr_demande&page=etr-reglages' );
+	await admin.goto( t.url + '/wp-admin/edit.php?post_type=etr_demande&page=etr-reglages#donnees' ); // Onglet « Données personnelles ».
 	await admin.selectOption( '#etr-conservation', '36' );
 	await Promise.all( [ admin.waitForNavigation(), admin.click( '#submit' ) ] );
 	t.ok( '36' === t.php( 'echo ETR_RGPD::mois_conservation();' ), 'réglage de conservation enregistré (36 mois)' );
