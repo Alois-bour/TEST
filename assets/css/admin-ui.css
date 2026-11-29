@@ -1,0 +1,154 @@
+/* Administration WordPress : habillage des écrans de l'extension (bandeau, onglets, cartes). */
+
+.etr-admin-ui {
+	--etr-a-vert: #4d5b3e;
+	--etr-a-encre: #1d1d1b;
+	--etr-a-gris: #646970;
+	--etr-a-trait: #dcdcde;
+	--etr-a-carte: #fff;
+}
+
+/* Bandeau commun. */
+.etr-bandeau {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 20px;
+	margin: 0 0 4px -20px;
+	padding: 10px 24px;
+	background: var(--etr-bandeau, #2c3424);
+	color: #fff;
+}
+.etr-bandeau__nom { font: italic 400 20px/1.2 Georgia, "Times New Roman", serif; white-space: nowrap; }
+.etr-bandeau__nom small { margin-left: 8px; font: 500 11px/1 system-ui, sans-serif; opacity: .65; }
+.etr-bandeau__nav { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 2px; }
+.etr-bandeau__nav a,
+.etr-bandeau__app {
+	display: inline-flex;
+	align-items: center;
+	min-height: 34px;
+	padding: 0 12px;
+	border-radius: 8px;
+	color: rgba(255, 255, 255, .82);
+	font-size: 13px;
+	text-decoration: none;
+}
+.etr-bandeau__nav a:hover,
+.etr-bandeau__app:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+.etr-bandeau__nav a:focus-visible,
+.etr-bandeau__app:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.etr-bandeau__nav a[aria-current="page"] { background: rgba(255, 255, 255, .18); color: #fff; font-weight: 600; }
+.etr-bandeau__app { border: 1px solid rgba(255, 255, 255, .3); white-space: nowrap; }
+.etr-admin-ui #wpbody-content > .wrap,
+.etr-admin-ui .wrap { margin-top: 18px; }
+.etr-admin-ui .wrap > h1:first-child,
+.etr-admin-ui .wrap > h1.wp-heading-inline { font-weight: 600; letter-spacing: -.01em; }
+.etr-intro { max-width: 760px; color: var(--etr-a-gris); font-size: 14px; }
+.etr-discret { color: var(--etr-a-gris); }
+
+/* Liste des demandes : filtres par statut. */
+.etr-admin-ui .subsubsub { margin: 8px 0 12px; }
+.etr-admin-ui .subsubsub a { padding: 4px 10px; border-radius: 999px; }
+.etr-admin-ui .subsubsub a.current { background: var(--etr-a-encre); color: #fff; font-weight: 500; }
+.etr-admin-ui .subsubsub a.current .count { color: rgba(255, 255, 255, .75); }
+
+/* Onglets des Réglages. */
+.etr-onglets__nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 18px; padding: 0; border-bottom: 1px solid var(--etr-a-trait); }
+.etr-onglets__nav button {
+	margin: 0 0 -1px;
+	padding: 10px 16px;
+	border: 1px solid transparent;
+	border-radius: 10px 10px 0 0;
+	background: none;
+	color: var(--etr-a-gris);
+	font-size: 14px;
+	cursor: pointer;
+}
+.etr-onglets__nav button:hover { color: var(--etr-a-encre); }
+.etr-onglets__nav button:focus-visible { outline: 2px solid var(--etr-a-vert); outline-offset: -2px; }
+.etr-onglets__nav button[aria-selected="true"] { border-color: var(--etr-a-trait); border-bottom-color: #f0f0f1; background: #f0f0f1; color: var(--etr-a-encre); font-weight: 600; }
+.etr-onglets--actifs .etr-onglet { display: none; }
+.etr-onglets--actifs .etr-onglet.est-actif { display: block; }
+.etr-onglet { max-width: 980px; }
+.etr-onglet > .etr-recap,
+.etr-onglet > table.form-table { box-sizing: border-box; width: 100%; border: 1px solid var(--etr-a-trait); border-radius: 14px; background: var(--etr-a-carte); }
+.etr-onglet > .etr-recap { margin: 0 0 16px; padding: 8px 22px 14px; }
+.etr-onglet > table.form-table { margin-top: 0; padding: 4px 0; }
+.etr-onglet > hr { display: none; }
+.etr-onglet .form-table th { padding: 18px 20px 18px 22px; }
+.etr-onglet .form-table td { padding-right: 22px; }
+.etr-onglet > :not(.form-table):not(.etr-recap):not(hr) { max-width: 940px; }
+.etr-onglet .form-table tr + tr th,
+.etr-onglet .form-table tr + tr td { border-top: 1px solid #f0f0f1; }
+
+/* Barre d'enregistrement : reste visible en bas de l'écran. */
+.etr-barre-enregistrer {
+	position: sticky;
+	bottom: 0;
+	z-index: 20;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 14px;
+	margin: 20px -20px 0 -20px;
+	padding: 12px 20px;
+	border-top: 1px solid var(--etr-a-trait);
+	background: rgba(240, 240, 241, .94);
+	backdrop-filter: blur(6px);
+}
+.etr-barre-enregistrer .button { margin: 0; }
+.etr-barre-enregistrer__etat { color: #8a4b00; font-size: 13px; font-weight: 600; }
+.etr-onglets--actifs.est-sans-enregistrer .etr-barre-enregistrer { display: none; }
+
+/* Fonctions : cartes et interrupteurs. */
+.etr-outil { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 8px; }
+.etr-outil input[type="search"] { width: min(340px, 100%); min-height: 38px; padding: 0 12px; border-radius: 10px; }
+.etr-outil__compte { color: var(--etr-a-gris); font-size: 13px; }
+.etr-groupe { margin: 24px 0 0; }
+.etr-groupe h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; letter-spacing: .01em; }
+.etr-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.etr-carte { padding: 16px 18px; border: 1px solid var(--etr-a-trait); border-radius: 14px; background: var(--etr-a-carte); }
+.etr-carte__tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.etr-carte h3 { margin: 0; font-size: 14px; line-height: 1.4; }
+.etr-carte .description { margin: 6px 0 0; color: var(--etr-a-gris); font-size: 13px; line-height: 1.5; }
+.etr-carte__reglages:empty { display: none; }
+.etr-carte__reglages { margin-top: 10px; padding-top: 10px; border-top: 1px solid #f0f0f1; }
+.etr-carte__reglages p { margin: 0 0 8px; }
+.etr-vide { padding: 24px; color: var(--etr-a-gris); text-align: center; }
+.etr-interrupteur { position: relative; flex: none; display: inline-block; width: 44px; height: 26px; }
+.etr-interrupteur input[type="checkbox"] { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.etr-interrupteur__piste { position: absolute; inset: 0; border-radius: 999px; background: #c3c4c7; transition: background-color .2s; }
+.etr-interrupteur__piste::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .2s; }
+.etr-interrupteur input:checked + .etr-interrupteur__piste { background: var(--etr-a-vert); }
+.etr-interrupteur input:checked + .etr-interrupteur__piste::after { transform: translateX(18px); }
+.etr-interrupteur input:focus-visible + .etr-interrupteur__piste { outline: 2px solid var(--etr-a-vert); outline-offset: 2px; }
+.etr-carte:not(:has(input[type="checkbox"]:checked)) { background: #fafafa; }
+.etr-carte:not(:has(input[type="checkbox"]:checked)) h3 { color: var(--etr-a-gris); }
+
+/* Santé : une carte par contrôle. */
+.etr-controles { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; max-width: 1000px; margin: 12px 0 8px; padding: 0; list-style: none; }
+.etr-controle { margin: 0; padding: 16px 18px; border: 1px solid var(--etr-a-trait); border-left-width: 4px; border-radius: 14px; background: var(--etr-a-carte); }
+.etr-controle h2 { margin: 0 0 4px; font-size: 14px; }
+.etr-controle__etat { font-size: 12px; letter-spacing: .02em; }
+.etr-controle p { margin: 8px 0 0; color: var(--etr-a-gris); font-size: 13px; line-height: 1.5; }
+.etr-controle--ok { border-left-color: #1a7f37; }
+.etr-controle--ok .etr-controle__etat { color: #1a7f37; }
+.etr-controle--attention { border-left-color: #b26a00; }
+.etr-controle--attention .etr-controle__etat { color: #b26a00; }
+.etr-controle--erreur { border-left-color: #b32d2e; }
+.etr-controle--erreur .etr-controle__etat { color: #b32d2e; }
+.etr-controle--info { border-left-color: #8c8f94; }
+.etr-controle--info .etr-controle__etat { color: var(--etr-a-gris); }
+.etr-sante h2 { margin-top: 26px; font-size: 15px; }
+.etr-table-sante { max-width: 1000px; border-radius: 12px; overflow: hidden; }
+
+@media (max-width: 782px) {
+	.etr-bandeau { margin-left: -10px; padding: 10px 14px; }
+	.etr-barre-enregistrer { margin-left: -10px; margin-right: -10px; }
+	.etr-cartes,
+	.etr-controles { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.etr-interrupteur__piste,
+	.etr-interrupteur__piste::after { transition: none; }
+}

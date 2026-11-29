@@ -2,7 +2,7 @@
 module.exports = async ( t ) => {
 	const admin = await t.connexion( 'admin' );
 	const reglages = t.url + '/wp-admin/edit.php?post_type=etr_demande&page=etr-reglages';
-	await admin.goto( reglages );
+	await admin.goto( reglages + '#couleurs' ); // Onglet « Couleurs ».
 	t.ok( 12 === await admin.locator( '.etr-couleur' ).count(), '12 couleurs listées' );
 	await admin.locator( 'input[name="etr_couleurs[equipe_accent]"]' ).evaluate( ( e ) => {
 		e.value = '#8a3b2e';
@@ -16,7 +16,7 @@ module.exports = async ( t ) => {
 	const olive = await bureau.evaluate( () => getComputedStyle( document.querySelector( '.etr-app' ) ).getPropertyValue( '--etr-olive' ).trim() );
 	t.ok( '#8a3b2e' === olive, 'appliquée dans l’application (' + olive + ')' );
 
-	await admin.goto( reglages );
+	await admin.goto( reglages + '#couleurs' );
 	admin.once( 'dialog', ( d ) => d.accept() );
 	await admin.locator( '[data-tout-remettre]' ).click();
 	await admin.waitForLoadState();

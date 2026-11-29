@@ -333,7 +333,7 @@ class ETR_Sante {
 			}
 		}
 		/* translators: 1 : nombre de fichiers, 2 : taille. */
-		$detail = sprintf( __( '%1$s photos et signatures, %2$s.', 'espace-traiteur' ), number_format_i18n( $nombre ), size_format( $octets ) );
+		$detail = sprintf( _n( '%1$s photo ou signature, %2$s.', '%1$s photos et signatures, %2$s.', $nombre, 'espace-traiteur' ), number_format_i18n( $nombre ), size_format( $octets ) );
 		$statut = $octets > 2 * GB_IN_BYTES ? 'attention' : 'ok';
 		if ( 'attention' === $statut ) {
 			$detail .= ' ' . __( 'Prévoyez de réduire la durée de conservation.', 'espace-traiteur' );
@@ -370,32 +370,26 @@ class ETR_Sante {
 			'erreur'    => __( 'À corriger', 'espace-traiteur' ),
 			'info'      => __( 'Information', 'espace-traiteur' ),
 		);
-		$couleurs = array(
-			'ok'        => '#1a7f37',
-			'attention' => '#b26a00',
-			'erreur'    => '#b32d2e',
-			'info'      => '#50575e',
-		);
-		echo '<div class="wrap"><h1>' . esc_html__( 'Santé de l’extension', 'espace-traiteur' ) . '</h1>';
-		echo '<p>' . esc_html__( 'Ce qui tourne en arrière-plan, sans que personne le voie : rappels, relances, e-mails, notifications, paiements.', 'espace-traiteur' ) . '</p>';
-		echo '<table class="widefat striped" style="max-width:900px"><tbody>';
+		echo '<div class="wrap etr-sante"><h1>' . esc_html__( 'Santé de l’extension', 'espace-traiteur' ) . '</h1>';
+		echo '<p class="etr-intro">' . esc_html__( 'Ce qui tourne en arrière-plan, sans que personne le voie : rappels, relances, e-mails, notifications, paiements.', 'espace-traiteur' ) . '</p>';
+		echo '<ul class="etr-controles">';
 		foreach ( self::controles() as $c ) {
-			echo '<tr><th scope="row" style="width:220px">' . esc_html( $c[1] ) . '</th>';
-			echo '<td style="width:130px"><strong style="color:' . esc_attr( $couleurs[ $c[0] ] ) . '">● ' . esc_html( $libelles[ $c[0] ] ) . '</strong></td>';
-			echo '<td>' . esc_html( $c[2] ) . '</td></tr>';
+			echo '<li class="etr-controle etr-controle--' . esc_attr( $c[0] ) . '"><h2>' . esc_html( $c[1] ) . '</h2>';
+			echo '<strong class="etr-controle__etat">● ' . esc_html( $libelles[ $c[0] ] ) . '</strong>';
+			echo '<p>' . esc_html( $c[2] ) . '</p></li>';
 		}
-		echo '</tbody></table>';
+		echo '</ul>';
 
 		$mails = get_option( self::OPTION_MAILS, array() );
 		if ( is_array( $mails ) && $mails ) {
 			echo '<h2>' . esc_html__( 'Derniers e-mails de l’extension', 'espace-traiteur' ) . '</h2>';
-			echo '<table class="widefat striped" style="max-width:900px"><thead><tr><th>' . esc_html__( 'Quand', 'espace-traiteur' ) . '</th><th>' . esc_html__( 'À', 'espace-traiteur' ) . '</th><th>' . esc_html__( 'Objet', 'espace-traiteur' ) . '</th><th>' . esc_html__( 'Résultat', 'espace-traiteur' ) . '</th></tr></thead><tbody>';
+			echo '<table class="widefat striped etr-table-sante"><thead><tr><th>' . esc_html__( 'Quand', 'espace-traiteur' ) . '</th><th>' . esc_html__( 'À', 'espace-traiteur' ) . '</th><th>' . esc_html__( 'Objet', 'espace-traiteur' ) . '</th><th>' . esc_html__( 'Résultat', 'espace-traiteur' ) . '</th></tr></thead><tbody>';
 			foreach ( $mails as $m ) {
 				echo '<tr><td>' . esc_html( wp_date( 'j M H:i', (int) $m['t'] ) ) . '</td><td>' . esc_html( $m['a'] ) . '</td><td>' . esc_html( $m['objet'] ) . '</td><td>' . ( $m['ok'] ? '<span style="color:#1a7f37">' . esc_html__( 'Parti', 'espace-traiteur' ) . '</span>' : '<span style="color:#b32d2e">' . esc_html__( 'Échec', 'espace-traiteur' ) . ( $m['erreur'] ? ' : ' . esc_html( $m['erreur'] ) : '' ) . '</span>' ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput -- valeurs échappées.
 			}
 			echo '</tbody></table>';
 		}
-		echo '<h2>' . esc_html__( 'Serveur', 'espace-traiteur' ) . '</h2><table class="widefat striped" style="max-width:900px"><tbody>';
+		echo '<h2>' . esc_html__( 'Serveur', 'espace-traiteur' ) . '</h2><table class="widefat striped etr-table-sante"><tbody>';
 		$infos = array(
 			__( 'Version de l’extension', 'espace-traiteur' ) => ETR_VERSION,
 			'PHP'       => PHP_VERSION,

@@ -123,6 +123,14 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Livraison hors connexion** : confirmation sur place, puis retour à la tournée, où l'étape apparaît « Livrée sur le téléphone · envoi en attente ».
 - **Sécurité** : seules les vraies pages de l'application sont gardées, jamais l'écran de connexion ; elles sont effacées à la déconnexion, ou dès que l'écran de connexion s'affiche (session terminée, autre personne). Le jeton de sécurité est renouvelé avant chaque envoi différé.
 
+### Administration WordPress plus claire (3.12.0)
+
+- **Bandeau commun** sur tous les écrans de l'extension (demandes, catalogue, packs, réglages, fonctions, santé) : navigation d'un écran à l'autre, écran courant repéré, version, bouton « Ouvrir l'application ». Il prend la couleur du menu de l'application.
+- **Réglages en onglets** (Général, Couleurs, Page de connexion, Données personnelles, Désinstallation, E-mails, Mises à jour) au lieu d'une longue page ; un seul formulaire, une **barre « Enregistrer » toujours visible** en bas, qui signale les modifications non enregistrées. Les adresses `#couleurs`, `#emails`… ouvrent le bon onglet.
+- **Fonctions en cartes**, avec un interrupteur par fonction, une **recherche** et le nombre de fonctions activées ; les fonctions désactivées sont grisées.
+- **Santé** : une carte par contrôle, colorée selon l'état.
+- **Liste des demandes** : filtres par statut avec le nombre de demandes (à la place de « Tous | Publiés »), date « il y a … » lisible, lien « Ouvrir dans l'application » sur chaque ligne. La colonne « Date » du catalogue disparaît.
+
 ### Modifier une commande validée (3.11.0)
 
 - **Fiche d'une demande validée › Matériel › « Modifier la commande »** (bureau) : changer une quantité, retirer un article (quantité 0) ou en ajouter un, sans repasser la demande « en attente ».

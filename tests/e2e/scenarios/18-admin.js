@@ -1,0 +1,58 @@
+// Administration WordPress : bandeau commun, onglets des Réglages, cartes des Fonctions avec recherche,
+// filtres par statut de la liste des demandes.
+module.exports = async ( t ) => {
+	const admin = await t.connexion( 'admin' );
+	const base = t.url + '/wp-admin/edit.php?post_type=etr_demande';
+
+	// Bandeau et navigation sur les écrans de l'extension.
+	await admin.goto( base );
+	const bandeau = admin.locator( '.etr-bandeau' );
+	t.ok( await bandeau.isVisible() && /Réglages/.test( await bandeau.innerText() ) && /Ouvrir l’application/.test( await bandeau.innerText() ), 'bandeau commun avec la navigation' );
+	t.ok( 'Demandes' === ( await bandeau.locator( 'a[aria-current="page"]' ).innerText() ).trim(), 'écran courant repéré dans le bandeau' );
+	const liste = await admin.locator( '.subsubsub' ).innerText();
+	t.ok( /Toutes \(\d+\)/.test( liste ) && /(En attente|Validée) \(\d+\)/.test( liste ) && ! /Publi/.test( liste ), 'filtres par statut avec le nombre de demandes' );
+	await Promise.all( [ admin.waitForNavigation(), admin.locator( '.subsubsub a', { hasText: /Validée/ } ).click() ] );
+	t.ok( 1 <= await admin.locator( '#the-list tr.iedit' ).count() && ! ( await admin.locator( '#the-list' ).innerText() ).includes( 'Mariage Dupont' ), 'filtre « Validée » : seulement les demandes validées' );
+	t.ok( /Ouvrir dans l’application/.test( await admin.locator( '#the-list' ).innerHTML() ), 'lien « Ouvrir dans l’application » sur chaque ligne' );
+
+	// Réglages en onglets, un seul formulaire.
+	await admin.goto( base + '&page=etr-reglages' );
+	const onglets = await admin.locator( '.etr-onglets__nav button' ).allInnerTexts();
+	t.ok( onglets.length >= 6 && onglets.includes( 'Couleurs' ) && onglets.includes( 'E-mails' ), 'Réglages : onglets (' + onglets.join( ', ' ) + ')' );
+	t.ok( 1 === await admin.locator( '.etr-onglet.est-actif' ).count() && /Général/.test( await admin.locator( '.etr-onglets__nav [aria-selected="true"]' ).innerText() ), 'un seul onglet affiché, « Général » au départ' );
+	await admin.locator( '.etr-onglets__nav button', { hasText: 'Couleurs' } ).click();
+	t.ok( await admin.locator( '.etr-couleur' ).first().isVisible() && '#couleurs' === new URL( admin.url() ).hash, 'onglet Couleurs : contenu visible, adresse #couleurs' );
+	await admin.locator( '.etr-onglets__nav button', { hasText: 'E-mails' } ).click();
+	t.ok( await admin.locator( '.etr-barre-enregistrer' ).isHidden(), 'onglet E-mails : pas de bouton Enregistrer (formulaires propres)' );
+	await admin.goto( base + '&page=etr-reglages#etr-liens' );
+	t.ok( /E-mails/.test( await admin.locator( '.etr-onglets__nav [aria-selected="true"]' ).innerText() ), 'ancienne adresse #etr-liens : ouvre l’onglet E-mails' );
+
+	// Modification non enregistrée signalée, puis enregistrée dans l'onglet Général.
+	await admin.goto( base + '&page=etr-reglages' );
+	await admin.fill( '#etr_email_equipe', 'equipe@example.test' );
+	t.ok( await admin.locator( '[data-etr-etat]' ).isVisible(), 'modification non enregistrée signalée' );
+	await Promise.all( [ admin.waitForNavigation(), admin.locator( '.etr-barre-enregistrer [type=submit]' ).click() ] );
+	t.ok( 'equipe@example.test' === t.php( 'echo get_option( "etr_email_equipe" );' ), 'enregistrement depuis la barre du bas' );
+	t.php( 'delete_option( "etr_email_equipe" );' );
+
+	// Fonctions : cartes, recherche, interrupteurs, compteur.
+	await admin.goto( base + '&page=etr-fonctions' );
+	const total = await admin.locator( '[data-etr-carte]' ).count();
+	t.ok( total >= 20 && /sur \d+ activées/.test( await admin.locator( '[data-etr-compte]' ).innerText() ), 'Fonctions : cartes et compteur (' + total + ')' );
+	await admin.fill( '#etr-fonctions-q', 'inventaire' );
+	const visibles = await admin.locator( '[data-etr-carte]:not([hidden])' ).count();
+	t.ok( visibles >= 1 && visibles < total, 'recherche « inventaire » : ' + visibles + ' carte(s) sur ' + total );
+	await admin.fill( '#etr-fonctions-q', 'zzzzzz' );
+	t.ok( await admin.locator( '[data-etr-vide]' ).isVisible(), 'recherche sans résultat : message' );
+	await admin.fill( '#etr-fonctions-q', '' );
+	// Désactiver une fonction : enregistrée, compteur à jour.
+	const carte = admin.locator( '[data-etr-carte]', { hasText: 'Inventaire' } ).first();
+	await carte.locator( '.etr-interrupteur' ).click();
+	await Promise.all( [ admin.waitForNavigation(), admin.locator( '.etr-barre-enregistrer [type=submit]' ).click() ] );
+	t.ok( '' === t.php( 'echo ETR_Modules::actif( "inventaire" ) ? "1" : "";' ), 'fonction désactivée par l’interrupteur, enregistrée' );
+	t.php( '$m = get_option( "etr_modules" ); $m["inventaire"] = "1"; update_option( "etr_modules", $m );' );
+
+	// Santé : cartes.
+	await admin.goto( base + '&page=etr-sante' );
+	t.ok( 4 <= await admin.locator( '.etr-controle' ).count(), 'Santé : une carte par contrôle' );
+};
