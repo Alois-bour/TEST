@@ -64,6 +64,20 @@ module.exports = async ( t ) => {
 	t.ok( 'refusee' === t.php( `echo etr_get_statut( ${ attente } );` ), 'fiche : statut changé et enregistré depuis la page' );
 	t.ok( 'publish' === t.php( `echo get_post_status( ${ attente } );` ), 'fiche : la demande reste publiée (visible du traiteur)' );
 
+	// Traiteurs : bandeau repère l'écran, formulaire d'ajout replié puis déplié par le bouton.
+	await admin.goto( base + '&page=etr-traiteurs' );
+	t.ok( 'Traiteurs' === ( await admin.locator( '.etr-bandeau a[aria-current="page"]' ).innerText() ).trim(), 'Traiteurs : écran repéré dans le bandeau' );
+	t.ok( await admin.locator( '#etr-ajout' ).evaluate( ( d ) => ! d.open ), 'Traiteurs : formulaire d’ajout replié' );
+	await admin.locator( '[data-etr-ouvrir]' ).click();
+	t.ok( await admin.locator( '#etr-ajout' ).evaluate( ( d ) => d.open ) && await admin.locator( '#etr-societe' ).isVisible(), 'Traiteurs : « Ajouter un traiteur » déplie le formulaire' );
+	await admin.goto( base + '&page=etr-traiteurs&etr_erreur=email' );
+	t.ok( await admin.locator( '#etr-ajout' ).evaluate( ( d ) => d.open ), 'Traiteurs : formulaire déplié après une erreur' );
+
+	// Catégories : « Catégories » repéré dans le bandeau et dans le menu.
+	await admin.goto( t.url + '/wp-admin/edit-tags.php?taxonomy=etr_categorie&post_type=etr_article' );
+	t.ok( 'Catégories' === ( await admin.locator( '.etr-bandeau a[aria-current="page"]' ).innerText() ).trim(), 'Catégories : écran repéré dans le bandeau' );
+	t.ok( /Catégories/.test( await admin.locator( '#adminmenu .wp-submenu li.current' ).innerText() ), 'Catégories : entrée du menu de gauche repérée' );
+
 	// Santé : cartes.
 	await admin.goto( base + '&page=etr-sante' );
 	t.ok( 4 <= await admin.locator( '.etr-controle' ).count(), 'Santé : une carte par contrôle' );

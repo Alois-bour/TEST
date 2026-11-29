@@ -294,7 +294,7 @@ class ETR_Traiteurs {
 			'creation'           => __( 'Le compte n’a pas pu être créé.', 'espace-traiteur' ),
 		);
 
-		echo '<div class="wrap"><h1>' . esc_html__( 'Traiteurs', 'espace-traiteur' ) . '</h1>';
+		echo '<div class="wrap etr-page-traiteurs"><h1 class="wp-heading-inline">' . esc_html__( 'Traiteurs', 'espace-traiteur' ) . '</h1> <a href="#etr-ajout" class="page-title-action" data-etr-ouvrir="etr-ajout">' . esc_html__( 'Ajouter un traiteur', 'espace-traiteur' ) . '</a><hr class="wp-header-end">';
 		if ( isset( $notices[ $notice ] ) ) {
 			$echec  = in_array( $notice, array( 'cree_sans_mail', 'mail_echec' ), true );
 			$raison = $echec ? etr_raison_echec_mail() : '';
@@ -374,8 +374,10 @@ class ETR_Traiteurs {
 	 * Formulaire d'ajout.
 	 */
 	private static function formulaire() {
-		echo '<h2>' . esc_html__( 'Ajouter un traiteur', 'espace-traiteur' ) . '</h2>';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		// Déplié après une erreur de création, replié sinon : la liste passe avant.
+		$ouvert = isset( $_GET['etr_erreur'] ); // phpcs:ignore WordPress.Security.NonceVerification
+		echo '<details class="etr-depliant" id="etr-ajout"' . ( $ouvert ? ' open' : '' ) . '><summary><h2>' . esc_html__( 'Ajouter un traiteur', 'espace-traiteur' ) . '</h2></summary>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="etr-formulaire-grille">';
 		wp_nonce_field( 'etr_creer_traiteur' );
 		echo '<input type="hidden" name="action" value="etr_creer_traiteur">';
 		echo '<table class="form-table" role="presentation"><tbody>';
@@ -401,6 +403,6 @@ class ETR_Traiteurs {
 		echo '<p class="description">' . esc_html__( 'Sinon, le compte est créé sans e-mail : vous l’enverrez plus tard depuis la liste (« Envoyer l’invitation »).', 'espace-traiteur' ) . '</p></td></tr>';
 		echo '</tbody></table>';
 		submit_button( __( 'Créer le traiteur', 'espace-traiteur' ) );
-		echo '</form>';
+		echo '</form></details>';
 	}
 }

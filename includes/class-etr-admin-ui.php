@@ -39,6 +39,32 @@ class ETR_Admin_UI {
 		add_action( 'edit_form_top', array( __CLASS__, 'resume_demande' ) );
 		add_action( 'add_meta_boxes_etr_demande', array( __CLASS__, 'boite_enregistrer' ), 20 );
 		add_filter( 'enter_title_here', array( __CLASS__, 'titre_demande' ), 10, 2 );
+
+		// Catégories : le menu de l'extension reste déplié et « Catégories » y est repéré.
+		add_filter( 'parent_file', array( __CLASS__, 'menu_parent' ) );
+		add_filter( 'submenu_file', array( __CLASS__, 'menu_sous_menu' ) );
+	}
+
+	/**
+	 * Écran des catégories : rattaché au menu « Espace traiteur ».
+	 *
+	 * @param string $parent Menu parent.
+	 * @return string
+	 */
+	public static function menu_parent( $parent ) {
+		global $taxonomy;
+		return isset( $taxonomy ) && 'etr_categorie' === $taxonomy ? 'edit.php?post_type=etr_demande' : $parent;
+	}
+
+	/**
+	 * Écran des catégories : entrée de sous-menu repérée.
+	 *
+	 * @param string|null $fichier Sous-menu.
+	 * @return string|null
+	 */
+	public static function menu_sous_menu( $fichier ) {
+		global $taxonomy;
+		return isset( $taxonomy ) && 'etr_categorie' === $taxonomy ? 'edit-tags.php?taxonomy=etr_categorie&post_type=etr_article' : $fichier;
 	}
 
 	/**
@@ -123,9 +149,13 @@ class ETR_Admin_UI {
 			'etr_demande_page_etr-reglages'  => 'reglages',
 			'etr_demande_page_etr-fonctions' => 'fonctions',
 			'etr_demande_page_etr-sante'     => 'sante',
+			'etr_demande_page_etr-traiteurs' => 'traiteurs',
 		);
 		if ( isset( $correspondances[ $ecran->id ] ) ) {
 			return $correspondances[ $ecran->id ];
+		}
+		if ( 0 === strpos( (string) $ecran->taxonomy, 'etr_' ) ) {
+			return 'categories'; // Avant le type de contenu : l'écran des catégories est rattaché aux articles.
 		}
 		$types = array(
 			'etr_demande' => 'demandes',
@@ -135,7 +165,7 @@ class ETR_Admin_UI {
 		if ( isset( $types[ $ecran->post_type ] ) ) {
 			return $types[ $ecran->post_type ];
 		}
-		return 0 === strpos( (string) $ecran->taxonomy, 'etr_' ) ? 'catalogue' : '';
+		return '';
 	}
 
 	/**
@@ -169,14 +199,16 @@ class ETR_Admin_UI {
 		}
 		$liens = array(
 			'demandes'  => array( admin_url( 'edit.php?post_type=etr_demande' ), __( 'Demandes', 'espace-traiteur' ) ),
+			'traiteurs' => array( admin_url( 'edit.php?post_type=etr_demande&page=etr-traiteurs' ), __( 'Traiteurs', 'espace-traiteur' ) ),
 			'catalogue' => array( admin_url( 'edit.php?post_type=etr_article' ), __( 'Catalogue', 'espace-traiteur' ) ),
 			'packs'     => array( admin_url( 'edit.php?post_type=etr_pack' ), __( 'Packs', 'espace-traiteur' ) ),
+			'categories' => array( admin_url( 'edit-tags.php?taxonomy=etr_categorie&post_type=etr_article' ), __( 'Catégories', 'espace-traiteur' ) ),
 			'reglages'  => array( admin_url( 'edit.php?post_type=etr_demande&page=etr-reglages' ), __( 'Réglages', 'espace-traiteur' ) ),
 			'fonctions' => array( admin_url( 'edit.php?post_type=etr_demande&page=etr-fonctions' ), __( 'Fonctions', 'espace-traiteur' ) ),
 			'sante'     => array( admin_url( 'edit.php?post_type=etr_demande&page=etr-sante' ), __( 'Santé', 'espace-traiteur' ) ),
 		);
 		if ( etr_source_woocommerce() ) {
-			unset( $liens['catalogue'], $liens['packs'] ); // Le catalogue est celui de WooCommerce.
+			unset( $liens['catalogue'], $liens['packs'], $liens['categories'] ); // Le catalogue est celui de WooCommerce.
 			if ( ETR_Modules::actif( 'packs' ) ) {
 				$liens['packs'] = array( admin_url( 'edit.php?post_type=etr_pack' ), __( 'Packs', 'espace-traiteur' ) );
 			}
