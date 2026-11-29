@@ -148,3 +148,21 @@
 		} );
 	}
 }() );
+
+/* Liens « Ajouter… » qui déplient le formulaire visé (<details>), puis y amènent. */
+( function () {
+	'use strict';
+	document.addEventListener( 'click', function ( e ) {
+		var lien = e.target.closest ? e.target.closest( '[data-etr-ouvrir]' ) : null;
+		var cible = lien ? document.getElementById( lien.getAttribute( 'data-etr-ouvrir' ) ) : null;
+		if ( cible ) {
+			e.preventDefault();
+			cible.open = true;
+			cible.scrollIntoView( { behavior: 'smooth', block: 'start' } );
+			var champ = cible.querySelector( 'input:not([type="hidden"])' );
+			if ( champ ) {
+				champ.focus( { preventScroll: true } );
+			}
+		}
+	} );
+}() );

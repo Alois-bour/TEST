@@ -52,6 +52,44 @@ module.exports = async ( t ) => {
 	t.ok( '' === t.php( 'echo ETR_Modules::actif( "inventaire" ) ? "1" : "";' ), 'fonction désactivée par l’interrupteur, enregistrée' );
 	t.php( '$m = get_option( "etr_modules" ); $m["inventaire"] = "1"; update_option( "etr_modules", $m );' );
 
+	// Fiche d'une demande : résumé, boîte « Enregistrer », statut modifiable depuis cette page.
+	const attente = t.ids.demandes.attente;
+	await admin.goto( t.url + '/wp-admin/post.php?post=' + attente + '&action=edit' );
+	const resume = await admin.locator( '.etr-fiche-resume' ).innerText();
+	t.ok( /Traiteur Un/i.test( resume ) && /En attente/i.test( resume ) && /Livraison/i.test( resume ) && /Reprise/i.test( resume ), 'fiche : résumé (statut, traiteur, dates)' );
+	t.ok( await admin.locator( '.etr-fiche-resume__app' ).getAttribute( 'href' ).then( ( h ) => h.includes( 'vue=demande' ) && h.includes( 'id=' + attente ) ), 'fiche : lien « Ouvrir dans l’application » vers la demande' );
+	t.ok( /Enregistrer/.test( await admin.locator( '#submitdiv h2' ).innerText() ) && await admin.locator( '#misc-publishing-actions' ).isHidden(), 'fiche : « Publier » devenu « Enregistrer », sans statut de publication ni visibilité' );
+	await admin.selectOption( 'select[name="etr_statut"]', 'refusee' );
+	await Promise.all( [ admin.waitForNavigation(), admin.locator( '#publish' ).click() ] );
+	t.ok( 'refusee' === t.php( `echo etr_get_statut( ${ attente } );` ), 'fiche : statut changé et enregistré depuis la page' );
+	// Une demande en brouillon (ou programmée) est republiée à l'enregistrement, avec un avertissement avant.
+	t.php( `global $wpdb; $wpdb->update( $wpdb->posts, array( "post_status" => "draft" ), array( "ID" => ${ attente } ) ); clean_post_cache( ${ attente } );` );
+	await admin.goto( t.url + '/wp-admin/post.php?post=' + attente + '&action=edit' );
+	t.ok( /pas publiée/.test( await admin.locator( '.notice-warning' ).first().innerText() ), 'fiche : avertissement si la demande n’est pas publiée' );
+	await Promise.all( [ admin.waitForNavigation(), admin.locator( '#publish' ).click() ] );
+	t.ok( 'publish' === t.php( `clean_post_cache( ${ attente } ); echo get_post_status( ${ attente } );` ), 'fiche : demande brouillon republiée à l’enregistrement' );
+	t.ok( 'publish' === t.php( `echo get_post_status( ${ attente } );` ), 'fiche : la demande reste publiée (visible du traiteur)' );
+
+	// Traiteurs : bandeau repère l'écran, formulaire d'ajout replié puis déplié par le bouton.
+	await admin.goto( base + '&page=etr-traiteurs' );
+	t.ok( 'Traiteurs' === ( await admin.locator( '.etr-bandeau a[aria-current="page"]' ).innerText() ).trim(), 'Traiteurs : écran repéré dans le bandeau' );
+	t.ok( await admin.locator( '#etr-ajout' ).evaluate( ( d ) => ! d.open ), 'Traiteurs : formulaire d’ajout replié' );
+	await admin.locator( '[data-etr-ouvrir]' ).click();
+	t.ok( await admin.locator( '#etr-ajout' ).evaluate( ( d ) => d.open ) && await admin.locator( '#etr-societe' ).isVisible(), 'Traiteurs : « Ajouter un traiteur » déplie le formulaire' );
+	// Création refusée (e-mail déjà utilisé) : le formulaire se rouvre déplié et rempli.
+	await admin.goto( base + '&page=etr-traiteurs' );
+	await admin.locator( '[data-etr-ouvrir]' ).click();
+	await admin.fill( '#etr-societe', 'Société test' );
+	await admin.fill( '#etr-email', 'traiteur1@example.test' );
+	await Promise.all( [ admin.waitForURL( /etr_erreur=email_existe/ ), admin.locator( '#etr-ajout [type=submit]' ).click() ] );
+	t.ok( await admin.locator( '#etr-ajout' ).evaluate( ( d ) => d.open ), 'Traiteurs : formulaire déplié après une erreur' );
+	t.ok( 'Société test' === await admin.inputValue( '#etr-societe' ) && 'traiteur1@example.test' === await admin.inputValue( '#etr-email' ), 'Traiteurs : ce qui a été saisi est conservé après l’erreur' );
+
+	// Catégories : « Catégories » repéré dans le bandeau et dans le menu.
+	await admin.goto( t.url + '/wp-admin/edit-tags.php?taxonomy=etr_categorie&post_type=etr_article' );
+	t.ok( 'Catégories' === ( await admin.locator( '.etr-bandeau a[aria-current="page"]' ).innerText() ).trim(), 'Catégories : écran repéré dans le bandeau' );
+	t.ok( /Catégories/.test( await admin.locator( '#adminmenu .wp-submenu li.current' ).innerText() ), 'Catégories : entrée du menu de gauche repérée' );
+
 	// Santé : cartes.
 	await admin.goto( base + '&page=etr-sante' );
 	t.ok( 4 <= await admin.locator( '.etr-controle' ).count(), 'Santé : une carte par contrôle' );

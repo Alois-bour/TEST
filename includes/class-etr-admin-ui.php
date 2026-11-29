@@ -33,6 +33,118 @@ class ETR_Admin_UI {
 		add_action( 'manage_etr_demande_posts_custom_column', array( __CLASS__, 'contenu_colonne_date' ), 10, 2 );
 		add_filter( 'post_row_actions', array( __CLASS__, 'action_ouvrir' ), 20, 2 );
 		add_filter( 'manage_etr_article_posts_columns', array( __CLASS__, 'sans_date' ), 20 );
+		add_filter( 'manage_etr_pack_posts_columns', array( __CLASS__, 'sans_date' ), 20 );
+
+		// Fiche d'une demande.
+		add_action( 'edit_form_top', array( __CLASS__, 'resume_demande' ) );
+		add_action( 'add_meta_boxes_etr_demande', array( __CLASS__, 'boite_enregistrer' ), 20 );
+		add_filter( 'enter_title_here', array( __CLASS__, 'titre_demande' ), 10, 2 );
+		add_filter( 'wp_insert_post_data', array( __CLASS__, 'forcer_publication' ), 10, 2 );
+
+		// Catégories : le menu de l'extension reste déplié et « Catégories » y est repéré.
+		add_filter( 'parent_file', array( __CLASS__, 'menu_parent' ) );
+		add_filter( 'submenu_file', array( __CLASS__, 'menu_sous_menu' ) );
+	}
+
+	/**
+	 * Écran des catégories : rattaché au menu « Espace traiteur ».
+	 *
+	 * @param string $parent Menu parent.
+	 * @return string
+	 */
+	public static function menu_parent( $parent ) {
+		global $taxonomy;
+		return isset( $taxonomy ) && 'etr_categorie' === $taxonomy ? 'edit.php?post_type=etr_demande' : $parent;
+	}
+
+	/**
+	 * Écran des catégories : entrée de sous-menu repérée.
+	 *
+	 * @param string|null $fichier Sous-menu.
+	 * @return string|null
+	 */
+	public static function menu_sous_menu( $fichier ) {
+		global $taxonomy;
+		return isset( $taxonomy ) && 'etr_categorie' === $taxonomy ? 'edit-tags.php?taxonomy=etr_categorie&post_type=etr_article' : $fichier;
+	}
+
+	/**
+	 * Une demande enregistrée depuis la fiche reste publiée (c'est ainsi que le traiteur la voit) :
+	 * brouillon, en attente de relecture et publication programmée n'ont pas de sens ici.
+	 *
+	 * @param array $donnees Données du contenu.
+	 * @param array $brut    Données reçues.
+	 * @return array
+	 */
+	public static function forcer_publication( $donnees, $brut ) {
+		if ( isset( $donnees['post_type'] ) && 'etr_demande' === $donnees['post_type'] && ! empty( $brut['ID'] ) && in_array( $donnees['post_status'], array( 'draft', 'pending', 'future' ), true ) ) {
+			$donnees['post_status'] = 'publish';
+			if ( 'future' === $brut['post_status'] ) {
+				$donnees['post_date']     = current_time( 'mysql' );
+				$donnees['post_date_gmt'] = current_time( 'mysql', true );
+			}
+		}
+		return $donnees;
+	}
+
+	/**
+	 * Invite du champ titre.
+	 *
+	 * @param string  $texte Texte.
+	 * @param WP_Post $post  Contenu.
+	 * @return string
+	 */
+	public static function titre_demande( $texte, $post ) {
+		return $post && 'etr_demande' === $post->post_type ? __( 'Nom de l’événement', 'espace-traiteur' ) : $texte;
+	}
+
+	/**
+	 * « Publier » devient « Enregistrer » : une demande n'est ni publiée ni programmée, seul son
+	 * statut compte (boîte « Statut et réponse »). Les lignes Statut, Visibilité et Date sont masquées.
+	 */
+	public static function boite_enregistrer() {
+		remove_meta_box( 'submitdiv', 'etr_demande', 'side' );
+		add_meta_box( 'submitdiv', __( 'Enregistrer', 'espace-traiteur' ), 'post_submit_meta_box', 'etr_demande', 'side', 'high', array( '__back_compat_meta_box' => true ) );
+	}
+
+	/**
+	 * Résumé en tête de la fiche : statut, traiteur, dates, articles, accès à l'application.
+	 *
+	 * @param WP_Post $post Demande.
+	 */
+	public static function resume_demande( $post ) {
+		if ( ! $post || 'etr_demande' !== $post->post_type || 'auto-draft' === $post->post_status ) {
+			return;
+		}
+		$id      = (int) $post->ID;
+		$user    = get_userdata( (int) $post->post_author );
+		$periode = etr_periode_demande( $id );
+		$total   = 0;
+		foreach ( etr_get_lignes( $id ) as $ligne ) {
+			$total += (int) $ligne['quantite'];
+		}
+		$evenement = (string) get_post_meta( $id, '_etr_date_evenement', true );
+		$jours     = etr_date_valide( $evenement ) ? (int) floor( ( strtotime( $evenement . ' 12:00:00 UTC' ) - strtotime( current_time( 'Y-m-d' ) . ' 12:00:00 UTC' ) ) / DAY_IN_SECONDS ) : null;
+		$delai     = null === $jours ? '' : ( $jours < 0 ? __( 'passé', 'espace-traiteur' ) : ( 0 === $jours ? __( 'aujourd’hui', 'espace-traiteur' ) : sprintf( /* translators: %s : nombre de jours. */ _n( 'dans %s jour', 'dans %s jours', $jours, 'espace-traiteur' ), number_format_i18n( $jours ) ) ) );
+		$faits     = array(
+			array( __( 'Traiteur', 'espace-traiteur' ), $user ? etr_nom( $user ) : '—', $user ? $user->user_email : '' ),
+			array( __( 'Événement', 'espace-traiteur' ), $evenement ? etr_format_date( $evenement ) : '—', $delai ),
+			array( __( 'Livraison', 'espace-traiteur' ), $periode[0] ? etr_format_date( $periode[0] ) : '—', '' ),
+			array( __( 'Reprise', 'espace-traiteur' ), $periode[1] ? etr_format_date( $periode[1] ) : '—', '' ),
+			array( __( 'Articles', 'espace-traiteur' ), number_format_i18n( $total ), '' ),
+		);
+		if ( 'publish' !== $post->post_status ) {
+			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Cette demande n’est pas publiée : le traiteur ne la voit pas. Elle sera publiée au prochain enregistrement.', 'espace-traiteur' ) . '</p></div>';
+		}
+		echo '<div class="etr-fiche-resume"><div class="etr-fiche-resume__tete">';
+		echo etr_statut_badge( etr_get_statut( $id ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- échappé dans etr_statut_badge().
+		echo '<span class="etr-fiche-resume__ref">' . esc_html( sprintf( /* translators: %d : numéro. */ __( 'Demande n° %d', 'espace-traiteur' ), $id ) ) . '</span>';
+		echo '<a class="button button-primary etr-fiche-resume__app" href="' . esc_url( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id ) ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Ouvrir dans l’application', 'espace-traiteur' ) . ' <span aria-hidden="true">↗</span></a>';
+		echo '</div><dl class="etr-fiche-resume__faits">';
+		foreach ( $faits as $fait ) {
+			echo '<div><dt>' . esc_html( $fait[0] ) . '</dt><dd>' . esc_html( $fait[1] ) . ( $fait[2] ? '<small>' . esc_html( $fait[2] ) . '</small>' : '' ) . '</dd></div>';
+		}
+		echo '</dl></div>';
 	}
 
 	/**
@@ -60,9 +172,13 @@ class ETR_Admin_UI {
 			'etr_demande_page_etr-reglages'  => 'reglages',
 			'etr_demande_page_etr-fonctions' => 'fonctions',
 			'etr_demande_page_etr-sante'     => 'sante',
+			'etr_demande_page_etr-traiteurs' => 'traiteurs',
 		);
 		if ( isset( $correspondances[ $ecran->id ] ) ) {
 			return $correspondances[ $ecran->id ];
+		}
+		if ( 'etr_categorie' === $ecran->taxonomy ) {
+			return etr_source_woocommerce() ? '' : 'categories'; // Avant le type de contenu : cet écran est rattaché aux articles.
 		}
 		$types = array(
 			'etr_demande' => 'demandes',
@@ -72,7 +188,7 @@ class ETR_Admin_UI {
 		if ( isset( $types[ $ecran->post_type ] ) ) {
 			return $types[ $ecran->post_type ];
 		}
-		return 0 === strpos( (string) $ecran->taxonomy, 'etr_' ) ? 'catalogue' : '';
+		return '';
 	}
 
 	/**
@@ -106,14 +222,16 @@ class ETR_Admin_UI {
 		}
 		$liens = array(
 			'demandes'  => array( admin_url( 'edit.php?post_type=etr_demande' ), __( 'Demandes', 'espace-traiteur' ) ),
+			'traiteurs' => array( admin_url( 'edit.php?post_type=etr_demande&page=etr-traiteurs' ), __( 'Traiteurs', 'espace-traiteur' ) ),
 			'catalogue' => array( admin_url( 'edit.php?post_type=etr_article' ), __( 'Catalogue', 'espace-traiteur' ) ),
 			'packs'     => array( admin_url( 'edit.php?post_type=etr_pack' ), __( 'Packs', 'espace-traiteur' ) ),
+			'categories' => array( admin_url( 'edit-tags.php?taxonomy=etr_categorie&post_type=etr_article' ), __( 'Catégories', 'espace-traiteur' ) ),
 			'reglages'  => array( admin_url( 'edit.php?post_type=etr_demande&page=etr-reglages' ), __( 'Réglages', 'espace-traiteur' ) ),
 			'fonctions' => array( admin_url( 'edit.php?post_type=etr_demande&page=etr-fonctions' ), __( 'Fonctions', 'espace-traiteur' ) ),
 			'sante'     => array( admin_url( 'edit.php?post_type=etr_demande&page=etr-sante' ), __( 'Santé', 'espace-traiteur' ) ),
 		);
 		if ( etr_source_woocommerce() ) {
-			unset( $liens['catalogue'], $liens['packs'] ); // Le catalogue est celui de WooCommerce.
+			unset( $liens['catalogue'], $liens['packs'], $liens['categories'] ); // Le catalogue est celui de WooCommerce.
 			if ( ETR_Modules::actif( 'packs' ) ) {
 				$liens['packs'] = array( admin_url( 'edit.php?post_type=etr_pack' ), __( 'Packs', 'espace-traiteur' ) );
 			}
