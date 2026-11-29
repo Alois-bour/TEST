@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<ruleset name="Espace Traiteur">
+	<description>Règles de code de l'extension : sécurité et compatibilité (le style suit WordPress, sans être bloquant).</description>
+
+	<file>.</file>
+	<exclude-pattern>*/tests/*</exclude-pattern>
+	<exclude-pattern>*/assets/*</exclude-pattern>
+	<exclude-pattern>*/node_modules/*</exclude-pattern>
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<exclude-pattern>*/.claude/*</exclude-pattern>
+	<arg name="extensions" value="php"/>
+	<arg name="parallel" value="8"/>
+	<arg value="s"/>
+
+	<!-- Compatibilité : PHP 7.4 minimum, WordPress 6.0. -->
+	<config name="testVersion" value="7.4-"/>
+	<config name="minimum_wp_version" value="6.0"/>
+	<rule ref="PHPCompatibilityWP"/>
+
+	<!-- Sécurité : échappement, nettoyage des entrées, jetons, requêtes SQL. -->
+	<rule ref="WordPress.Security"/>
+	<rule ref="WordPress.DB.PreparedSQL"/>
+	<rule ref="WordPress.DB.PreparedSQLPlaceholders"/>
+	<rule ref="WordPress.WP.DeprecatedFunctions"/>
+	<rule ref="WordPress.PHP.DevelopmentFunctions"/>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions"/>
+	<rule ref="WordPress.PHP.RestrictedPHPFunctions"/>
+	<rule ref="Generic.PHP.ForbiddenFunctions"/>
+
+	<!-- Le plugin écrit ses propres fichiers privés et lit des variables de requête déjà vérifiées par jeton. -->
+	<rule ref="WordPress.Security.NonceVerification.Recommended">
+		<type>warning</type>
+	</rule>
+</ruleset>

@@ -123,6 +123,23 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Livraison hors connexion** : confirmation sur place, puis retour à la tournée, où l'étape apparaît « Livrée sur le téléphone · envoi en attente ».
 - **Sécurité** : seules les vraies pages de l'application sont gardées, jamais l'écran de connexion ; elles sont effacées à la déconnexion, ou dès que l'écran de connexion s'affiche (session terminée, autre personne). Le jeton de sécurité est renouvelé avant chaque envoi différé.
 
+### Modifier une commande validée (3.11.0)
+
+- **Fiche d'une demande validée › Matériel › « Modifier la commande »** (bureau) : changer une quantité, retirer un article (quantité 0) ou en ajouter un, sans repasser la demande « en attente ».
+- **Disponibilité vérifiée** sur les dates de la commande : le matériel ajouté ou augmenté doit être disponible, sinon la modification est refusée avec la raison.
+- **Préparation conservée ligne par ligne** : ce qui est déjà préparé reste, article par article (jamais plus que la nouvelle quantité) ; les colis comptés sont gardés ; une commande « prête » est rouverte. Les préparateurs et livreurs sont prévenus (« Commande modifiée »).
+- **Devis** : si un devis avait été envoyé, case « Renvoyer le devis mis à jour » (cochée) : le traiteur doit l'accepter de nouveau. Sinon le devis est simplement retiré ou marqué à refaire.
+- **Traiteur prévenu** (e-mail, cloche, iPhone) avec le détail des changements ; tout est noté dans l'historique. Impossible une fois la commande livrée.
+
+### Santé, données personnelles, contrôle du code (3.10.0)
+
+- **Demandes › Santé** : si ce qui tourne en arrière-plan tourne vraiment. Tâches planifiées (prochaine échéance, dernier passage, retard, planificateur WordPress désactivé), derniers e-mails de l'extension (adresses masquées, échecs signalés), notifications iPhone (OpenSSL, nombre de personnes abonnées, dernier envoi), paiement en ligne (secret du webhook, dernier paiement, dernier appel de Stripe), place prise par les photos, informations serveur. Chaque contrôle est « En ordre », « À surveiller » ou « À corriger ».
+- **Choix des notifications côté traiteur** : sur l'écran Notifications de l'espace traiteur, un interrupteur par type de nouvelle (devis, statut, dates, livreur en route, livraison, messages, facture, paiement, relevé, rappels, avis). Une nouvelle décochée n'arrive ni dans la cloche ni sur l'iPhone, pour ce compte seulement.
+- **Données personnelles (RGPD)** :
+  - **Outils › Exporter / Effacer les données personnelles** de WordPress prennent en charge l'espace traiteur : export du profil et des demandes ; effacement des demandes terminées (avec leurs photos et signatures) et des informations du profil. Sont **conservés, avec la raison indiquée** : factures (10 ans), contrats signés, commandes en cours. Le compte n'est pas supprimé.
+  - **Réglages › Données personnelles › Photos et signatures** : durée de conservation (jamais, 12, 24, 36 mois, 5 ans). Les photos de livraison et de reprise et les signatures de réception plus anciennes, d'une commande terminée, sont supprimées chaque jour ; la signature du contrat de location est gardée ; la suppression est notée dans l'historique.
+- **Contrôle du code** : chaque pull request passe aussi un contrôle automatique (règles de sécurité WordPress : échappement, entrées, jetons, requêtes SQL ; compatibilité PHP 7.4). Voir `.phpcs.xml.dist`.
+
 ### Fiabilité du terrain (3.9.1)
 
 - **Commande modifiée après coup** (repassée « en attente », modifiée par le traiteur) : la préparation et le comptage des colis repartent de zéro, noté dans l'historique. La préparation garde aussi une empreinte des lignes : elle n'est jamais comptée sur un autre article si les lignes changent.

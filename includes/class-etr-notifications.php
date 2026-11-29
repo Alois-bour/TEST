@@ -46,7 +46,7 @@ class ETR_Notifications {
 		if ( ! wp_next_scheduled( 'etr_rappels_horaires' ) ) {
 			$resultat = wp_schedule_event( time(), 'hourly', 'etr_rappels_horaires', array(), true );
 			if ( is_wp_error( $resultat ) ) {
-				error_log( 'Espace Traiteur : planification des rappels impossible : ' . $resultat->get_error_message() );
+				error_log( 'Espace Traiteur : planification des rappels impossible : ' . $resultat->get_error_message() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- journal volontaire d'une tâche planifiée.
 			}
 		}
 	}
@@ -119,7 +119,7 @@ class ETR_Notifications {
 		}
 		$user = get_userdata( (int) get_post_field( 'post_author', $id ) );
 		if ( ! $user || ! is_email( $user->user_email ) ) {
-			error_log( 'Espace Traiteur : rappel ' . $type . ' impossible, destinataire invalide pour la demande #' . (int) $id );
+			error_log( 'Espace Traiteur : rappel ' . $type . ' impossible, destinataire invalide pour la demande #' . (int) $id ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- journal volontaire d'une tâche planifiée.
 			return;
 		}
 		$objet = 'livraison' === $type
@@ -135,7 +135,7 @@ class ETR_Notifications {
 			update_post_meta( $id, $cle, $date );
 			ETR_Push::notifier_traiteur( $user->ID, 'livraison' === $type ? __( 'Livraison dans trois jours', 'espace-traiteur' ) : __( 'Reprise du matériel à prévoir', 'espace-traiteur' ), get_the_title( $id ), $id, 'rappel' );
 		} else {
-			error_log( 'Espace Traiteur : échec du rappel ' . $type . ' pour la demande #' . (int) $id );
+			error_log( 'Espace Traiteur : échec du rappel ' . $type . ' pour la demande #' . (int) $id ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- journal volontaire d'une tâche planifiée.
 		}
 	}
 

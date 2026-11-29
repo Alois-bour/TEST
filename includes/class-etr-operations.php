@@ -68,6 +68,73 @@ class ETR_Operations {
 	}
 
 	/**
+	 * Préparation recalculée pour de nouvelles lignes : ce qui est préparé reste, article par article
+	 * (jamais plus que la nouvelle quantité) ; une commande « prête » est rouverte si les lignes changent.
+	 *
+	 * @param int     $id        Demande.
+	 * @param array[] $anciennes Lignes avant la modification.
+	 * @param array[] $nouvelles Lignes après.
+	 * @return array|null État à enregistrer (voir enregistrer_preparation_adaptee), ou null s'il n'y avait pas de préparation.
+	 */
+	public static function adapter_preparation( $id, $anciennes, $nouvelles ) {
+		$brut = get_post_meta( $id, self::META_PREPA, true );
+		if ( ! is_array( $brut ) || empty( $brut['lignes'] ) && empty( $brut['colis'] ) && empty( $brut['prete'] ) ) {
+			return null;
+		}
+		// La préparation enregistrée correspond-elle bien aux lignes d'avant ?
+		$valide = empty( $brut['empreinte'] ) || self::empreinte( $anciennes ) === $brut['empreinte'];
+		$faites = array();
+		foreach ( $anciennes as $index => $ligne ) {
+			$faites[ (int) $ligne['article_id'] ] = ( isset( $faites[ (int) $ligne['article_id'] ] ) ? $faites[ (int) $ligne['article_id'] ] : 0 ) + ( $valide && isset( $brut['lignes'][ $index ] ) ? max( 0, (int) $brut['lignes'][ $index ] ) : 0 );
+		}
+		$lignes = array();
+		foreach ( $nouvelles as $index => $ligne ) {
+			$article        = (int) $ligne['article_id'];
+			$reste          = isset( $faites[ $article ] ) ? $faites[ $article ] : 0;
+			$garde          = min( (int) $ligne['quantite'], $reste );
+			$lignes[ $index ] = $garde;
+			$faites[ $article ] = $reste - $garde;
+		}
+		$etait_prete = ! empty( $brut['prete'] ) && $valide;
+		if ( $etait_prete ) {
+			ETR_Historique::ajouter( $id, 'preparation', __( 'Préparation rouverte : la commande a été modifiée', 'espace-traiteur' ) );
+		}
+		return array(
+			'lignes' => $lignes,
+			'colis'  => isset( $brut['colis'] ) ? (int) $brut['colis'] : 0,
+			'prete'  => false,
+			'par'    => isset( $brut['par'] ) ? (int) $brut['par'] : 0,
+			'le'     => isset( $brut['le'] ) ? (int) $brut['le'] : 0,
+		);
+	}
+
+	/**
+	 * Enregistre la préparation adaptée (après le changement des lignes).
+	 *
+	 * @param int        $id    Demande.
+	 * @param array|null $prepa Résultat de adapter_preparation().
+	 */
+	public static function enregistrer_preparation_adaptee( $id, $prepa ) {
+		if ( is_array( $prepa ) ) {
+			self::enregistrer_preparation( $id, $prepa );
+		}
+	}
+
+	/**
+	 * Empreinte de lignes données.
+	 *
+	 * @param array[] $lignes Lignes.
+	 * @return string
+	 */
+	private static function empreinte( $lignes ) {
+		$liste = array();
+		foreach ( $lignes as $ligne ) {
+			$liste[] = array( (int) $ligne['article_id'], (int) $ligne['quantite'] );
+		}
+		return md5( (string) wp_json_encode( $liste ) );
+	}
+
+	/**
 	 * Empreinte des lignes (article et quantité, dans l'ordre) : la préparation est rangée par
 	 * ligne, elle ne vaut que pour ces lignes-là.
 	 *
@@ -75,11 +142,7 @@ class ETR_Operations {
 	 * @return string
 	 */
 	private static function empreinte_lignes( $id ) {
-		$lignes = array();
-		foreach ( etr_get_lignes( $id ) as $ligne ) {
-			$lignes[] = array( (int) $ligne['article_id'], (int) $ligne['quantite'] );
-		}
-		return md5( (string) wp_json_encode( $lignes ) );
+		return self::empreinte( etr_get_lignes( $id ) );
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -94,7 +157,7 @@ class ETR_Operations {
 	 * @param callable $operation Opération (retourne une réponse ou un WP_Error).
 	 * @return mixed
 	 */
-	private static function sous_verrou( $id, $operation ) {
+	public static function sous_verrou( $id, $operation ) {
 		global $wpdb;
 		$nom  = 'etr_verrou_' . (int) $id;
 		$fin  = microtime( true ) + 8;

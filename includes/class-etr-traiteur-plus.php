@@ -583,7 +583,7 @@ class ETR_Traiteur_Plus {
 		foreach ( $membres as $membre ) {
 			$contact = (string) get_user_meta( $membre->ID, 'etr_contact', true );
 			echo '<li><span><strong>' . esc_html( $contact ? $contact : etr_nom( $membre ) ) . '</strong> <span class="etr-muted">' . esc_html( $membre->user_email ) . '</span></span>';
-			echo '<form method="post" onsubmit="return confirm(\'' . esc_js( __( 'Retirer l’accès de ce collaborateur ?', 'espace-traiteur' ) ) . '\');">' . wp_nonce_field( 'etr_retirer_collaborateur_' . $membre->ID, 'etr_nonce', true, false ) . '<input type="hidden" name="etr_action" value="retirer_collaborateur"><input type="hidden" name="collaborateur" value="' . (int) $membre->ID . '"><button type="submit" class="etr-btn etr-btn--discret">' . esc_html__( 'Retirer', 'espace-traiteur' ) . '</button></form></li>';
+			echo '<form method="post" onsubmit="return confirm(\'' . esc_js( __( 'Retirer l’accès de ce collaborateur ?', 'espace-traiteur' ) ) . '\');">' . wp_nonce_field( 'etr_retirer_collaborateur_' . $membre->ID, 'etr_nonce', true, false ) . '<input type="hidden" name="etr_action" value="retirer_collaborateur"><input type="hidden" name="collaborateur" value="' . (int) $membre->ID . '"><button type="submit" class="etr-btn etr-btn--discret">' . esc_html__( 'Retirer', 'espace-traiteur' ) . '</button></form></li>'; // phpcs:ignore WordPress.Security.EscapeOutput -- jeton généré par WordPress.
 		}
 		echo '</ul></section>';
 		if ( count( $membres ) < $max ) {

@@ -141,6 +141,17 @@ class ETR_Admin {
 		);
 		register_setting(
 			'etr_reglages',
+			ETR_RGPD::OPTION_CONSERVATION,
+			array(
+				'type'              => 'integer',
+				'default'           => 0,
+				'sanitize_callback' => function ( $valeur ) {
+					return in_array( (int) $valeur, array( 0, 12, 24, 36, 60 ), true ) ? (int) $valeur : 0;
+				},
+			)
+		);
+		register_setting(
+			'etr_reglages',
 			'etr_tout_effacer',
 			array(
 				'type'              => 'string',
@@ -204,6 +215,12 @@ class ETR_Admin {
 		self::champ_media( 'etr_logo', __( 'Logo', 'espace-traiteur' ), __( 'Affiché au-dessus du formulaire. Sans choix : le logo du site est utilisé automatiquement.', 'espace-traiteur' ), ETR_Comptes::logo_id( true ) );
 		self::champ_media( 'etr_image_connexion', __( 'Photo d’ambiance', 'espace-traiteur' ), __( 'Grande photo à côté du formulaire (portrait ou carré, 1200 px de large conseillé). Sans choix : une photo d’ambiance du site est utilisée automatiquement.', 'espace-traiteur' ), ETR_Comptes::photo_id( true ) );
 
+		echo '<tr><th scope="row" colspan="2"><h2 style="margin:16px 0 0">' . esc_html__( 'Données personnelles', 'espace-traiteur' ) . '</h2></th></tr>';
+		echo '<tr><th scope="row"><label for="etr-conservation">' . esc_html__( 'Photos et signatures', 'espace-traiteur' ) . '</label></th><td><select id="etr-conservation" name="' . esc_attr( ETR_RGPD::OPTION_CONSERVATION ) . '">';
+		foreach ( array( 0 => __( 'Garder pour toujours', 'espace-traiteur' ), 12 => __( 'Supprimer après 12 mois', 'espace-traiteur' ), 24 => __( 'Supprimer après 24 mois', 'espace-traiteur' ), 36 => __( 'Supprimer après 36 mois', 'espace-traiteur' ), 60 => __( 'Supprimer après 5 ans', 'espace-traiteur' ) ) as $mois => $libelle ) {
+			echo '<option value="' . (int) $mois . '"' . selected( ETR_RGPD::mois_conservation(), $mois, false ) . '>' . esc_html( $libelle ) . '</option>';
+		}
+		echo '</select><p class="description">' . esc_html__( 'Photos de livraison et de reprise, signatures de réception : supprimées automatiquement une fois la commande terminée et ce délai écoulé. Les factures (10 ans) et la signature du contrat de location sont gardées. Pour exporter ou effacer les données d’un traiteur : Outils › Exporter / Effacer les données personnelles.', 'espace-traiteur' ) . '</p></td></tr>';
 		echo '<tr><th scope="row" colspan="2"><h2 style="margin:16px 0 0">' . esc_html__( 'Désinstallation', 'espace-traiteur' ) . '</h2></th></tr>';
 		echo '<tr><th scope="row">' . esc_html__( 'Tout effacer', 'espace-traiteur' ) . '</th><td><input type="hidden" name="etr_tout_effacer" value="0"><label><input type="checkbox" name="etr_tout_effacer" value="1"' . checked( get_option( 'etr_tout_effacer', '0' ), '1', false ) . '> ' . esc_html__( 'Effacer toutes les données de l’extension quand elle est supprimée', 'espace-traiteur' ) . '</label>';
 		echo '<p class="description">' . esc_html__( 'Décochée : seuls les réglages, les rôles et les données techniques sont retirés ; les demandes, devis, factures, contrats, le catalogue, les photos et les signatures restent dans la base (historique, factures à garder 10 ans).', 'espace-traiteur' ) . '</p>';

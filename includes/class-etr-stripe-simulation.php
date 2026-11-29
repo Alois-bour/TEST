@@ -233,7 +233,7 @@ class ETR_Stripe_Simulation {
 			wp_die( esc_html__( 'Page de paiement introuvable.', 'espace-traiteur' ), '', array( 'response' => 404 ) );
 		}
 		$erreur = '';
-		if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['choix'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		if ( isset( $_SERVER['REQUEST_METHOD'], $_POST['choix'] ) && 'POST' === $_SERVER['REQUEST_METHOD'] ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			check_admin_referer( 'etr_paiement_test_' . $id, 'etr_nonce' );
 			$choix = sanitize_key( wp_unslash( $_POST['choix'] ) );
 			if ( 'open' !== $s['statut'] ) {
