@@ -467,11 +467,44 @@ trait ETR_Gestion_Demandes {
 		// Livraison et reprise, avec le prix conseillé juste dessous.
 		echo '<div class="etr-tarif__ligne"><label class="etr-tarif__libelle" for="etr-livraison">' . esc_html__( 'Livraison et reprise', 'espace-traiteur' ) . '<small>' . esc_html__( 'vide = à chiffrer, 0 = offertes', 'espace-traiteur' ) . '</small></label><span class="etr-saisie-unite etr-tarif__saisie"><input type="text" inputmode="decimal" id="etr-livraison" name="etr_frais_livraison" value="' . esc_attr( null === $tarif['livraison'] ? '' : str_replace( '.', ',', (string) $tarif['livraison'] ) ) . '" placeholder="—"><span aria-hidden="true">€</span></span><output class="etr-tarif__montant" data-tarif-livraison>' . esc_html( $liv ) . '</output></div>';
 		do_action( 'etr_gestion_tarif_estimation', $id ); // Prix conseillé de la livraison (bureau seulement).
+		self::prestations_libres( $id, $ch );
 		echo '<div class="etr-tarif__ligne etr-tarif__ligne--total"><span class="etr-tarif__libelle">' . esc_html__( 'Total de la location', 'espace-traiteur' ) . '</span><output class="etr-tarif__montant" data-tarif-total>' . esc_html( $euros( $ch['total'] ) ) . '</output></div>';
 		echo '</div>';
 		echo '<div class="etr-tarif__pied"><button type="submit" class="etr-btn">' . esc_html__( 'Enregistrer le prix', 'espace-traiteur' ) . '</button><span class="etr-tarif__etat" data-tarif-etat aria-live="polite"></span></div>';
 		echo '<p class="etr-muted etr-tarif__aide">' . esc_html__( 'Le traiteur voit ce prix dans son espace (si les prix sont affichés) et sur le devis.', 'espace-traiteur' ) . '</p>';
 		echo '</form>';
+	}
+
+	/**
+	 * Prestations libres (montage, nappage, personnel…) : lignes libellé, quantité, prix unitaire.
+	 * Une ligne vide est toujours proposée ; « Ajouter » en crée d'autres (app.js).
+	 *
+	 * @param int   $id Demande.
+	 * @param array $ch Chiffrage.
+	 */
+	private static function prestations_libres( $id, $ch ) {
+		$euros  = function ( $m ) {
+			return number_format_i18n( $m, 2 ) . "\xc2\xa0€";
+		};
+		$lignes = etr_lignes_libres( $id );
+		$ligne  = function ( $i, $l ) {
+			$pu = $l['unitaire'] ? number_format( (float) $l['unitaire'], 2, ',', '' ) : '';
+			return '<li class="etr-prestation"><input type="text" name="libres[' . $i . '][libelle]" value="' . esc_attr( $l['libelle'] ) . '" placeholder="' . esc_attr__( 'Montage, nappage, personnel…', 'espace-traiteur' ) . '" maxlength="120" aria-label="' . esc_attr__( 'Prestation', 'espace-traiteur' ) . '">'
+				. '<input type="number" name="libres[' . $i . '][quantite]" value="' . (int) $l['quantite'] . '" min="1" max="999" inputmode="numeric" aria-label="' . esc_attr__( 'Quantité', 'espace-traiteur' ) . '">'
+				. '<input type="text" name="libres[' . $i . '][unitaire]" value="' . esc_attr( $pu ) . '" placeholder="0,00" inputmode="decimal" aria-label="' . esc_attr__( 'Prix unitaire (€)', 'espace-traiteur' ) . '">'
+				. '<button type="button" class="etr-btn etr-btn--discret etr-btn--icone" data-retirer-prestation aria-label="' . esc_attr__( 'Retirer cette prestation', 'espace-traiteur' ) . '">×</button></li>';
+		};
+		echo '<div class="etr-tarif__prestations" data-prestations>';
+		echo '<div class="etr-tarif__ligne"><span class="etr-tarif__libelle">' . esc_html__( 'Prestations', 'espace-traiteur' ) . '<small>' . esc_html__( 'montage, nappage, personnel… ajoutées au devis et à la facture', 'espace-traiteur' ) . '</small></span><output class="etr-tarif__montant" data-tarif-prestations>' . esc_html( $ch['total_libres'] ? '+ ' . $euros( $ch['total_libres'] ) : '—' ) . '</output></div>';
+		echo '<ul class="etr-prestations" data-liste-prestations>';
+		foreach ( $lignes as $i => $l ) {
+			echo $ligne( $i, $l ); // phpcs:ignore WordPress.Security.EscapeOutput -- champs échappés dans la fonction.
+		}
+		echo $ligne( count( $lignes ), array( 'libelle' => '', 'quantite' => 1, 'unitaire' => 0 ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+		echo '</ul>';
+		echo '<template data-modele-prestation>' . $ligne( '__N__', array( 'libelle' => '', 'quantite' => 1, 'unitaire' => 0 ) ) . '</template>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		echo '<button type="button" class="etr-btn etr-btn--discret" data-ajouter-prestation>+ ' . esc_html__( 'Ajouter une prestation', 'espace-traiteur' ) . '</button>';
+		echo '</div>';
 	}
 
 	/**

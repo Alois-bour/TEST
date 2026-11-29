@@ -313,7 +313,7 @@ class ETR_Fiche {
 		$prix   = array();
 		$source = '';
 		if ( $devis ) {
-			$c = isset( $devis['chiffrage'] ) && is_array( $devis['chiffrage'] ) ? wp_parse_args( $devis['chiffrage'], array( 'sous_total' => 0, 'remise_pct' => 0, 'remise' => 0, 'livraison' => null, 'total' => $devis['total'] ) ) : $ch;
+			$c = isset( $devis['chiffrage'] ) && is_array( $devis['chiffrage'] ) ? wp_parse_args( $devis['chiffrage'], array( 'sous_total' => 0, 'remise_pct' => 0, 'remise' => 0, 'livraison' => null, 'libres' => array(), 'total_libres' => 0, 'total' => $devis['total'] ) ) : $ch;
 			$source = ! empty( $devis['accepte'] )
 				/* translators: %s : date. */
 				? sprintf( __( 'Devis accepté le %s', 'espace-traiteur' ), wp_date( 'j F', (int) $devis['accepte']['le'] ) )
@@ -327,6 +327,9 @@ class ETR_Fiche {
 		if ( (float) $c['remise_pct'] ) {
 			/* translators: %s : pourcentage. */
 			$prix[] = array( sprintf( __( 'Remise (%s %%)', 'espace-traiteur' ), number_format_i18n( (float) $c['remise_pct'], fmod( (float) $c['remise_pct'], 1 ) ? 2 : 0 ) ), '− ' . $p( $c['remise'] ), '' );
+		}
+		if ( ! empty( $c['libres'] ) ) {
+			$prix[] = array( __( 'Prestations', 'espace-traiteur' ), '+ ' . $p( $c['total_libres'] ), '' );
 		}
 		$prix[] = array( __( 'Livraison et reprise', 'espace-traiteur' ), null === $c['livraison'] ? __( 'à chiffrer', 'espace-traiteur' ) : ( (float) $c['livraison'] ? $p( $c['livraison'] ) : __( 'offertes', 'espace-traiteur' ) ), null === $c['livraison'] ? 'a-faire' : '' );
 		$prix[] = array( __( 'Total de la location', 'espace-traiteur' ), $p( $c['total'] ), 'total' );

@@ -318,6 +318,10 @@ class ETR_Facture {
 			$lignes[] = array( 'libelle' => __( 'Livraison et reprise', 'espace-traiteur' ), 'qte' => 1, 'pu' => self::ht( (float) $chiffrage['livraison'], $p ), 'total' => self::ht( (float) $chiffrage['livraison'], $p ) );
 			$somme   += (float) $chiffrage['livraison'];
 		}
+		foreach ( ! empty( $chiffrage['libres'] ) ? $chiffrage['libres'] : array() as $libre ) {
+			$lignes[] = array( 'libelle' => $libre['libelle'], 'qte' => (int) $libre['quantite'], 'pu' => self::ht( (float) $libre['unitaire'], $p ), 'total' => self::ht( (float) $libre['total'], $p ) );
+			$somme   += (float) $libre['total'];
+		}
 		$casse = 0.0; // Casse et manquants facturés (convention des prix).
 		if ( class_exists( 'ETR_Devis' ) && ETR_Modules::actif( 'casse' ) ) {
 			foreach ( ETR_Devis::releve( $id )['lignes'] as $l ) {

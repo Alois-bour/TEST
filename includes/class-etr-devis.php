@@ -170,7 +170,7 @@ class ETR_Devis {
 				'valable'   => wp_date( 'Y-m-d', time() + DAY_IN_SECONDS * (int) get_option( 'etr_devis_validite', 30 ) ),
 				'accepte'   => array(),
 				'lignes'    => $lignes,
-				'chiffrage' => array_intersect_key( $chiffrage, array_flip( array( 'sous_total', 'remise_pct', 'remise', 'livraison', 'total' ) ) ),
+				'chiffrage' => array_intersect_key( $chiffrage, array_flip( array( 'sous_total', 'remise_pct', 'remise', 'livraison', 'libres', 'total_libres', 'total' ) ) ),
 			)
 		);
 		delete_post_meta( $id, '_etr_devis_relance' );
@@ -782,7 +782,11 @@ class ETR_Devis {
 			foreach ( $detail as $ligne ) {
 				$lignes[] = array( $ligne['titre'], number_format_i18n( (int) $ligne['quantite'] ), null === $ligne['unitaire'] ? '—' : self::prix( $ligne['unitaire'] ), null === $ligne['total'] ? __( 'à chiffrer', 'espace-traiteur' ) : self::prix( $ligne['total'] ) );
 			}
-			if ( $chiffrage['remise_pct'] || null !== $chiffrage['livraison'] ) {
+			// Prestations libres : une ligne du tableau chacune, puis un seul montant dans les totaux.
+			foreach ( ! empty( $chiffrage['libres'] ) ? $chiffrage['libres'] : array() as $libre ) {
+				$lignes[] = array( $libre['libelle'], number_format_i18n( (int) $libre['quantite'] ), self::prix( $libre['unitaire'] ), self::prix( $libre['total'] ) );
+			}
+			if ( $chiffrage['remise_pct'] || null !== $chiffrage['livraison'] || ! empty( $chiffrage['libres'] ) ) {
 				$totaux[] = array( __( 'Sous-total du matériel', 'espace-traiteur' ), self::prix( $chiffrage['sous_total'] ), false );
 			}
 			if ( $chiffrage['remise_pct'] ) {
@@ -791,6 +795,9 @@ class ETR_Devis {
 			}
 			if ( null !== $chiffrage['livraison'] ) {
 				$totaux[] = array( __( 'Livraison et reprise', 'espace-traiteur' ), self::prix( $chiffrage['livraison'] ), false );
+			}
+			if ( ! empty( $chiffrage['libres'] ) ) {
+				$totaux[] = array( __( 'Prestations', 'espace-traiteur' ), self::prix( $chiffrage['total_libres'] ), false );
 			}
 			$totaux[] = array( __( 'Total', 'espace-traiteur' ), self::prix( $chiffrage['total'] ), true );
 		} else {
