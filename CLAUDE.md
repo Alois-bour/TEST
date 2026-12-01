@@ -1,6 +1,50 @@
 # Notes pour Claude (à lire en début de session)
 
-Plugin WordPress « Espace Traiteur » (PHP 7.4+, textes en français). Version dans `espace-traiteur.php`.
+Plugin WordPress **« Espace Traiteur »** pour Maison Anamé (location de matériel de réception à des traiteurs partenaires). PHP 7.4+, WordPress 6.0+, textes et commentaires **en français** (domaine de traduction `espace-traiteur`). Version courante : constante `ETR_VERSION` dans `espace-traiteur.php` (en-tête et `define`, à garder identiques). Détail fonctionnel complet : `README.md`, une section par version.
+
+## Le plugin en bref
+- **Traiteur** (espace `/espace-traiteur/`, shortcode `[espace_traiteur]`, installable sur iPhone) : demande du matériel pour un événement (dates de livraison et de reprise, disponibilités), modifie sa demande tant qu'elle est « en attente », la suit, accepte le devis, signe le contrat, paie l'acompte, échange par messages, reçoit des notifications (cloche, e-mail, iPhone). Un traiteur n'a **aucun accès à WordPress** (`ETR_Access`).
+- **Équipe** (application `/gestion-traiteur/`, installable) : rôles **Bureau** (tout : décisions, prix, devis, factures, équipe), **Préparateur** (préparation, colis, étiquettes QR) et **Livreur** (tournées, signature, photos, reprise). Une personne peut cumuler des rôles ; les droits sont vérifiés côté serveur.
+- **Administration WordPress** : demandes, catalogue (produits WooCommerce repris tels quels si WooCommerce est actif, sinon catalogue interne), traiteurs, réglages, santé.
+- **Statuts d'une demande** (`etr_statuts()`) : `en_attente`, `validee`, `refusee`, `livree`, `cloturee`, `annulee`. La préparation, les colis, la tournée et la reprise sont des étapes du parcours (`ETR_Parcours`, `ETR_Operations`), pas des statuts. Une commande **validée** se modifie ensuite de deux façons : le bureau « Modifier la commande » (3.11.0), ou le traiteur « Demander une modification » que le bureau accepte ou refuse (3.14.0).
+- **Fonctions activables** (*Espace traiteur › Fonctions*, `ETR_Modules`) : devis PDF, acompte et caution, contrat signé, casse facturée, relances, facture finale, export comptable, paiement Stripe (mode simulation sans compte), messages, notifications iPhone du traiteur, créneaux, tournée optimisée, volume du camion, inventaire, avis… Chacune a un défaut (activée ou non) et ne montre rien quand elle est désactivée.
+
+## Carte du code
+| Zone | Fichiers (`includes/`) |
+|---|---|
+| Socle | `functions.php` (utilitaires, dates, disponibilités, `etr_get_lignes`, `etr_get_statut`, `etr_peut_voir_demande`), `catalogue.php`, `class-etr-post-types.php`, `class-etr-installer.php`, `class-etr-migrations.php`, `class-etr-modules.php`, `class-etr-cli.php` |
+| Accès et comptes | `class-etr-access.php`, `class-etr-comptes.php`, `class-etr-equipe.php`, `class-etr-equipe-acces.php`, `class-etr-cles-acces.php` (Face ID), `class-etr-traiteurs.php`, `class-etr-journal-liens.php`, `class-etr-rgpd.php` |
+| Espace traiteur | `class-etr-frontend.php` (demande, modification tant qu'en attente), `class-etr-traiteur-direct.php` (messages, « en route », recommander, `prevenir()`), `class-etr-traiteur-plus.php`, `class-etr-confirmation.php` |
+| Application de l'équipe | `class-etr-gestion.php` + `gestion/trait-*.php` (un trait par écran), `class-etr-fiche.php`, `class-etr-parcours.php`, `class-etr-terrain.php`, `class-etr-operations.php` (préparation, colis, livraison, reprise, `sous_verrou()`), `class-etr-pwa.php` |
+| Modifier une commande | `class-etr-ajustement.php` : « Modifier la commande » (bureau) et demande du traiteur (révision `rev` + empreinte des lignes, contrôles sous le verrou) |
+| Argent | `class-etr-devis.php`, `class-etr-contrat.php`, `class-etr-facture.php`, `class-etr-finances.php`, `class-etr-stripe.php`, `class-etr-stripe-simulation.php`, `class-etr-relances.php`, `class-etr-estimation.php` |
+| Matériel et logistique | `class-etr-materiel.php`, `class-etr-stock-plus.php`, `class-etr-logistique.php`, `class-etr-bons.php`, `class-etr-bon-livraison.php`, `class-etr-fichiers.php` |
+| Notifications | `class-etr-notifications.php` (e-mails), `class-etr-mail.php` (HTML), `class-etr-push.php` (cloche + Web Push ; `types()` liste les types) |
+| Administration WP | `class-etr-admin.php`, `class-etr-admin-ui.php`, `class-etr-apparence.php`, `class-etr-sante.php`, `class-etr-historique.php`, `class-etr-statistiques.php`, `class-etr-pilotage.php` |
+| Autres | `class-etr-pdf.php` (PDF sans dépendance), `assets/js/*` (dont `sw*.js`), `assets/css/*`, `templates/*` |
+
+## Conventions du code
+- Classes `ETR_*` (statiques, `init()` qui branche les hooks, appelé depuis `espace-traiteur.php`), fonctions `etr_*`, options et métadonnées `etr_*` / `_etr_*`. Fichiers `class-etr-*.php` chargés par `require_once` dans `espace-traiteur.php` : **tout nouveau fichier y est ajouté**.
+- Hooks propres : `etr_demande_creee`, `etr_demande_modifiee`, `etr_statut_change`, `etr_gestion_action` (formulaires du bureau, champ `etr_gestion_action`), `etr_traiteur_action` (formulaires du traiteur, champ `etr_action`), `etr_gestion_fiche_materiel`, `etr_traiteur_demande_fin`… Liste dans le README (« Personnalisation »).
+- Sécurité (vérifiée par PHPCS sur chaque PR, `.phpcs.xml.dist`) : nonce sur chaque formulaire, entrées nettoyées, sorties échappées (`esc_html`, `esc_url`, `esc_attr`), requêtes SQL préparées, PHP 7.4 (pas de `match`, de propriétés typées, etc.). Droits vérifiés **côté serveur**, jamais seulement par l'affichage.
+- Toute modification d'une commande qui doit rester cohérente passe par `ETR_Operations::sous_verrou( $id, $callback )` ; les contrôles (statut, empreinte, révision) se refont **dans** le verrou.
+- Une fonction **facultative** : l'ajouter dans `ETR_Modules` (`groupes()` pour le libellé et `defauts()` pour l'état), et tester `ETR_Modules::actif( 'cle' )` côté affichage **et** côté traitement.
+- Un changement de données existantes : une étape dans `ETR_Migrations::etapes()` + `ETR_VERSION` à jour.
+- Un nouveau type de notification : l'ajouter dans `ETR_Push::types()` et l'icône dans la boîte (`class-etr-push.php`).
+- Messages après redirection : paramètre `etr_msg` (liste dans `ETR_Frontend::messages()` côté traiteur, `ETR_Gestion` côté bureau).
+
+## Tests
+- `tests/executer.php` : tests unitaires sans WordPress (`php tests/executer.php`) ; autres fichiers `tests/*.php`.
+- `tests/e2e/scenarios/NN-nom.js` : un scénario par fonctionnalité (Chromium sur un vrai WordPress, données neuves à chaque scénario, `donnees.php`). Il y en a 21 ; en ajouter un par fonctionnalité (suivant le numéro).
+- `.github/workflows/tests.yml` : syntaxe PHP 7.4 et 8.3, tests unitaires, PHPCS (sécurité, compatibilité), e2e. Déploiement : `deployer.yml` (à chaque fusion dans `main`).
+
+## Tenir ce fichier à jour (obligatoire)
+À chaque fonctionnalité ou correction notable, **dans la même PR** :
+1. Passer `ETR_VERSION` (en-tête et `define` de `espace-traiteur.php`) au numéro suivant.
+2. Ajouter ou compléter une section de version dans `README.md` (ce que ça fait, en français, côté traiteur et côté bureau).
+3. Mettre à jour ce fichier : « Le plugin en bref », « Carte du code » (nouveau fichier ou nouvelle responsabilité), « Conventions » (nouvelle règle apprise), le nombre de scénarios e2e, et le pense-bête ci-dessous.
+4. Ajouter le scénario e2e et, si une fonction est facultative, l'entrée dans `ETR_Modules`.
+Le README est la source détaillée ; ce fichier en garde l'essentiel pour démarrer vite. Ne pas y recopier le README.
 
 ## Dépôt et PR
 - Branche de travail : celle indiquée par les instructions de la session (une branche `claude/…`). Pas de PR sans demande de l'utilisateur ; une fois une PR fusionnée (squash), repartir de `main` **sans `push -f`** (bloqué) : fusionner `main` dans la branche distante puis pousser normalement.
