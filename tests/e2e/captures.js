@@ -4,10 +4,17 @@
 const { chromium, devices } = require( 'playwright' );
 const { execFileSync } = require( 'child_process' );
 const fs = require( 'fs' );
-const URL = 'http://127.0.0.1:8099', WP = process.env.WP_DIR, OUT = process.env.OUT;
-const php = ( c ) => { const f = OUT + '/tmp.php'; fs.writeFileSync( f, '<?php require ' + JSON.stringify( WP + '/wp-load.php' ) + ';\n' + c ); return execFileSync( 'php', [ f ], { encoding: 'utf8' } ).trim(); };
+const URL = ( process.env.WP_URL || 'http://127.0.0.1:8099' ).replace( /\/$/, '' ), WP = process.env.WP_DIR, OUT = process.env.OUT;
+if ( ! WP || ! OUT ) {
+	console.error( 'WP_DIR (dossier du WordPress de test) et OUT (dossier des captures) sont obligatoires.' );
+	process.exit( 2 );
+}
+fs.mkdirSync( OUT, { recursive: true } );
 ( async () => {
-	const ids = JSON.parse( execFileSync( 'php', [ '-r', 'require ' + JSON.stringify( WP + '/wp-load.php' ) + '; require ' + JSON.stringify( __dirname + '/donnees.php' ) + ';' ], { encoding: 'utf8' } ).trim().split( '\n' ).pop() );
+	// donnees.php affiche les identifiants en JSON ; un avertissement PHP éventuel ne doit pas gêner.
+	const sortie = execFileSync( 'php', [ '-r', 'require ' + JSON.stringify( WP + '/wp-load.php' ) + '; require ' + JSON.stringify( __dirname + '/donnees.php' ) + ';' ], { encoding: 'utf8' } );
+	const ligne = sortie.split( '\n' ).reverse().find( ( l ) => l.trim().startsWith( '{' ) );
+	const ids = JSON.parse( ligne );
 	const id = ids.demandes.validee;
 	const nav = await chromium.launch();
 	const connect = async ( login, mdp, espace, tel ) => {
