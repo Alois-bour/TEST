@@ -73,6 +73,7 @@ class ETR_Push {
 		$types = array(
 			'nouvelle'         => array( 'bureau', __( 'Nouvelle demande d’un traiteur', 'espace-traiteur' ) ),
 			'modifiee'         => array( 'bureau', __( 'Demande modifiée par un traiteur', 'espace-traiteur' ) ),
+			'modif_demandee'   => array( 'bureau', __( 'Modification demandée par un traiteur (commande validée)', 'espace-traiteur' ) ),
 			'annulee_traiteur' => array( 'bureau', __( 'Demande annulée par un traiteur', 'espace-traiteur' ) ),
 			'livree'           => array( 'bureau', __( 'Commande livrée et signée', 'espace-traiteur' ) ),
 			'reprise'          => array( 'bureau', __( 'Matériel repris (avec ou sans écarts)', 'espace-traiteur' ) ),
@@ -818,6 +819,7 @@ class ETR_Push {
 			'releve'           => 'alerte',
 			'dates'            => 'calendrier',
 			'ajustee'          => 'alerte',
+			'modif_demandee'   => 'alerte',
 		);
 		echo '<section class="etr-panneau etr-boite" aria-labelledby="etr-boite-titre"><h2 class="etr-panneau__titre" id="etr-boite-titre">' . esc_html__( 'Récentes', 'espace-traiteur' ) . '</h2>';
 		if ( ! $boite ) {

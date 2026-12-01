@@ -1271,6 +1271,7 @@ class ETR_Gestion {
 			'dates'      => __( 'Dates enregistrées : le traiteur est prévenu.', 'espace-traiteur' ),
 			'devis_envoye' => __( 'Devis envoyé au traiteur.', 'espace-traiteur' ),
 			'commande_ajustee' => __( 'Commande modifiée : le traiteur est prévenu, la préparation est à revoir.', 'espace-traiteur' ),
+			'modif_refusee' => __( 'Demande de modification refusée : le traiteur est prévenu.', 'espace-traiteur' ),
 			'releve_envoye' => __( 'Relevé de casse et de manquants envoyé au traiteur.', 'espace-traiteur' ),
 		);
 		$alertes = array(
