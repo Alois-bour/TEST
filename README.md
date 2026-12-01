@@ -139,6 +139,13 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Fiche d'une demande dans WordPress** (3.12.1) : un **résumé en tête** (statut, numéro, traiteur et e-mail, date de l'événement avec « dans 6 jours », livraison, reprise, nombre d'articles) et un bouton **« Ouvrir dans l'application »** ; la boîte « Publier » devient **« Enregistrer »** (sans statut de publication, visibilité ni date, qui n'ont pas de sens pour une demande) ; le champ titre s'appelle « Nom de l'événement ». La colonne « Date » des Packs disparaît aussi.
 - **Traiteurs et Catégories** (3.12.2) : « Traiteurs » et « Catégories » rejoignent le bandeau et y sont repérés ; sur Traiteurs, le formulaire d'ajout est replié (bouton « Ajouter un traiteur » en haut, déplié automatiquement après une erreur) et en deux colonnes ; sur Catégories, le menu de gauche reste déplié sur « Catégories ».
 
+### Le traiteur demande une modification (3.14.0)
+
+- **Espace traiteur › commande validée › « Modifier ma commande »** : le traiteur change des quantités (0 pour retirer un article) et ajoute une précision, puis envoie sa demande. Il peut la corriger tant qu'elle n'a pas été traitée.
+- **Bureau** : alerte « Modification demandée » (cloche, iPhone, e-mail de l'équipe) et encadré sur la fiche › Matériel avec le détail. **Accepter et appliquer** reprend « Modifier la commande » (disponibilité vérifiée, préparation conservée, devis renvoyé au choix, traiteur prévenu) ; **Refuser** prévient le traiteur, avec un message facultatif.
+- Fonction activable : *Espace traiteur › Fonctions › Le traiteur informé en direct › Demander une modification d'une commande validée* (activée par défaut). Désactivée, le bloc disparaît côté traiteur ; une demande déjà envoyée reste traitable par le bureau.
+- Une demande ne s'applique que si la commande n'a pas changé depuis ; sinon le bureau la modifie à la main ou refuse. Tout est noté dans l'historique.
+
 ### Modifier une commande validée (3.11.0)
 
 - **Fiche d'une demande validée › Matériel › « Modifier la commande »** (bureau) : changer une quantité, retirer un article (quantité 0) ou en ajouter un, sans repasser la demande « en attente ».

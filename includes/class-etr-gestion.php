@@ -1271,6 +1271,7 @@ class ETR_Gestion {
 			'dates'      => __( 'Dates enregistrées : le traiteur est prévenu.', 'espace-traiteur' ),
 			'devis_envoye' => __( 'Devis envoyé au traiteur.', 'espace-traiteur' ),
 			'commande_ajustee' => __( 'Commande modifiée : le traiteur est prévenu, la préparation est à revoir.', 'espace-traiteur' ),
+			'modif_refusee' => __( 'Demande de modification refusée : le traiteur est prévenu.', 'espace-traiteur' ),
 			'releve_envoye' => __( 'Relevé de casse et de manquants envoyé au traiteur.', 'espace-traiteur' ),
 		);
 		$alertes = array(
@@ -1279,6 +1280,7 @@ class ETR_Gestion {
 			'membre_cree_sans_mail' => __( 'Personne ajoutée, mais l’e-mail d’invitation n’est pas parti. Vérifiez la configuration des e-mails du site, puis renvoyez l’invitation depuis la liste.', 'espace-traiteur' ),
 			'roles_vides'    => __( 'Une personne doit garder au moins un rôle. Pour lui fermer l’application, utilisez « Retirer l’accès ».', 'espace-traiteur' ),
 			'dates_erreur'   => __( 'Dates non enregistrées.', 'espace-traiteur' ),
+			'modif_changee' => __( 'Le traiteur a modifié sa demande entre-temps : relisez-la avant de répondre.', 'espace-traiteur' ),
 			'ajustement_erreur' => __( 'Commande non modifiée.', 'espace-traiteur' ),
 			'stripe_erreur'  => __( 'Opération Stripe non effectuée.', 'espace-traiteur' ),
 			'ordre_impossible' => __( 'Optimisation impossible : adresse de départ introuvable (Espace traiteur › Fonctions › Estimation de la livraison).', 'espace-traiteur' ),

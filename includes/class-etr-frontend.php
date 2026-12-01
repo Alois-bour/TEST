@@ -804,9 +804,15 @@ class ETR_Frontend {
 			'creee'   => __( 'Votre demande a bien été envoyée. Vous serez prévenu par e-mail de son traitement.', 'espace-traiteur' ),
 			'modifiee' => __( 'Votre demande a bien été modifiée.', 'espace-traiteur' ),
 			'annulee' => __( 'Votre demande a été annulée.', 'espace-traiteur' ),
+			'modif_demandee' => __( 'Votre demande de modification est envoyée. Nous vous répondons rapidement.', 'espace-traiteur' ),
 		);
 		$infos = array(
 			'plus_modifiable' => __( 'Cette demande a été traitée par notre équipe entre-temps : elle ne peut plus être modifiée. Écrivez-nous pour tout changement.', 'espace-traiteur' ),
+			'modif_vide'      => __( 'Rien à envoyer : changez une quantité ou écrivez-nous une précision.', 'espace-traiteur' ),
+			'modif_vide_commande' => __( 'Vous ne pouvez pas tout retirer ici. Pour annuler la commande, écrivez-nous par message.', 'espace-traiteur' ),
+			'modif_perimee'   => __( 'La commande a été modifiée par notre équipe pendant que vous prépariez votre demande : vérifiez les quantités ci-dessous, puis renvoyez-la.', 'espace-traiteur' ),
+			'modif_occupee'   => __( 'Un autre enregistrement est en cours sur cette commande. Réessayez dans un instant.', 'espace-traiteur' ),
+			'modif_impossible' => __( 'Cette commande n’est plus modifiable de cette façon. Écrivez-nous pour tout changement.', 'espace-traiteur' ),
 			'devis_change'    => __( 'Le devis a été mis à jour entre-temps : relisez la nouvelle version avant de l’accepter.', 'espace-traiteur' ),
 		);
 		if ( isset( $textes[ $msg ] ) && ! self::$erreurs ) {
