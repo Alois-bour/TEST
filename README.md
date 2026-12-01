@@ -631,38 +631,81 @@ Les articles complets sont classés par nombre de demandes actives, présentes o
 ## Structure
 
 ```
-espace-traiteur.php                 Fichier principal
-includes/functions.php              Fonctions utilitaires, disponibilités
-includes/catalogue.php              Catalogue : produits WooCommerce ou catalogue interne
-includes/class-etr-installer.php    Activation, rôle, page, catégories
-includes/class-etr-post-types.php   Types de contenus (demandes, catalogue, catégories)
-includes/class-etr-access.php       Accès : traiteurs tenus hors de wp-admin, WooCommerce et API
-includes/class-etr-comptes.php      Connexion, mot de passe oublié, choix du mot de passe
-includes/class-etr-traiteurs.php    Page « Traiteurs » : création, invitation, désactivation
-includes/class-etr-equipe.php       Rôles de l'équipe (bureau, préparateur, livreur), page Équipe
-includes/class-etr-equipe-acces.php Connexion, mot de passe oublié et choix du mot de passe dans l'application
-includes/class-etr-pwa.php          Application installable : manifeste, service worker, hors ligne
-includes/class-etr-admin.php        Écrans d'administration
-includes/class-etr-frontend.php     Espace traiteur (shortcode)
-includes/class-etr-gestion.php      Espace de gestion de l'équipe (/gestion-traiteur/)
-includes/class-etr-notifications.php E-mails
-includes/class-etr-historique.php   Historique des demandes
-includes/class-etr-bons.php         Bons de préparation et de retour imprimables
-assets/css/espace-traiteur.css      Styles
-assets/css/gestion.css              Styles de l'espace de gestion
-assets/js/espace-traiteur.js        Mise à jour des disponibilités selon les dates
-assets/js/connexion.js              Écran de connexion (afficher le mot de passe, envoi)
-assets/js/app.js                    Application : service worker, aide à l'installation sur iPhone
-assets/js/sw.js                     Service worker (servi par ETR_PWA)
-assets/img/app-icone-*.png          Icônes de secours de l'application
-assets/js/admin-reglages.js         Choix du logo et de la photo dans la médiathèque
-includes/class-etr-migrations.php   Migrations de la base après mise à jour
-includes/class-etr-cli.php          Commandes WP-CLI (wp espace-traiteur …)
-templates/connexion.php             Gabarit plein écran (connexion et espace connecté)
-templates/gestion.php               Gabarit plein écran de l'espace de gestion
-.github/workflows/deployer.yml      Déploiement automatique (GitHub Actions)
-docs/DEPLOIEMENT.md                 Mise en place du déploiement, retour arrière
-uninstall.php                       Nettoyage à la désinstallation
+espace-traiteur.php                       Fichier principal : version (`ETR_VERSION`), chargement des classes, démarrage
+uninstall.php                             Nettoyage à la désinstallation
+
+includes/functions.php                    Fonctions utilitaires : statuts, dates, lignes d'une demande, disponibilités, droits
+includes/catalogue.php                    Catalogue : produits WooCommerce ou catalogue interne
+includes/class-etr-post-types.php         Types de contenus (demandes, catalogue, catégories)
+includes/class-etr-installer.php          Activation, rôles, page, catégories
+includes/class-etr-migrations.php         Migrations de la base après mise à jour
+includes/class-etr-modules.php            Fonctions activables (Espace traiteur › Fonctions)
+includes/class-etr-cli.php                Commandes WP-CLI (`wp espace-traiteur …`)
+
+includes/class-etr-access.php             Accès : traiteurs tenus hors de wp-admin, WooCommerce et API
+includes/class-etr-comptes.php            Comptes traiteurs : connexion, mot de passe oublié, choix du mot de passe
+includes/class-etr-traiteurs.php          Page « Traiteurs » : création, invitation, désactivation
+includes/class-etr-equipe.php             Rôles de l'équipe (bureau, préparateur, livreur), page Équipe
+includes/class-etr-equipe-acces.php       Connexion et mot de passe dans l'application de l'équipe
+includes/class-etr-cles-acces.php         Connexion par Face ID / Touch ID (clés d'accès)
+includes/class-etr-journal-liens.php      Journal des liens « choisir mon mot de passe »
+includes/class-etr-rgpd.php               Export et effacement des données d'un traiteur
+
+includes/class-etr-frontend.php           Espace traiteur (shortcode) : demande, modification, suivi
+includes/class-etr-traiteur-direct.php    Le traiteur informé en direct : messages, « en route », commander à nouveau
+includes/class-etr-traiteur-plus.php      Espace traiteur : fonctions activables (packs, suggestions, avis, disponibilités…)
+includes/class-etr-confirmation.php       Page « Confirmer ma commande » (devis, contrat, acompte)
+
+includes/class-etr-gestion.php            Application de l'équipe (`/gestion-traiteur/`)
+includes/gestion/trait-*.php              Un fichier par écran de l'application : tableau, demandes, planning, catalogue, traiteurs, équipe, exports
+includes/class-etr-fiche.php              Fiche d'une demande : onglets, prochaine étape, finances
+includes/class-etr-parcours.php           Parcours d'une demande en sept étapes
+includes/class-etr-terrain.php            Écrans du terrain : tournée, préparation, retours
+includes/class-etr-operations.php         Opérations du terrain : préparation, colis, scans, livraison, reprise, verrou de commande
+includes/class-etr-ajustement.php         Modifier une commande validée (bureau) et demande de modification du traiteur
+includes/class-etr-pwa.php                Application installable : manifeste, service worker, hors ligne
+
+includes/class-etr-devis.php              Devis PDF, acompte, casse
+includes/class-etr-contrat.php            Contrat de location signé en ligne
+includes/class-etr-facture.php            Facture finale numérotée, export comptable
+includes/class-etr-finances.php           Écran « Finances » du bureau
+includes/class-etr-stripe.php             Paiements Stripe : acompte, solde, caution
+includes/class-etr-stripe-simulation.php  Paiement en ligne : mode simulation sans compte Stripe
+includes/class-etr-relances.php           Relances automatiques
+includes/class-etr-estimation.php         Estimation du prix de la livraison
+
+includes/class-etr-materiel.php           Matériel et planning : dates déplaçables, matériel en réparation
+includes/class-etr-stock-plus.php         Stock : inventaire, historique de casse, alertes de stock bas
+includes/class-etr-logistique.php         Logistique : volume du camion, créneaux, tournée optimisée
+includes/class-etr-bons.php               Bons de préparation et de retour imprimables
+includes/class-etr-bon-livraison.php      Bon de livraison signé (PDF)
+includes/class-etr-fichiers.php           Fichiers privés : photos et signatures
+includes/class-etr-pdf.php                Générateur de PDF sans dépendance
+
+includes/class-etr-notifications.php      E-mails
+includes/class-etr-mail.php               E-mails mis en page (HTML)
+includes/class-etr-push.php               Cloche et notifications sur téléphone (Web Push)
+includes/class-etr-historique.php         Historique des demandes
+
+includes/class-etr-admin.php              Administration WordPress : demandes, catalogue
+includes/class-etr-admin-ui.php           Administration WordPress : bandeau, onglets, cartes
+includes/class-etr-apparence.php          Couleurs réglables
+includes/class-etr-sante.php              Page « Santé de l'extension »
+includes/class-etr-statistiques.php       Calculs des statistiques
+includes/class-etr-pilotage.php           Statistiques du terrain
+
+templates/connexion.php                   Gabarit plein écran (connexion et espace connecté)
+templates/gestion.php                     Gabarit plein écran de l'application de l'équipe
+assets/css/                               `espace-traiteur.css` (espace traiteur), `gestion.css` (application), `admin-ui.css` (administration)
+assets/js/                                Scripts par écran (`gestion.js`, `terrain.js`, `espace-traiteur.js`, `connexion.js`, `contrat.js`, `notifications.js`…) et service workers (`sw.js`, `sw-traiteur.js`)
+assets/vendor/                            `jsqr` et `qrcode-generator` (scan et étiquettes QR), avec leurs licences
+assets/img/                               Icônes de secours de l'application
+
+tests/executer.php                        Tests unitaires sans WordPress (avec `bootstrap.php`)
+tests/e2e/                                Tests de bout en bout : `scenarios/NN-*.js`, `donnees.php`, `lancer.js`, `installer.sh`, `captures.js`
+docs/                                     `DEPLOIEMENT.md` (mise en place, retour arrière), `AUDIT-SECURITE.md`
+.github/workflows/                        `tests.yml` (tests sur chaque PR), `deployer.yml` (déploiement à chaque fusion dans `main`)
+CLAUDE.md                                 Résumé pour l'assistant de code : plugin en bref, carte, conventions
 ```
 
 ## Déploiement et mises à jour
@@ -673,4 +716,4 @@ uninstall.php                       Nettoyage à la désinstallation
 
 ## Limites actuelles / pistes
 
-- L'équipe ne peut pas encore modifier les quantités d'une demande depuis l'admin (elle répond via le message).
+- Dans l'**administration WordPress**, l'équipe ne modifie pas les quantités d'une demande (elle répond via le message). Elle le fait dans l'application : *fiche d'une commande validée › Matériel › « Modifier la commande »* (3.11.0), ou en acceptant la demande de modification du traiteur (3.14.0).
