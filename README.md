@@ -143,6 +143,7 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 
 - **Espace traiteur › commande validée › « Modifier ma commande »** : le traiteur change des quantités (0 pour retirer un article) et ajoute une précision, puis envoie sa demande. Il peut la corriger tant qu'elle n'a pas été traitée.
 - **Bureau** : alerte « Modification demandée » (cloche, iPhone, e-mail de l'équipe) et encadré sur la fiche › Matériel avec le détail. **Accepter et appliquer** reprend « Modifier la commande » (disponibilité vérifiée, préparation conservée, devis renvoyé au choix, traiteur prévenu) ; **Refuser** prévient le traiteur, avec un message facultatif.
+- Fonction activable : *Espace traiteur › Fonctions › Le traiteur informé en direct › Demander une modification d'une commande validée* (activée par défaut). Désactivée, le bloc disparaît côté traiteur ; une demande déjà envoyée reste traitable par le bureau.
 - Une demande ne s'applique que si la commande n'a pas changé depuis ; sinon le bureau la modifie à la main ou refuse. Tout est noté dans l'historique.
 
 ### Modifier une commande validée (3.11.0)

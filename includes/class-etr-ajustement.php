@@ -318,7 +318,7 @@ class ETR_Ajustement {
 	 * @param int $id Demande.
 	 */
 	public static function panneau_traiteur( $id ) {
-		if ( 'validee' !== etr_get_statut( $id ) || ! etr_peut_voir_demande( $id ) ) {
+		if ( ! ETR_Modules::actif( 'modif_traiteur' ) || 'validee' !== etr_get_statut( $id ) || ! etr_peut_voir_demande( $id ) ) {
 			return;
 		}
 		$lignes  = etr_get_lignes( $id );
@@ -357,7 +357,7 @@ class ETR_Ajustement {
 	 * @param string $action Action du formulaire.
 	 */
 	public static function action_traiteur( $action ) {
-		if ( 'demander_modification' !== $action ) {
+		if ( 'demander_modification' !== $action || ! ETR_Modules::actif( 'modif_traiteur' ) ) {
 			return;
 		}
 		$id = isset( $_POST['demande_id'] ) ? absint( $_POST['demande_id'] ) : 0;
