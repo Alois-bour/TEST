@@ -139,6 +139,24 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Fiche d'une demande dans WordPress** (3.12.1) : un **résumé en tête** (statut, numéro, traiteur et e-mail, date de l'événement avec « dans 6 jours », livraison, reprise, nombre d'articles) et un bouton **« Ouvrir dans l'application »** ; la boîte « Publier » devient **« Enregistrer »** (sans statut de publication, visibilité ni date, qui n'ont pas de sens pour une demande) ; le champ titre s'appelle « Nom de l'événement ». La colonne « Date » des Packs disparaît aussi.
 - **Traiteurs et Catégories** (3.12.2) : « Traiteurs » et « Catégories » rejoignent le bandeau et y sont repérés ; sur Traiteurs, le formulaire d'ajout est replié (bouton « Ajouter un traiteur » en haut, déplié automatiquement après une erreur) et en deux colonnes ; sur Catégories, le menu de gauche reste déplié sur « Catégories ».
 
+### Statuts et parcours remis d'équerre (3.15.0)
+
+- **Le statut ne se choisit plus n'importe comment.** Le panneau Statut de l'application et le sélecteur de l'administration WordPress ne proposent que le statut actuel et ses suites possibles :
+
+  | Statut actuel | Suites possibles |
+  |---|---|
+  | En attente | Validée, Refusée, Annulée |
+  | Validée | En attente, Annulée |
+  | Refusée, Annulée | En attente, Validée |
+  | Livrée | Clôturée |
+  | Clôturée | Livrée (réouverture) |
+
+  « Livrée » et « Clôturée » viennent de la **livraison signée** et de la **reprise** faites dans l'application ; une demande ne passe plus « Livrée » sans livraison, ni « Clôturée » sans reprise (avant, la frise cochait alors des étapes jamais faites). Même un envoi forcé est refusé côté serveur, avec la raison. Les enchaînements se règlent par le filtre `etr_transitions_statut`.
+- **Matériel vérifié à la réouverture.** Rouvrir une demande refusée ou annulée (en attente ou validée) réserve de nouveau le matériel : si une quantité manque sur ces dates, le changement est refusé et les articles en cause sont nommés.
+- **La frise ne recule plus.** Quand le terrain a commencé (préparation, chargement, livraison) et que l'accord du traiteur est à refaire (commande modifiée, devis à accepter de nouveau, contrat à signer de nouveau), l'étape « Confirmée » reste cochée avec « Accord à refaire : … » et une alerte s'affiche sur la fiche pour toute l'équipe, au lieu de ramener l'étape courante en arrière.
+- **Parcours de sept à neuf étapes** selon les fonctions : *Confirmée* (devis, contrat ou acompte activés) et *Facturée* (facture activée) s'ajoutent à Reçue, Validée, Préparée, Chargée, Livrée, Reprise, Clôturée (voir 3.5.0).
+- Test unitaire des enchaînements et scénario e2e `22-enchainement-statuts`.
+
 ### Le traiteur demande une modification (3.14.0)
 
 - **Espace traiteur › commande validée › « Modifier ma commande »** : le traiteur change des quantités (0 pour retirer un article) et ajoute une précision, puis envoie sa demande. Il peut la corriger tant qu'elle n'a pas été traitée.
@@ -323,7 +341,7 @@ Revue faite avec le skill UI/UX Pro Max : 28 écrans des quatre rôles, sur iPho
 
 ### Parcours clair dans l'application de l'équipe (3.3.0)
 
-- **Parcours en sept étapes** en tête de chaque fiche : Reçue → Validée → Préparée → Chargée → Livrée → Reprise → Clôturée, chaque étape cochée avec sa date ou son état (« 0 / 255 articles », « 2 / 3 colis scannés », « prévue demain »).
+- **Parcours en sept étapes** (neuf avec la confirmation et la facture, voir 3.5.0) en tête de chaque fiche : Reçue → Validée → Préparée → Chargée → Livrée → Reprise → Clôturée, chaque étape cochée avec sa date ou son état (« 0 / 255 articles », « 2 / 3 colis scannés », « prévue demain »).
 - **« À vous de jouer »** : sous la frise, une seule carte dit à la personne connectée ce qu'elle doit faire maintenant, avec le bon bouton — bureau : « Valider la demande » ou « Refuser » (message au traiteur, confirmation), puis « Clôturer la demande » après une reprise avec écarts, puis « Établir la facture » ; préparateur : « Commencer / Continuer la préparation » ; livreur : « Scanner le chargement », « Livrer », « Reprendre le matériel ». Quand c'est à quelqu'un d'autre : « En attente : la préparation », « le livreur »… Le reste à faire du bureau (devis, acompte, incidents…) est listé dessous (« Aussi à faire ») ; le choix libre du statut reste dans « Changer le statut ».
 - **Dans l'ordre** : « Livrer » n'est proposé qu'une fois la commande prête (« Pas encore prête » sinon ; le bureau garde « Livrer quand même », avec confirmation, et l'écran de livraison prévient). Une commande prête dont les colis ne sont pas tous scannés propose d'abord « Charger les colis ».
 - **Accueil par métier** : le préparateur arrive sur « À préparer » (en retard, pour aujourd'hui, pour demain, plus tard ; barre de progression ; « Commencer », « Continuer » ; puis « Prêtes, à charger »), avec une pastille pour aujourd'hui et demain ; le livreur sur sa tournée, où chaque arrêt montre « Préparée › Chargée › Livrée » ; le bureau voit en haut de l'accueil les demandes par étape (À valider, À préparer, À charger et livrer, Chez le traiteur, À clôturer), chaque case ouvre la liste filtrée.

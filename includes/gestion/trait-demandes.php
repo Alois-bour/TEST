@@ -428,11 +428,19 @@ trait ETR_Gestion_Demandes {
 		echo '<input type="hidden" name="etr_gestion_action" value="decision"><input type="hidden" name="demande_id" value="' . (int) $id . '">';
 		echo '<fieldset><legend class="etr-panneau__titre">' . esc_html__( 'Statut', 'espace-traiteur' ) . '</legend>';
 		echo '<div class="etr-decision__choix">';
+		$permis = array_merge( array( $statut ), etr_transitions_statut( $statut ) ); // Le statut actuel et ses suites possibles.
 		foreach ( etr_statuts() as $cle => $libelle ) {
+			if ( ! in_array( $cle, $permis, true ) ) {
+				continue;
+			}
 			echo '<label class="etr-decision__option etr-decision__option--' . esc_attr( $cle ) . '"><input type="radio" name="etr_statut" value="' . esc_attr( $cle ) . '"' . checked( $statut, $cle, false ) . '>';
 			echo '<span class="etr-decision__puce" aria-hidden="true"></span><span><strong>' . esc_html( $libelle ) . '</strong><small>' . esc_html( isset( $aides[ $cle ] ) ? $aides[ $cle ] : '' ) . '</small></span></label>';
 		}
-		echo '</div></fieldset>';
+		echo '</div>';
+		if ( in_array( $statut, array( 'validee', 'livree' ), true ) ) {
+			echo '<p class="etr-muted">' . esc_html__( 'La livraison et la reprise se font depuis l’application (livrer, reprendre le matériel) : le statut suit tout seul.', 'espace-traiteur' ) . '</p>';
+		}
+		echo '</fieldset>';
 		if ( 'en_attente' === $statut && ETR_Modules::actif( 'devis' ) && ! ETR_Devis::devis( $id ) ) {
 			echo '<label class="etr-case etr-decision__devis"><input type="checkbox" name="etr_devis" value="1" checked><span>' . esc_html__( 'En validant, envoyer aussi le devis (un seul e-mail au traiteur)', 'espace-traiteur' ) . '</span></label>';
 		}

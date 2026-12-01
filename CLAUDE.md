@@ -6,7 +6,7 @@ Plugin WordPress **« Espace Traiteur »** pour Maison Anamé (location de maté
 - **Traiteur** (espace `/espace-traiteur/`, shortcode `[espace_traiteur]`, installable sur iPhone) : demande du matériel pour un événement (dates de livraison et de reprise, disponibilités), modifie sa demande tant qu'elle est « en attente », la suit, accepte le devis, signe le contrat, paie l'acompte, échange par messages, reçoit des notifications (cloche, e-mail, iPhone). Un traiteur n'a **aucun accès à WordPress** (`ETR_Access`).
 - **Équipe** (application `/gestion-traiteur/`, installable) : rôles **Bureau** (tout : décisions, prix, devis, factures, équipe), **Préparateur** (préparation, colis, étiquettes QR) et **Livreur** (tournées, signature, photos, reprise). Une personne peut cumuler des rôles ; les droits sont vérifiés côté serveur.
 - **Administration WordPress** : demandes, catalogue (produits WooCommerce repris tels quels si WooCommerce est actif, sinon catalogue interne), traiteurs, réglages, santé.
-- **Statuts d'une demande** (`etr_statuts()`) : `en_attente`, `validee`, `refusee`, `livree`, `cloturee`, `annulee`. La préparation, les colis, la tournée et la reprise sont des étapes du parcours (`ETR_Parcours`, `ETR_Operations`), pas des statuts. Une commande **validée** se modifie ensuite de deux façons : le bureau « Modifier la commande » (3.11.0), ou le traiteur « Demander une modification » que le bureau accepte ou refuse (3.14.0).
+- **Statuts d'une demande** (`etr_statuts()`) : `en_attente`, `validee`, `refusee`, `livree`, `cloturee`, `annulee`. La préparation, les colis, la tournée et la reprise sont des étapes du parcours (`ETR_Parcours`, de 7 à 9 étapes selon les fonctions : *Confirmée* et *Facturée* sont facultatives), pas des statuts. **Enchaînements** : `etr_transitions_statut()` (table, filtre `etr_transitions_statut`) et `etr_verifier_transition()` (stock vérifié à la réouverture) ; « Livrée » et « Clôturée » ne se choisissent pas à la main, elles viennent de la livraison et de la reprise (`ETR_Operations` via `etr_changer_statut()`, qui reste interne et sans contrôle). Une commande **validée** se modifie ensuite de deux façons : le bureau « Modifier la commande » (3.11.0), ou le traiteur « Demander une modification » que le bureau accepte ou refuse (3.14.0).
 - **Fonctions activables** (*Espace traiteur › Fonctions*, `ETR_Modules`) : devis PDF, acompte et caution, contrat signé, casse facturée, relances, facture finale, export comptable, paiement Stripe (mode simulation sans compte), messages, notifications iPhone du traiteur, créneaux, tournée optimisée, volume du camion, inventaire, avis… Chacune a un défaut (activée ou non) et ne montre rien quand elle est désactivée.
 
 ## Carte du code
@@ -31,11 +31,12 @@ Plugin WordPress **« Espace Traiteur »** pour Maison Anamé (location de maté
 - Une fonction **facultative** : l'ajouter dans `ETR_Modules` (`groupes()` pour le libellé et `defauts()` pour l'état), et tester `ETR_Modules::actif( 'cle' )` côté affichage **et** côté traitement.
 - Un changement de données existantes : une étape dans `ETR_Migrations::etapes()` + `ETR_VERSION` à jour.
 - Un nouveau type de notification : l'ajouter dans `ETR_Push::types()` et l'icône dans la boîte (`class-etr-push.php`).
+- Un changement de statut manuel passe par `ETR_Admin::appliquer_decision()` (refus : `ETR_Admin::$refus_statut`) ; un nouveau flux automatique utilise `etr_changer_statut()`. Éviter d'écrire `_etr_statut` à la main (seules la création et l'annulation par le traiteur le font) : les tests, eux, le posent directement pour préparer un état.
 - Messages après redirection : paramètre `etr_msg` (liste dans `ETR_Frontend::messages()` côté traiteur, `ETR_Gestion` côté bureau).
 
 ## Tests
 - `tests/executer.php` : tests unitaires sans WordPress (`php tests/executer.php`) ; autres fichiers `tests/*.php`.
-- `tests/e2e/scenarios/NN-nom.js` : un scénario par fonctionnalité (Chromium sur un vrai WordPress, données neuves à chaque scénario, `donnees.php`). Il y en a 21 ; en ajouter un par fonctionnalité (suivant le numéro).
+- `tests/e2e/scenarios/NN-nom.js` : un scénario par fonctionnalité (Chromium sur un vrai WordPress, données neuves à chaque scénario, `donnees.php`). Il y en a 22 ; en ajouter un par fonctionnalité (suivant le numéro).
 - `.github/workflows/tests.yml` : syntaxe PHP 7.4 et 8.3, tests unitaires, PHPCS (sécurité, compatibilité), e2e. Déploiement : `deployer.yml` (à chaque fusion dans `main`).
 
 ## Tenir ce fichier à jour (obligatoire)

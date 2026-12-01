@@ -13,9 +13,17 @@ defined( 'ABSPATH' ) || exit;
 class ETR_Admin {
 
 	/**
+	 * Raison du dernier refus de changement de statut (pendant la requête), ou ''.
+	 *
+	 * @var string
+	 */
+	public static $refus_statut = '';
+
+	/**
 	 * Hooks.
 	 */
 	public static function init() {
+		add_action( 'admin_notices', array( __CLASS__, 'avis_statut_refuse' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'admin_init', array( __CLASS__, 'enregistrer_reglages' ) );
 		add_action( 'admin_post_etr_test_mail', array( __CLASS__, 'envoyer_mail_test' ) );
@@ -889,7 +897,11 @@ class ETR_Admin {
 		$statut = etr_get_statut( $post->ID );
 		echo '<p><label for="etr_statut"><strong>' . esc_html__( 'Statut', 'espace-traiteur' ) . '</strong></label><br>';
 		echo '<select name="etr_statut" id="etr_statut" class="widefat">';
+		$permis = array_merge( array( $statut ), etr_transitions_statut( $statut ) ); // Le statut actuel et ses suites possibles.
 		foreach ( etr_statuts() as $slug => $label ) {
+			if ( ! in_array( $slug, $permis, true ) ) {
+				continue;
+			}
 			printf( '<option value="%s"%s>%s</option>', esc_attr( $slug ), selected( $statut, $slug, false ), esc_html( $label ) );
 		}
 		echo '</select></p>';
@@ -900,6 +912,18 @@ class ETR_Admin {
 		echo '<p><label for="etr_remise_pct"><strong>' . esc_html__( 'Remise (%)', 'espace-traiteur' ) . '</strong></label><br><input type="text" inputmode="decimal" name="etr_remise_pct" id="etr_remise_pct" class="widefat" value="' . esc_attr( $tarif['remise_pct'] ? (string) $tarif['remise_pct'] : '' ) . '" placeholder="0"></p>';
 		echo '<p><label for="etr_frais_livraison"><strong>' . esc_html__( 'Livraison et reprise (€)', 'espace-traiteur' ) . '</strong></label><br><input type="text" inputmode="decimal" name="etr_frais_livraison" id="etr_frais_livraison" class="widefat" value="' . esc_attr( null === $tarif['livraison'] ? '' : (string) $tarif['livraison'] ) . '"></p>';
 		echo '<p class="description">' . esc_html__( 'Ajoutés au prix final indicatif. Livraison vide = non chiffrée, 0 = offerte.', 'espace-traiteur' ) . '</p>';
+	}
+
+	/**
+	 * Avis après un changement de statut refusé (administration WordPress).
+	 */
+	public static function avis_statut_refuse() {
+		$raison = get_transient( 'etr_statut_refuse_' . get_current_user_id() );
+		if ( ! $raison || ! isset( $_GET['post'] ) || 'etr_demande' !== get_post_type( absint( $_GET['post'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- lecture seule.
+			return;
+		}
+		delete_transient( 'etr_statut_refuse_' . get_current_user_id() );
+		echo '<div class="notice notice-error"><p><strong>' . esc_html__( 'Statut non modifié.', 'espace-traiteur' ) . '</strong> ' . esc_html( $raison ) . '</p></div>';
 	}
 
 	/**
@@ -990,6 +1014,13 @@ class ETR_Admin {
 	public static function appliquer_decision( $post_id, $statut, $reponse ) {
 		$ancien           = etr_get_statut( $post_id );
 		$nouveau          = array_key_exists( $statut, etr_statuts() ) ? $statut : $ancien;
+		self::$refus_statut = '';
+		$verif            = etr_verifier_transition( $post_id, $nouveau );
+		if ( is_wp_error( $verif ) ) {
+			$nouveau            = $ancien; // Enchaînement impossible ou matériel manquant : le statut ne bouge pas.
+			self::$refus_statut = $verif->get_error_message();
+			set_transient( 'etr_statut_refuse_' . get_current_user_id(), self::$refus_statut, 60 );
+		}
 		$ancienne_reponse = (string) get_post_meta( $post_id, '_etr_reponse', true );
 
 		update_post_meta( $post_id, '_etr_reponse', $reponse );

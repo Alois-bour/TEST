@@ -242,6 +242,10 @@ class ETR_Gestion {
 		ETR_Notifications::$avec_devis = $devis;
 		$change = ETR_Admin::appliquer_decision( $id, $statut, $reponse );
 		ETR_Notifications::$avec_devis = false;
+		if ( '' !== ETR_Admin::$refus_statut ) {
+			wp_safe_redirect( self::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => 'statut_refuse' ) ) );
+			exit;
+		}
 		if ( $devis && 'validee' === etr_get_statut( $id ) ) {
 			ETR_Devis::envoyer_devis( $id, $change );
 		}
@@ -1281,6 +1285,7 @@ class ETR_Gestion {
 			'roles_vides'    => __( 'Une personne doit garder au moins un rôle. Pour lui fermer l’application, utilisez « Retirer l’accès ».', 'espace-traiteur' ),
 			'dates_erreur'   => __( 'Dates non enregistrées.', 'espace-traiteur' ),
 			'modif_changee' => __( 'Le traiteur a modifié sa demande entre-temps : relisez-la avant de répondre.', 'espace-traiteur' ),
+			'statut_refuse' => __( 'Statut non modifié.', 'espace-traiteur' ),
 			'ajustement_erreur' => __( 'Commande non modifiée.', 'espace-traiteur' ),
 			'stripe_erreur'  => __( 'Opération Stripe non effectuée.', 'espace-traiteur' ),
 			'ordre_impossible' => __( 'Optimisation impossible : adresse de départ introuvable (Espace traiteur › Fonctions › Estimation de la livraison).', 'espace-traiteur' ),
@@ -1292,6 +1297,9 @@ class ETR_Gestion {
 			if ( in_array( $msg, array( 'dates_erreur', 'stripe_erreur', 'ajustement_erreur' ), true ) ) {
 				$raison = (string) get_transient( 'etr_erreur_dates_' . get_current_user_id() );
 				delete_transient( 'etr_erreur_dates_' . get_current_user_id() );
+			} elseif ( 'statut_refuse' === $msg ) {
+				$raison = (string) get_transient( 'etr_statut_refuse_' . get_current_user_id() );
+				delete_transient( 'etr_statut_refuse_' . get_current_user_id() );
 			}
 			/* translators: %s : message d'erreur technique. */
 			$raison = $raison ? '<br><small>' . esc_html( sprintf( __( 'Raison : %s', 'espace-traiteur' ), $raison ) ) . '</small>' : '';

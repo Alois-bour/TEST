@@ -76,6 +76,16 @@ $chaine = new ReflectionMethod( 'ETR_PDF', 'chaine' );
 $chaine->setAccessible( true );
 verifier( '(a\\(b\\)c\\\\  d)' === $chaine->invoke( null, "a(b)c\\\n d" ), 'parenthèses, barre oblique et retours à la ligne échappés' );
 
+echo "Enchaînement des statuts\n";
+verifier( array( 'validee', 'refusee', 'annulee' ) === etr_transitions_statut( 'en_attente' ), 'en attente : validée, refusée ou annulée' );
+verifier( ! in_array( 'livree', etr_transitions_statut( 'en_attente' ), true ) && ! in_array( 'cloturee', etr_transitions_statut( 'validee' ), true ), 'livrée et clôturée ne se choisissent pas depuis en attente ou validée' );
+verifier( array( 'cloturee' ) === etr_transitions_statut( 'livree' ), 'livrée : clôturée seulement' );
+verifier( array( 'livree' ) === etr_transitions_statut( 'cloturee' ), 'clôturée : réouverture en livrée seulement' );
+verifier( array() === etr_transitions_statut( 'inconnu' ), 'statut inconnu : aucune suite' );
+foreach ( array_keys( etr_statuts() ) as $statut ) {
+	verifier( ! in_array( $statut, etr_transitions_statut( $statut ), true ), 'jamais de transition vers soi-même : ' . $statut );
+}
+
 $echecs = isset( $GLOBALS['etr_test_echecs'] ) ? $GLOBALS['etr_test_echecs'] : array();
 printf( "\n%d vérifications, %d échec(s).\n", $GLOBALS['etr_test_total'], count( $echecs ) );
 exit( $echecs ? 1 : 0 );

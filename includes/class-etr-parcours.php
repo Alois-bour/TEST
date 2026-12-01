@@ -1,8 +1,9 @@
 <?php
 /**
- * Parcours d'une demande dans l'application de l'équipe : sept étapes (reçue, validée, préparée,
- * chargée, livrée, reprise, clôturée), l'étape en cours, et ce que la personne connectée doit
- * faire maintenant selon son rôle (bureau, préparateur, livreur) — ou qui l'on attend.
+ * Parcours d'une demande dans l'application de l'équipe : de sept à neuf étapes (reçue, validée,
+ * confirmée*, préparée, chargée, livrée, reprise, facturée*, clôturée ; * selon les fonctions
+ * activées), l'étape en cours, et ce que la personne connectée doit faire maintenant selon son
+ * rôle (bureau, préparateur, livreur) — ou qui l'on attend.
  *
  * @package EspaceTraiteur
  */
@@ -141,11 +142,18 @@ class ETR_Parcours {
 		$e['recue'] = array( $l['recue'], true, sprintf( __( 'Le %s', 'espace-traiteur' ), get_the_date( 'j M', $id ) ) );
 		$e['validee'] = array( $l['validee'], in_array( $statut, array( 'validee', 'livree', 'cloturee' ), true ), 'en_attente' === $statut ? __( 'À étudier par le bureau', 'espace-traiteur' ) : '' );
 		if ( isset( $l['confirmee'] ) ) {
-			$manques        = 'validee' === $statut ? self::manques( $id ) : array();
+			$manques = 'validee' === $statut ? self::manques( $id ) : array();
+			// Le travail du terrain est commencé : l'étape ne fait plus reculer le parcours. Si l'accord
+			// du traiteur est à refaire (commande modifiée, devis à accepter de nouveau), c'est une alerte.
+			$avance         = $prepa['prete'] || $prepa['prepare'] > 0 || $bilan['sortis'] > 0 || (bool) $livraison;
+			$mots           = implode( ', ', array_map( array( __CLASS__, 'mot_manque' ), array_keys( $manques ) ) );
 			$e['confirmee'] = array(
 				$l['confirmee'],
-				$apres || ( 'validee' === $statut && ! $manques ),
-				$manques ? sprintf( /* translators: %s : devis, contrat, acompte. */ __( 'Attend : %s', 'espace-traiteur' ), implode( ', ', array_map( array( __CLASS__, 'mot_manque' ), array_keys( $manques ) ) ) ) : ( 'validee' === $statut ? __( 'Accord complet', 'espace-traiteur' ) : '' ),
+				$apres || ( 'validee' === $statut && ( ! $manques || $avance ) ),
+				$manques
+					/* translators: %s : devis, contrat, acompte. */
+					? sprintf( $avance ? __( 'Accord à refaire : %s', 'espace-traiteur' ) : __( 'Attend : %s', 'espace-traiteur' ), $mots )
+					: ( 'validee' === $statut ? __( 'Accord complet', 'espace-traiteur' ) : '' ),
 			);
 		}
 		$e['preparee'] = array(
@@ -288,6 +296,10 @@ class ETR_Parcours {
 		// Pas encore confirmée par le traiteur : le bureau s'en occupe ; le terrain voit l'étape
 		// suivante, avec un avertissement (prévenu, pas bloqué).
 		$avertissement = '';
+		if ( 'validee' === $statut && '' !== $etape && 'confirmee' !== $etape && self::avec_confirmation() && self::manques( $id ) ) {
+			// Le terrain a commencé mais l'accord du traiteur est à refaire : alerte pour tous, sans reculer.
+			$avertissement = sprintf( /* translators: %s : ce qui manque. */ __( 'Accord du traiteur à refaire (%s).', 'espace-traiteur' ), implode( ', ', self::manques( $id ) ) );
+		}
 		if ( 'confirmee' === $etape && ! $bureau ) {
 			$avertissement = sprintf( /* translators: %s : ce qui manque. */ __( 'Pas encore confirmée par le traiteur (%s).', 'espace-traiteur' ), implode( ', ', self::manques( $id ) ) );
 			$suite         = false;
