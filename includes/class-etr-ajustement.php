@@ -502,7 +502,7 @@ class ETR_Ajustement {
 			set_transient( 'etr_erreur_dates_' . get_current_user_id(), $resultat->get_error_message(), 60 );
 			$retour( 'ajustement_erreur' );
 		}
-		delete_post_meta( $id, self::META_DEMANDE ); // Aussi si rien n'avait à changer.
+		delete_post_meta( $id, self::META_DEMANDE, $demande ); // Ne classe que la version qui vient d'être traitée.
 		$retour( 'commande_ajustee' );
 	}
 }
