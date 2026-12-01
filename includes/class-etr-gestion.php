@@ -1280,6 +1280,7 @@ class ETR_Gestion {
 			'membre_cree_sans_mail' => __( 'Personne ajoutée, mais l’e-mail d’invitation n’est pas parti. Vérifiez la configuration des e-mails du site, puis renvoyez l’invitation depuis la liste.', 'espace-traiteur' ),
 			'roles_vides'    => __( 'Une personne doit garder au moins un rôle. Pour lui fermer l’application, utilisez « Retirer l’accès ».', 'espace-traiteur' ),
 			'dates_erreur'   => __( 'Dates non enregistrées.', 'espace-traiteur' ),
+			'modif_changee' => __( 'Le traiteur a modifié sa demande entre-temps : relisez-la avant de répondre.', 'espace-traiteur' ),
 			'ajustement_erreur' => __( 'Commande non modifiée.', 'espace-traiteur' ),
 			'stripe_erreur'  => __( 'Opération Stripe non effectuée.', 'espace-traiteur' ),
 			'ordre_impossible' => __( 'Optimisation impossible : adresse de départ introuvable (Espace traiteur › Fonctions › Estimation de la livraison).', 'espace-traiteur' ),

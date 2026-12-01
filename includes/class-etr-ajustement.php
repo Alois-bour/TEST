@@ -338,7 +338,7 @@ class ETR_Ajustement {
 		echo '<details class="etr-replie"><summary class="etr-btn etr-btn--secondaire">' . esc_html( $demande ? __( 'Changer ma demande', 'espace-traiteur' ) : __( 'Demander une modification', 'espace-traiteur' ) ) . '</summary>';
 		echo '<form method="post" action="' . esc_url( etr_url( array( 'etr_vue' => 'demande', 'id' => $id ) ) . '#etr-modif' ) . '">';
 		wp_nonce_field( 'etr_modif_' . $id, 'etr_nonce' );
-		echo '<input type="hidden" name="etr_action" value="demander_modification"><input type="hidden" name="demande_id" value="' . (int) $id . '">';
+		echo '<input type="hidden" name="etr_action" value="demander_modification"><input type="hidden" name="demande_id" value="' . (int) $id . '"><input type="hidden" name="empreinte" value="' . esc_attr( self::empreinte( $lignes ) ) . '">';
 		if ( $lignes ) {
 			echo '<ul class="etr-ajustement__lignes">';
 			foreach ( $lignes as $index => $ligne ) {
@@ -371,41 +371,61 @@ class ETR_Ajustement {
 			wp_safe_redirect( etr_url( array( 'etr_vue' => 'demande', 'id' => $id, 'etr_msg' => $msg ) ) . '#etr-modif' );
 			exit;
 		};
-		if ( 'validee' !== etr_get_statut( $id ) ) {
-			$retour( 'modif_impossible' ); // Pas (ou plus) une commande validée : l'autre formulaire ou un message suffit.
-		}
-		$lignes = etr_get_lignes( $id );
-		$brut   = isset( $_POST['qte'] ) && is_array( $_POST['qte'] ) ? array_map( 'absint', wp_unslash( $_POST['qte'] ) ) : array();
-		$qte    = array();
-		foreach ( $lignes as $index => $ligne ) {
-			$qte[ $index ] = isset( $brut[ $index ] ) ? min( 9999, $brut[ $index ] ) : (int) $ligne['quantite'];
-		}
+		$vue     = isset( $_POST['empreinte'] ) ? sanitize_key( wp_unslash( $_POST['empreinte'] ) ) : '';
+		$brut    = isset( $_POST['qte'] ) && is_array( $_POST['qte'] ) ? array_map( 'absint', wp_unslash( $_POST['qte'] ) ) : array();
 		$message = isset( $_POST['etr_modif_message'] ) ? trim( sanitize_textarea_field( wp_unslash( $_POST['etr_modif_message'] ) ) ) : '';
 		$message = mb_substr( $message, 0, 1000 );
-		$nouvelles   = self::lignes_demandees( $id, $qte );
-		$changements = self::differences( $lignes, $nouvelles );
-		if ( ! $changements && '' === $message ) {
-			$retour( 'modif_vide' );
-		}
-		if ( ! $nouvelles && '' === trim( (string) get_post_meta( $id, '_etr_autres_besoins', true ) ) ) {
-			$retour( 'modif_vide_commande' ); // Tout retirer : c'est une annulation, à demander par message.
-		}
-		update_post_meta(
+
+		// Tout sous le verrou de la commande : lignes, demande en cours et réponse du bureau ne se croisent pas.
+		$resultat = ETR_Operations::sous_verrou(
 			$id,
-			self::META_DEMANDE,
-			array(
-				'qte'       => $qte,
-				'message'   => $message,
-				'date'      => time(),
-				'empreinte' => self::empreinte( $lignes ),
-			)
+			function () use ( $id, $vue, $brut, $message ) {
+				if ( 'validee' !== etr_get_statut( $id ) ) {
+					return 'modif_impossible'; // Pas (ou plus) une commande validée : un message suffit.
+				}
+				$lignes = etr_get_lignes( $id );
+				if ( self::empreinte( $lignes ) !== $vue ) {
+					return 'modif_perimee'; // Les lignes ont changé pendant que le formulaire était ouvert : les numéros ne correspondent plus.
+				}
+				$qte = array();
+				foreach ( $lignes as $index => $ligne ) {
+					$qte[ $index ] = isset( $brut[ $index ] ) ? min( 9999, $brut[ $index ] ) : (int) $ligne['quantite'];
+				}
+				$nouvelles   = self::lignes_demandees( $id, $qte );
+				$changements = self::differences( $lignes, $nouvelles );
+				if ( ! $changements && '' === $message ) {
+					return 'modif_vide';
+				}
+				if ( ! $nouvelles && '' === trim( (string) get_post_meta( $id, '_etr_autres_besoins', true ) ) ) {
+					return 'modif_vide_commande'; // Tout retirer : c'est une annulation, à demander par message.
+				}
+				update_post_meta(
+					$id,
+					self::META_DEMANDE,
+					array(
+						'qte'       => $qte,
+						'message'   => $message,
+						'date'      => time(),
+						'empreinte' => self::empreinte( $lignes ),
+						'rev'       => wp_generate_password( 12, false ), // Identifie cette version de la demande : le bureau répond à celle qu'il a lue.
+					)
+				);
+				$texte = $changements ? implode( ' ; ', $changements ) : __( 'Pas de changement de quantité', 'espace-traiteur' );
+				if ( '' !== $message ) {
+					$texte .= ' — ' . $message;
+				}
+				return array( $texte );
+			}
 		);
-		$texte = $changements ? implode( ' ; ', $changements ) : __( 'Pas de changement de quantité', 'espace-traiteur' );
-		if ( '' !== $message ) {
-			$texte .= ' — ' . $message;
+		if ( is_wp_error( $resultat ) ) {
+			$retour( 'modif_occupee' );
 		}
+		if ( is_string( $resultat ) ) {
+			$retour( $resultat );
+		}
+		$texte = $resultat[0];
 		ETR_Historique::ajouter( $id, 'modification', sprintf( /* translators: %s : changements. */ __( 'Modification demandée par le traiteur : %s', 'espace-traiteur' ), $texte ) );
-		$nom = etr_nom( wp_get_current_user() );
+		$nom  = etr_nom( wp_get_current_user() );
 		$lien = ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'materiel' ) );
 		/* translators: %s : traiteur. */
 		ETR_Push::notifier( 'bureau', sprintf( __( 'Modification demandée par %s', 'espace-traiteur' ), $nom ), get_the_title( $id ) . ' · ' . $texte, $id, $lien, 'modif_demandee' );
@@ -439,7 +459,7 @@ class ETR_Ajustement {
 		if ( $changements && $a_jour ) {
 			echo '<form method="post" action="' . $action . '">'; // phpcs:ignore WordPress.Security.EscapeOutput -- esc_url ci-dessus.
 			wp_nonce_field( 'etr_modif_reponse_' . $id, 'etr_nonce' );
-			echo '<input type="hidden" name="etr_gestion_action" value="appliquer_modif"><input type="hidden" name="demande_id" value="' . (int) $id . '">';
+			echo '<input type="hidden" name="etr_gestion_action" value="appliquer_modif"><input type="hidden" name="demande_id" value="' . (int) $id . '"><input type="hidden" name="rev" value="' . esc_attr( isset( $demande['rev'] ) ? $demande['rev'] : '' ) . '">';
 			if ( ETR_Modules::actif( 'devis' ) && ETR_Devis::devis( $id ) ) {
 				echo '<label class="etr-case"><input type="checkbox" name="renvoyer_devis" value="1" checked><span>' . esc_html__( 'Renvoyer le devis mis à jour (il devra être accepté de nouveau)', 'espace-traiteur' ) . '</span></label>';
 			}
@@ -451,7 +471,7 @@ class ETR_Ajustement {
 		}
 		echo '<form method="post" action="' . $action . '">'; // phpcs:ignore WordPress.Security.EscapeOutput -- esc_url ci-dessus.
 		wp_nonce_field( 'etr_modif_reponse_' . $id, 'etr_nonce' );
-		echo '<input type="hidden" name="etr_gestion_action" value="refuser_modif"><input type="hidden" name="demande_id" value="' . (int) $id . '">';
+		echo '<input type="hidden" name="etr_gestion_action" value="refuser_modif"><input type="hidden" name="demande_id" value="' . (int) $id . '"><input type="hidden" name="rev" value="' . esc_attr( isset( $demande['rev'] ) ? $demande['rev'] : '' ) . '">';
 		echo '<p class="etr-champ"><label for="etr-modif-raison">' . esc_html__( 'Refuser : message au traiteur (facultatif)', 'espace-traiteur' ) . '</label><textarea id="etr-modif-raison" name="raison" rows="2" maxlength="500"></textarea></p>';
 		echo '<button type="submit" class="etr-btn etr-btn--secondaire">' . esc_html__( 'Refuser la demande', 'espace-traiteur' ) . '</button></form></section>';
 	}
@@ -471,13 +491,43 @@ class ETR_Ajustement {
 			wp_safe_redirect( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => $msg ) ) );
 			exit;
 		};
-		$demande = self::demande( $id );
-		if ( ! $demande ) {
-			$retour( 'fait' ); // Déjà traitée par un collègue.
+		$rev      = isset( $_POST['rev'] ) ? sanitize_text_field( wp_unslash( $_POST['rev'] ) ) : '';
+		$raison   = isset( $_POST['raison'] ) ? trim( sanitize_textarea_field( wp_unslash( $_POST['raison'] ) ) ) : '';
+		$renvoyer = ! empty( $_POST['renvoyer_devis'] );
+
+		// Tout se décide sous le verrou, sur la demande que le bureau a lue : une demande remplacée
+		// entre-temps n'est ni appliquée ni refusée sans avoir été vue.
+		$resultat = ETR_Operations::sous_verrou(
+			$id,
+			function () use ( $id, $action, $rev, $raison, $renvoyer ) {
+				$demande = self::demande( $id );
+				if ( ! $demande ) {
+					return 'fait'; // Déjà traitée par un collègue.
+				}
+				if ( ( isset( $demande['rev'] ) ? $demande['rev'] : '' ) !== $rev ) {
+					return 'modif_changee';
+				}
+				if ( 'refuser_modif' === $action ) {
+					delete_post_meta( $id, self::META_DEMANDE );
+					return 'refusee';
+				}
+				if ( self::empreinte( etr_get_lignes( $id ) ) !== ( isset( $demande['empreinte'] ) ? $demande['empreinte'] : '' ) ) {
+					return new WP_Error( 'etr_perimee', __( 'La commande a changé depuis la demande du traiteur.', 'espace-traiteur' ) );
+				}
+				// appliquer() classe la demande dans le même verrou.
+				$fait = self::appliquer( $id, array_map( 'absint', $demande['qte'] ), array( 'article' => 0, 'qte' => 0 ), $renvoyer );
+				if ( is_wp_error( $fait ) ) {
+					return $fait;
+				}
+				delete_post_meta( $id, self::META_DEMANDE ); // Rien à changer : la demande est classée aussi.
+				return 'appliquee';
+			}
+		);
+		if ( is_wp_error( $resultat ) ) {
+			set_transient( 'etr_erreur_dates_' . get_current_user_id(), $resultat->get_error_message(), 60 );
+			$retour( 'ajustement_erreur' );
 		}
-		if ( 'refuser_modif' === $action ) {
-			$raison = isset( $_POST['raison'] ) ? trim( sanitize_textarea_field( wp_unslash( $_POST['raison'] ) ) ) : '';
-			delete_post_meta( $id, self::META_DEMANDE );
+		if ( 'refusee' === $resultat ) {
 			ETR_Historique::ajouter( $id, 'modification', __( 'Demande de modification du traiteur refusée', 'espace-traiteur' ) . ( '' !== $raison ? ' : ' . $raison : '' ) );
 			ETR_Traiteur_Direct::prevenir(
 				$id,
@@ -486,23 +536,6 @@ class ETR_Ajustement {
 			);
 			$retour( 'modif_refusee' );
 		}
-		if ( self::empreinte( etr_get_lignes( $id ) ) !== ( isset( $demande['empreinte'] ) ? $demande['empreinte'] : '' ) ) {
-			set_transient( 'etr_erreur_dates_' . get_current_user_id(), __( 'La commande a changé depuis la demande du traiteur.', 'espace-traiteur' ), 60 );
-			$retour( 'ajustement_erreur' );
-		}
-		$qte      = array_map( 'absint', $demande['qte'] );
-		$renvoyer = ! empty( $_POST['renvoyer_devis'] );
-		$resultat = ETR_Operations::sous_verrou(
-			$id,
-			function () use ( $id, $qte, $renvoyer ) {
-				return self::appliquer( $id, $qte, array( 'article' => 0, 'qte' => 0 ), $renvoyer );
-			}
-		);
-		if ( is_wp_error( $resultat ) ) {
-			set_transient( 'etr_erreur_dates_' . get_current_user_id(), $resultat->get_error_message(), 60 );
-			$retour( 'ajustement_erreur' );
-		}
-		delete_post_meta( $id, self::META_DEMANDE ); // Aussi si rien n'avait à changer.
-		$retour( 'commande_ajustee' );
+		$retour( 'appliquee' === $resultat ? 'commande_ajustee' : $resultat );
 	}
 }
