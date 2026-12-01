@@ -4,7 +4,7 @@ module.exports = async ( t ) => {
 	t.php( `delete_post_meta( ${ id }, "_etr_modif_demandee" ); update_post_meta( ${ id }, "_etr_statut", "validee" );` );
 	const avant = Number( t.php( `echo (int) etr_get_lignes( ${ id } )[0]["quantite"];` ) );
 
-	const traiteur = await t.connexion( 'traiteur1' );
+	const traiteur = await t.connexion( 'traiteur1', { espace: 'espace-traiteur' } );
 	await traiteur.goto( t.url + '/espace-traiteur/?etr_vue=demande&id=' + id );
 	const panneau = traiteur.locator( '#etr-modif' );
 	t.ok( await panneau.count() === 1, 'traiteur : panneau « Modifier ma commande » sur une commande validée' );
