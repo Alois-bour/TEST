@@ -884,6 +884,92 @@ function etr_changer_statut( $demande_id, $nouveau ) {
 }
 
 /**
+ * Statuts que le bureau peut choisir à la main depuis un statut donné. La livraison et la reprise
+ * (statuts « Livrée » et « Clôturée ») se font depuis l'application : une demande ne devient pas
+ * « Livrée » sans livraison signée, ni « Clôturée » sans reprise.
+ *
+ * @param string $ancien Statut actuel.
+ * @return string[] Statuts possibles (hors le statut actuel).
+ */
+function etr_transitions_statut( $ancien ) {
+	$table    = array(
+		'en_attente' => array( 'validee', 'refusee', 'annulee' ),
+		'validee'    => array( 'en_attente', 'annulee' ),
+		'refusee'    => array( 'en_attente', 'validee' ),
+		'annulee'    => array( 'en_attente', 'validee' ),
+		'livree'     => array( 'cloturee' ),
+		'cloturee'   => array( 'livree' ),
+	);
+	$suivants = isset( $table[ $ancien ] ) ? $table[ $ancien ] : array();
+	/** Adapter les enchaînements permis : add_filter( 'etr_transitions_statut', … ). */
+	$suivants = (array) apply_filters( 'etr_transitions_statut', $suivants, $ancien );
+	return array_values( array_intersect( array_keys( etr_statuts() ), $suivants ) );
+}
+
+/**
+ * Matériel d'une demande qui manque sur sa période (autres demandes réservantes déduites).
+ *
+ * @param int $demande_id Demande.
+ * @return string[] Une phrase par article en manque.
+ */
+function etr_manques_stock( $demande_id ) {
+	list( $debut, $fin ) = etr_periode_demande( $demande_id );
+	if ( ! $debut ) {
+		return array();
+	}
+	$reservees = etr_quantites_reservees( $debut, $fin, $demande_id );
+	$voulu     = array();
+	$titres    = array();
+	foreach ( etr_get_lignes( $demande_id ) as $ligne ) {
+		$article            = (int) $ligne['article_id'];
+		$voulu[ $article ]  = ( isset( $voulu[ $article ] ) ? $voulu[ $article ] : 0 ) + (int) $ligne['quantite'];
+		$titres[ $article ] = $ligne['titre'];
+	}
+	$manques = array();
+	foreach ( $voulu as $article => $quantite ) {
+		$dispo = etr_disponibilite( $article, $reservees );
+		if ( null !== $dispo && $quantite > $dispo ) {
+			/* translators: 1 : article, 2 : quantité demandée, 3 : quantité disponible. */
+			$manques[] = sprintf( __( '%1$s (%2$s demandés, %3$s disponibles)', 'espace-traiteur' ), $titres[ $article ], number_format_i18n( $quantite ), number_format_i18n( $dispo ) );
+		}
+	}
+	return $manques;
+}
+
+/**
+ * Le changement de statut demandé est-il permis ? Enchaînement autorisé, et, pour une demande qui
+ * réserve de nouveau le matériel (refusée, annulée → en attente ou validée), disponibilité vérifiée.
+ *
+ * @param int    $demande_id Demande.
+ * @param string $nouveau    Statut demandé.
+ * @return true|WP_Error
+ */
+function etr_verifier_transition( $demande_id, $nouveau ) {
+	$ancien  = etr_get_statut( $demande_id );
+	$statuts = etr_statuts();
+	if ( $ancien === $nouveau ) {
+		return true;
+	}
+	if ( ! isset( $statuts[ $nouveau ] ) || ! in_array( $nouveau, etr_transitions_statut( $ancien ), true ) ) {
+		/* translators: 1 : nouveau statut, 2 : statut actuel. */
+		$raison = sprintf( __( 'Le statut « %1$s » ne peut pas suivre « %2$s ».', 'espace-traiteur' ), isset( $statuts[ $nouveau ] ) ? $statuts[ $nouveau ] : $nouveau, $statuts[ $ancien ] );
+		if ( in_array( $nouveau, array( 'livree', 'cloturee' ), true ) ) {
+			$raison .= ' ' . __( 'La livraison et la reprise se font depuis l’application (livrer, reprendre le matériel).', 'espace-traiteur' );
+		}
+		return new WP_Error( 'etr_transition', $raison );
+	}
+	$reservant = etr_statuts_reservant();
+	if ( ! in_array( $ancien, $reservant, true ) && in_array( $nouveau, $reservant, true ) ) {
+		$manques = etr_manques_stock( $demande_id );
+		if ( $manques ) {
+			/* translators: %s : articles. */
+			return new WP_Error( 'etr_stock', sprintf( __( 'Matériel insuffisant sur ces dates : %s.', 'espace-traiteur' ), implode( ', ', $manques ) ) );
+		}
+	}
+	return true;
+}
+
+/**
  * Le formulaire vient-il de la page « Confirmer ma commande » ? (champ ou paramètre etr_retour)
  *
  * @return bool

@@ -139,6 +139,24 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Fiche d'une demande dans WordPress** (3.12.1) : un **résumé en tête** (statut, numéro, traiteur et e-mail, date de l'événement avec « dans 6 jours », livraison, reprise, nombre d'articles) et un bouton **« Ouvrir dans l'application »** ; la boîte « Publier » devient **« Enregistrer »** (sans statut de publication, visibilité ni date, qui n'ont pas de sens pour une demande) ; le champ titre s'appelle « Nom de l'événement ». La colonne « Date » des Packs disparaît aussi.
 - **Traiteurs et Catégories** (3.12.2) : « Traiteurs » et « Catégories » rejoignent le bandeau et y sont repérés ; sur Traiteurs, le formulaire d'ajout est replié (bouton « Ajouter un traiteur » en haut, déplié automatiquement après une erreur) et en deux colonnes ; sur Catégories, le menu de gauche reste déplié sur « Catégories ».
 
+### Statuts et parcours remis d'équerre (3.15.0)
+
+- **Le statut ne se choisit plus n'importe comment.** Le panneau Statut de l'application et le sélecteur de l'administration WordPress ne proposent que le statut actuel et ses suites possibles :
+
+  | Statut actuel | Suites possibles |
+  |---|---|
+  | En attente | Validée, Refusée, Annulée |
+  | Validée | En attente, Annulée |
+  | Refusée, Annulée | En attente, Validée |
+  | Livrée | Clôturée |
+  | Clôturée | Livrée (réouverture) |
+
+  « Livrée » et « Clôturée » viennent de la **livraison signée** et de la **reprise** faites dans l'application ; une demande ne passe plus « Livrée » sans livraison, ni « Clôturée » sans reprise (avant, la frise cochait alors des étapes jamais faites). Même un envoi forcé est refusé côté serveur, avec la raison. Les enchaînements se règlent par le filtre `etr_transitions_statut`.
+- **Matériel vérifié à la réouverture.** Rouvrir une demande refusée ou annulée (en attente ou validée) réserve de nouveau le matériel : si une quantité manque sur ces dates, le changement est refusé et les articles en cause sont nommés.
+- **La frise ne recule plus.** Quand le terrain a commencé (préparation, chargement, livraison) et que l'accord du traiteur est à refaire (commande modifiée, devis à accepter de nouveau, contrat à signer de nouveau), l'étape « Confirmée » reste cochée avec « Accord à refaire : … » et une alerte s'affiche sur la fiche pour toute l'équipe, au lieu de ramener l'étape courante en arrière.
+- **Parcours de sept à neuf étapes** selon les fonctions : *Confirmée* (devis, contrat ou acompte activés) et *Facturée* (facture activée) s'ajoutent à Reçue, Validée, Préparée, Chargée, Livrée, Reprise, Clôturée (voir 3.5.0).
+- Test unitaire des enchaînements et scénario e2e `22-enchainement-statuts`.
+
 ### Le traiteur demande une modification (3.14.0)
 
 - **Espace traiteur › commande validée › « Modifier ma commande »** : le traiteur change des quantités (0 pour retirer un article) et ajoute une précision, puis envoie sa demande. Il peut la corriger tant qu'elle n'a pas été traitée.
@@ -323,7 +341,7 @@ Revue faite avec le skill UI/UX Pro Max : 28 écrans des quatre rôles, sur iPho
 
 ### Parcours clair dans l'application de l'équipe (3.3.0)
 
-- **Parcours en sept étapes** en tête de chaque fiche : Reçue → Validée → Préparée → Chargée → Livrée → Reprise → Clôturée, chaque étape cochée avec sa date ou son état (« 0 / 255 articles », « 2 / 3 colis scannés », « prévue demain »).
+- **Parcours en sept étapes** (neuf avec la confirmation et la facture, voir 3.5.0) en tête de chaque fiche : Reçue → Validée → Préparée → Chargée → Livrée → Reprise → Clôturée, chaque étape cochée avec sa date ou son état (« 0 / 255 articles », « 2 / 3 colis scannés », « prévue demain »).
 - **« À vous de jouer »** : sous la frise, une seule carte dit à la personne connectée ce qu'elle doit faire maintenant, avec le bon bouton — bureau : « Valider la demande » ou « Refuser » (message au traiteur, confirmation), puis « Clôturer la demande » après une reprise avec écarts, puis « Établir la facture » ; préparateur : « Commencer / Continuer la préparation » ; livreur : « Scanner le chargement », « Livrer », « Reprendre le matériel ». Quand c'est à quelqu'un d'autre : « En attente : la préparation », « le livreur »… Le reste à faire du bureau (devis, acompte, incidents…) est listé dessous (« Aussi à faire ») ; le choix libre du statut reste dans « Changer le statut ».
 - **Dans l'ordre** : « Livrer » n'est proposé qu'une fois la commande prête (« Pas encore prête » sinon ; le bureau garde « Livrer quand même », avec confirmation, et l'écran de livraison prévient). Une commande prête dont les colis ne sont pas tous scannés propose d'abord « Charger les colis ».
 - **Accueil par métier** : le préparateur arrive sur « À préparer » (en retard, pour aujourd'hui, pour demain, plus tard ; barre de progression ; « Commencer », « Continuer » ; puis « Prêtes, à charger »), avec une pastille pour aujourd'hui et demain ; le livreur sur sa tournée, où chaque arrêt montre « Préparée › Chargée › Livrée » ; le bureau voit en haut de l'accueil les demandes par étape (À valider, À préparer, À charger et livrer, Chez le traiteur, À clôturer), chaque case ouvre la liste filtrée.
@@ -631,38 +649,81 @@ Les articles complets sont classés par nombre de demandes actives, présentes o
 ## Structure
 
 ```
-espace-traiteur.php                 Fichier principal
-includes/functions.php              Fonctions utilitaires, disponibilités
-includes/catalogue.php              Catalogue : produits WooCommerce ou catalogue interne
-includes/class-etr-installer.php    Activation, rôle, page, catégories
-includes/class-etr-post-types.php   Types de contenus (demandes, catalogue, catégories)
-includes/class-etr-access.php       Accès : traiteurs tenus hors de wp-admin, WooCommerce et API
-includes/class-etr-comptes.php      Connexion, mot de passe oublié, choix du mot de passe
-includes/class-etr-traiteurs.php    Page « Traiteurs » : création, invitation, désactivation
-includes/class-etr-equipe.php       Rôles de l'équipe (bureau, préparateur, livreur), page Équipe
-includes/class-etr-equipe-acces.php Connexion, mot de passe oublié et choix du mot de passe dans l'application
-includes/class-etr-pwa.php          Application installable : manifeste, service worker, hors ligne
-includes/class-etr-admin.php        Écrans d'administration
-includes/class-etr-frontend.php     Espace traiteur (shortcode)
-includes/class-etr-gestion.php      Espace de gestion de l'équipe (/gestion-traiteur/)
-includes/class-etr-notifications.php E-mails
-includes/class-etr-historique.php   Historique des demandes
-includes/class-etr-bons.php         Bons de préparation et de retour imprimables
-assets/css/espace-traiteur.css      Styles
-assets/css/gestion.css              Styles de l'espace de gestion
-assets/js/espace-traiteur.js        Mise à jour des disponibilités selon les dates
-assets/js/connexion.js              Écran de connexion (afficher le mot de passe, envoi)
-assets/js/app.js                    Application : service worker, aide à l'installation sur iPhone
-assets/js/sw.js                     Service worker (servi par ETR_PWA)
-assets/img/app-icone-*.png          Icônes de secours de l'application
-assets/js/admin-reglages.js         Choix du logo et de la photo dans la médiathèque
-includes/class-etr-migrations.php   Migrations de la base après mise à jour
-includes/class-etr-cli.php          Commandes WP-CLI (wp espace-traiteur …)
-templates/connexion.php             Gabarit plein écran (connexion et espace connecté)
-templates/gestion.php               Gabarit plein écran de l'espace de gestion
-.github/workflows/deployer.yml      Déploiement automatique (GitHub Actions)
-docs/DEPLOIEMENT.md                 Mise en place du déploiement, retour arrière
-uninstall.php                       Nettoyage à la désinstallation
+espace-traiteur.php                       Fichier principal : version (`ETR_VERSION`), chargement des classes, démarrage
+uninstall.php                             Nettoyage à la désinstallation
+
+includes/functions.php                    Fonctions utilitaires : statuts, dates, lignes d'une demande, disponibilités, droits
+includes/catalogue.php                    Catalogue : produits WooCommerce ou catalogue interne
+includes/class-etr-post-types.php         Types de contenus (demandes, catalogue, catégories)
+includes/class-etr-installer.php          Activation, rôles, page, catégories
+includes/class-etr-migrations.php         Migrations de la base après mise à jour
+includes/class-etr-modules.php            Fonctions activables (Espace traiteur › Fonctions)
+includes/class-etr-cli.php                Commandes WP-CLI (`wp espace-traiteur …`)
+
+includes/class-etr-access.php             Accès : traiteurs tenus hors de wp-admin, WooCommerce et API
+includes/class-etr-comptes.php            Comptes traiteurs : connexion, mot de passe oublié, choix du mot de passe
+includes/class-etr-traiteurs.php          Page « Traiteurs » : création, invitation, désactivation
+includes/class-etr-equipe.php             Rôles de l'équipe (bureau, préparateur, livreur), page Équipe
+includes/class-etr-equipe-acces.php       Connexion et mot de passe dans l'application de l'équipe
+includes/class-etr-cles-acces.php         Connexion par Face ID / Touch ID (clés d'accès)
+includes/class-etr-journal-liens.php      Journal des liens « choisir mon mot de passe »
+includes/class-etr-rgpd.php               Export et effacement des données d'un traiteur
+
+includes/class-etr-frontend.php           Espace traiteur (shortcode) : demande, modification, suivi
+includes/class-etr-traiteur-direct.php    Le traiteur informé en direct : messages, « en route », commander à nouveau
+includes/class-etr-traiteur-plus.php      Espace traiteur : fonctions activables (packs, suggestions, avis, disponibilités…)
+includes/class-etr-confirmation.php       Page « Confirmer ma commande » (devis, contrat, acompte)
+
+includes/class-etr-gestion.php            Application de l'équipe (`/gestion-traiteur/`)
+includes/gestion/trait-*.php              Un fichier par écran de l'application : tableau, demandes, planning, catalogue, traiteurs, équipe, exports
+includes/class-etr-fiche.php              Fiche d'une demande : onglets, prochaine étape, finances
+includes/class-etr-parcours.php           Parcours d'une demande en sept étapes
+includes/class-etr-terrain.php            Écrans du terrain : tournée, préparation, retours
+includes/class-etr-operations.php         Opérations du terrain : préparation, colis, scans, livraison, reprise, verrou de commande
+includes/class-etr-ajustement.php         Modifier une commande validée (bureau) et demande de modification du traiteur
+includes/class-etr-pwa.php                Application installable : manifeste, service worker, hors ligne
+
+includes/class-etr-devis.php              Devis PDF, acompte, casse
+includes/class-etr-contrat.php            Contrat de location signé en ligne
+includes/class-etr-facture.php            Facture finale numérotée, export comptable
+includes/class-etr-finances.php           Écran « Finances » du bureau
+includes/class-etr-stripe.php             Paiements Stripe : acompte, solde, caution
+includes/class-etr-stripe-simulation.php  Paiement en ligne : mode simulation sans compte Stripe
+includes/class-etr-relances.php           Relances automatiques
+includes/class-etr-estimation.php         Estimation du prix de la livraison
+
+includes/class-etr-materiel.php           Matériel et planning : dates déplaçables, matériel en réparation
+includes/class-etr-stock-plus.php         Stock : inventaire, historique de casse, alertes de stock bas
+includes/class-etr-logistique.php         Logistique : volume du camion, créneaux, tournée optimisée
+includes/class-etr-bons.php               Bons de préparation et de retour imprimables
+includes/class-etr-bon-livraison.php      Bon de livraison signé (PDF)
+includes/class-etr-fichiers.php           Fichiers privés : photos et signatures
+includes/class-etr-pdf.php                Générateur de PDF sans dépendance
+
+includes/class-etr-notifications.php      E-mails
+includes/class-etr-mail.php               E-mails mis en page (HTML)
+includes/class-etr-push.php               Cloche et notifications sur téléphone (Web Push)
+includes/class-etr-historique.php         Historique des demandes
+
+includes/class-etr-admin.php              Administration WordPress : demandes, catalogue
+includes/class-etr-admin-ui.php           Administration WordPress : bandeau, onglets, cartes
+includes/class-etr-apparence.php          Couleurs réglables
+includes/class-etr-sante.php              Page « Santé de l'extension »
+includes/class-etr-statistiques.php       Calculs des statistiques
+includes/class-etr-pilotage.php           Statistiques du terrain
+
+templates/connexion.php                   Gabarit plein écran (connexion et espace connecté)
+templates/gestion.php                     Gabarit plein écran de l'application de l'équipe
+assets/css/                               `espace-traiteur.css` (espace traiteur), `gestion.css` (application), `admin-ui.css` (administration)
+assets/js/                                Scripts par écran (`gestion.js`, `terrain.js`, `espace-traiteur.js`, `connexion.js`, `contrat.js`, `notifications.js`…) et service workers (`sw.js`, `sw-traiteur.js`)
+assets/vendor/                            `jsqr` et `qrcode-generator` (scan et étiquettes QR), avec leurs licences
+assets/img/                               Icônes de secours de l'application
+
+tests/executer.php                        Tests unitaires sans WordPress (avec `bootstrap.php`)
+tests/e2e/                                Tests de bout en bout : `scenarios/NN-*.js`, `donnees.php`, `lancer.js`, `installer.sh`, `captures.js`
+docs/                                     `DEPLOIEMENT.md` (mise en place, retour arrière), `AUDIT-SECURITE.md`
+.github/workflows/                        `tests.yml` (tests sur chaque PR), `deployer.yml` (déploiement à chaque fusion dans `main`)
+CLAUDE.md                                 Résumé pour l'assistant de code : plugin en bref, carte, conventions
 ```
 
 ## Déploiement et mises à jour
@@ -673,4 +734,4 @@ uninstall.php                       Nettoyage à la désinstallation
 
 ## Limites actuelles / pistes
 
-- L'équipe ne peut pas encore modifier les quantités d'une demande depuis l'admin (elle répond via le message).
+- Dans l'**administration WordPress**, l'équipe ne modifie pas les quantités d'une demande (elle répond via le message). Elle le fait dans l'application : *fiche d'une commande validée › Matériel › « Modifier la commande »* (3.11.0), ou en acceptant la demande de modification du traiteur (3.14.0).
