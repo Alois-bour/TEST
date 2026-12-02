@@ -250,15 +250,14 @@ class ETR_Gestion {
 			ETR_Devis::envoyer_devis( $id, $change );
 		}
 
-		wp_safe_redirect(
-			self::url(
-				array(
-					'vue'     => 'demande',
-					'id'      => $id,
-					'etr_msg' => $devis ? 'valide_devis' : ( $change ? 'statut' : 'enregistre' ),
-				)
+		$suite = self::url(
+			array(
+				'vue'     => 'demande',
+				'id'      => $id,
+				'etr_msg' => $devis ? 'valide_devis' : ( $change ? 'statut' : 'enregistre' ),
 			)
 		);
+		wp_safe_redirect( $change ? ETR_Parcours::suite_url( $id, $suite ) : $suite ); // Statut changé : on passe à l'action suivante.
 		exit;
 	}
 
@@ -274,6 +273,7 @@ class ETR_Gestion {
 		$remise    = isset( $_POST['etr_remise_pct'] ) ? sanitize_text_field( wp_unslash( $_POST['etr_remise_pct'] ) ) : '';
 		$livraison = isset( $_POST['etr_frais_livraison'] ) ? sanitize_text_field( wp_unslash( $_POST['etr_frais_livraison'] ) ) : '';
 		$libres    = isset( $_POST['libres'] ) && is_array( $_POST['libres'] ) ? wp_unslash( $_POST['libres'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- nettoyé champ par champ par etr_nettoyer_lignes_libres().
+		ETR_Admin::$refus_champ = '';
 		ETR_Admin::appliquer_tarif( $id, $remise, $livraison, $libres );
 
 		wp_safe_redirect(
@@ -281,7 +281,7 @@ class ETR_Gestion {
 				array(
 					'vue'     => 'demande',
 					'id'      => $id,
-					'etr_msg' => 'tarif',
+					'etr_msg' => '' !== ETR_Admin::$refus_champ ? 'champ_refuse' : 'tarif',
 				)
 			)
 		);
@@ -1286,6 +1286,7 @@ class ETR_Gestion {
 			'dates_erreur'   => __( 'Dates non enregistrées.', 'espace-traiteur' ),
 			'modif_changee' => __( 'Le traiteur a modifié sa demande entre-temps : relisez-la avant de répondre.', 'espace-traiteur' ),
 			'statut_refuse' => __( 'Statut non modifié.', 'espace-traiteur' ),
+			'champ_refuse'  => __( 'Non enregistré : ces champs ne sont plus modifiables.', 'espace-traiteur' ),
 			'ajustement_erreur' => __( 'Commande non modifiée.', 'espace-traiteur' ),
 			'stripe_erreur'  => __( 'Opération Stripe non effectuée.', 'espace-traiteur' ),
 			'ordre_impossible' => __( 'Optimisation impossible : adresse de départ introuvable (Espace traiteur › Fonctions › Estimation de la livraison).', 'espace-traiteur' ),
@@ -1297,6 +1298,9 @@ class ETR_Gestion {
 			if ( in_array( $msg, array( 'dates_erreur', 'stripe_erreur', 'ajustement_erreur' ), true ) ) {
 				$raison = (string) get_transient( 'etr_erreur_dates_' . get_current_user_id() );
 				delete_transient( 'etr_erreur_dates_' . get_current_user_id() );
+			} elseif ( 'champ_refuse' === $msg ) {
+				$raison = (string) get_transient( 'etr_champ_refuse_' . get_current_user_id() );
+				delete_transient( 'etr_champ_refuse_' . get_current_user_id() );
 			} elseif ( 'statut_refuse' === $msg ) {
 				$raison = (string) get_transient( 'etr_statut_refuse_' . get_current_user_id() );
 				delete_transient( 'etr_statut_refuse_' . get_current_user_id() );

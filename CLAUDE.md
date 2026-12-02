@@ -32,11 +32,13 @@ Plugin WordPress **« Espace Traiteur »** pour Maison Anamé (location de maté
 - Un changement de données existantes : une étape dans `ETR_Migrations::etapes()` + `ETR_VERSION` à jour.
 - Un nouveau type de notification : l'ajouter dans `ETR_Push::types()` et l'icône dans la boîte (`class-etr-push.php`).
 - Un changement de statut manuel passe par `ETR_Admin::appliquer_decision()` (refus : `ETR_Admin::$refus_statut`) ; un nouveau flux automatique utilise `etr_changer_statut()`. Éviter d'écrire `_etr_statut` à la main (seules la création et l'annulation par le traiteur le font) : les tests, eux, le posent directement pour préparer un état.
+- **Champs figés** : `etr_raison_tarif_ferme()` (prix), `ETR_Devis::champs_acompte_ouverts()` (acompte et caution), `etr_demande_en_cours()` (estimation, rappels). Toujours doubler l'affichage en lecture seule d'un **refus côté serveur** (`ETR_Admin::$refus_champ`, message `etr_msg=champ_refuse`).
+- **Après une action, aller à la suivante** : rediriger avec `ETR_Parcours::suite_url( $id, $adresse_prevue )` (écran de la prochaine action de la personne, sinon l'adresse prévue ; le bureau reste sur la fiche pour les étapes du terrain). `ETR_Parcours::action()` renseigne `url`. Le script `app.js` retire `etr_msg` de l'adresse après affichage : un test vérifie le message affiché, pas l'adresse.
 - Messages après redirection : paramètre `etr_msg` (liste dans `ETR_Frontend::messages()` côté traiteur, `ETR_Gestion` côté bureau).
 
 ## Tests
 - `tests/executer.php` : tests unitaires sans WordPress (`php tests/executer.php`) ; autres fichiers `tests/*.php`.
-- `tests/e2e/scenarios/NN-nom.js` : un scénario par fonctionnalité (Chromium sur un vrai WordPress, données neuves à chaque scénario, `donnees.php`). Il y en a 22 ; en ajouter un par fonctionnalité (suivant le numéro).
+- `tests/e2e/scenarios/NN-nom.js` : un scénario par fonctionnalité (Chromium sur un vrai WordPress, données neuves à chaque scénario, `donnees.php`). Il y en a 23 ; en ajouter un par fonctionnalité (suivant le numéro).
 - `.github/workflows/tests.yml` : syntaxe PHP 7.4 et 8.3, tests unitaires, PHPCS (sécurité, compatibilité), e2e. Déploiement : `deployer.yml` (à chaque fusion dans `main`).
 
 ## Tenir ce fichier à jour (obligatoire)

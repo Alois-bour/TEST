@@ -273,6 +273,7 @@ class ETR_Parcours {
 			'texte'   => '',
 			'boutons' => array(),
 			'alerte'  => '',
+			'url'     => '', // Écran de l'action (quand elle revient à cette personne) : sert à y basculer après une action.
 		);
 		$attente = function ( $qui, $titre, $texte = '' ) use ( &$a ) {
 			/* translators: %s : rôle attendu. */
@@ -445,7 +446,52 @@ class ETR_Parcours {
 				}
 		}
 		$a['alerte'] = $avertissement;
+		if ( $a['a_moi'] ) {
+			$argent = self::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) );
+			$ecrans = array(
+				''          => $argent, // Dossier terminé : établir la facture.
+				'confirmee' => $argent,
+				'validee'   => self::url( array( 'vue' => 'demande', 'id' => $id ) ),
+				'preparee'  => self::url( array( 'vue' => 'preparer', 'id' => $id ) ),
+				'chargee'   => self::url( array( 'vue' => 'scanner', 'mode' => 'sortie', 'd' => $id ) ),
+				'livree'    => self::url( array( 'vue' => 'livrer', 'id' => $id ) ),
+				'reprise'   => self::url( array( 'vue' => 'reprendre', 'id' => $id ) ),
+				'facturee'  => $argent,
+				'cloturee'  => $argent,
+			);
+			$a['url']   = isset( $ecrans[ $etape ] ) ? $ecrans[ $etape ] : '';
+		}
 		return $a;
+	}
+
+	/**
+	 * Où aller après une action : l'écran de la prochaine action de la personne connectée, s'il y en
+	 * a une, sinon l'adresse prévue. Le message de confirmation (etr_msg) est gardé.
+	 *
+	 * Le bureau, qui peut aussi préparer et livrer, n'est pas envoyé sur les écrans du terrain : il
+	 * reste sur la fiche, où la carte « À vous de jouer » lui montre la suite.
+	 *
+	 * @param int    $id     Demande.
+	 * @param string $defaut Adresse prévue (fiche de la demande, avec son message).
+	 * @return string
+	 */
+	public static function suite_url( $id, $defaut ) {
+		$id = (int) $id;
+		if ( ! $id || ! is_user_logged_in() ) {
+			return $defaut;
+		}
+		unset( self::$cache[ $id ] );
+		$etape = self::courante( $id );
+		$a     = self::action( $id );
+		if ( empty( $a['a_moi'] ) || '' === $a['url'] ) {
+			return $defaut;
+		}
+		if ( ETR_Equipe::bureau() && in_array( $etape, array( 'preparee', 'chargee', 'livree', 'reprise' ), true ) ) {
+			return $defaut;
+		}
+		$msg = array();
+		parse_str( (string) wp_parse_url( $defaut, PHP_URL_QUERY ), $msg );
+		return ! empty( $msg['etr_msg'] ) ? add_query_arg( 'etr_msg', sanitize_key( $msg['etr_msg'] ), $a['url'] ) : $a['url'];
 	}
 
 	/**

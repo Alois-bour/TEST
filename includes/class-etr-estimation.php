@@ -538,8 +538,8 @@ class ETR_Estimation {
 	 * @param int $id Demande.
 	 */
 	public static function encart_gestion( $id ) {
-		if ( ! ETR_Modules::actif( 'estimation_livraison' ) || ! ETR_Equipe::bureau() ) {
-			return;
+		if ( ! ETR_Modules::actif( 'estimation_livraison' ) || ! ETR_Equipe::bureau() || ! etr_demande_en_cours( $id ) ) {
+			return; // Refusée, annulée, clôturée : plus d'estimation à proposer.
 		}
 		$k        = self::calcul( $id );
 		$prive    = '<span class="etr-estimation__prive">' . esc_html__( 'visible par l’équipe seulement', 'espace-traiteur' ) . '</span>';
@@ -594,6 +594,9 @@ class ETR_Estimation {
 		check_admin_referer( 'etr_estimation_' . $id, 'etr_nonce' );
 		if ( ! $id || ! ETR_Gestion::demande_visible( $id ) ) {
 			wp_die( esc_html__( 'Demande introuvable.', 'espace-traiteur' ), '', array( 'response' => 404 ) );
+		}
+		if ( ! etr_demande_en_cours( $id ) ) {
+			wp_die( esc_html__( 'Cette demande est terminée : l’estimation de la livraison n’est plus recalculée.', 'espace-traiteur' ), '', array( 'response' => 409, 'back_link' => true ) );
 		}
 		delete_post_meta( $id, self::META );
 		delete_transient( 'etr_estimation_echec_' . $id );

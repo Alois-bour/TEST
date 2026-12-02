@@ -716,7 +716,7 @@ class ETR_Operations {
 		if ( is_wp_error( $r ) ) {
 			wp_die( esc_html( $r->get_error_message() ), '', array( 'response' => 409, 'back_link' => true ) );
 		}
-		wp_safe_redirect( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => 'sortie' === $mode ? 'charge' : 'revenu' ) ) );
+		wp_safe_redirect( ETR_Parcours::suite_url( $id, ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => 'sortie' === $mode ? 'charge' : 'revenu' ) ) ) ); // Tout chargé ou revenu : action suivante.
 		exit;
 	}
 
@@ -1297,7 +1297,14 @@ class ETR_Operations {
 				if ( $prete && self::preparation( $id )['colis'] < 1 ) {
 					return new WP_Error( 'etr_colis', __( 'Indiquez le nombre de colis avant de marquer la commande prête.', 'espace-traiteur' ), array( 'status' => 400 ) );
 				}
-				return rest_ensure_response( self::marquer_prete( $id, $prete ) );
+				$etat = self::marquer_prete( $id, $prete );
+				if ( $prete ) {
+					// Commande prête : l'écran de la prochaine action (chargement) s'il revient à cette personne.
+					$fiche        = ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id ) );
+					$suite        = ETR_Parcours::suite_url( $id, $fiche );
+					$etat['suite'] = $suite !== $fiche ? $suite : '';
+				}
+				return rest_ensure_response( $etat );
 			}
 		);
 	}
@@ -1362,7 +1369,7 @@ class ETR_Operations {
 				// Même formulaire renvoyé (réponse perdue en route) : déjà enregistré, rien de plus.
 				$deja = self::livraison( $id );
 				if ( $jeton && isset( $deja['jeton'] ) && $deja['jeton'] === $jeton ) {
-					return rest_ensure_response( array( 'url' => $url ) );
+					return rest_ensure_response( array( 'url' => ETR_Parcours::suite_url( $id, $url ) ) );
 				}
 				$ok = self::verifier( $id, array( 'validee' ) );
 				if ( is_wp_error( $ok ) ) {
@@ -1376,7 +1383,7 @@ class ETR_Operations {
 					self::photos( $requete ),
 					$jeton
 				);
-				return is_wp_error( $resultat ) ? $resultat : rest_ensure_response( array( 'url' => $url ) );
+				return is_wp_error( $resultat ) ? $resultat : rest_ensure_response( array( 'url' => ETR_Parcours::suite_url( $id, $url ) ) ); // Livrée : action suivante.
 			}
 		);
 	}
@@ -1419,7 +1426,7 @@ class ETR_Operations {
 						return $resultat;
 					}
 				}
-				$resultat['url'] = ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => $resultat['ecarts'] ? 'reprise_ecarts' : ( empty( $resultat['cloturee'] ) ? 'reprise_facture' : 'reprise' ) ) );
+				$resultat['url'] = ETR_Parcours::suite_url( $id, ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => $resultat['ecarts'] ? 'reprise_ecarts' : ( empty( $resultat['cloturee'] ) ? 'reprise_facture' : 'reprise' ) ) ) ); // Reprise faite : action suivante.
 				return rest_ensure_response( $resultat );
 			}
 		);

@@ -627,7 +627,8 @@ class ETR_Facture {
 				ETR_Push::paiement_note( $id, 'facture', (float) $reste );
 			}
 		}
-		wp_safe_redirect( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => $msg ) ) );
+		$suite = ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => $msg ) );
+		wp_safe_redirect( 'mail_echec' === $msg ? $suite : ETR_Parcours::suite_url( $id, $suite ) ); // Facture établie ou payée : action suivante.
 		exit;
 	}
 

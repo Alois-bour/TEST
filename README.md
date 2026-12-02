@@ -139,6 +139,19 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Fiche d'une demande dans WordPress** (3.12.1) : un **résumé en tête** (statut, numéro, traiteur et e-mail, date de l'événement avec « dans 6 jours », livraison, reprise, nombre d'articles) et un bouton **« Ouvrir dans l'application »** ; la boîte « Publier » devient **« Enregistrer »** (sans statut de publication, visibilité ni date, qui n'ont pas de sens pour une demande) ; le champ titre s'appelle « Nom de l'événement ». La colonne « Date » des Packs disparaît aussi.
 - **Traiteurs et Catégories** (3.12.2) : « Traiteurs » et « Catégories » rejoignent le bandeau et y sont repérés ; sur Traiteurs, le formulaire d'ajout est replié (bouton « Ajouter un traiteur » en haut, déplié automatiquement après une erreur) et en deux colonnes ; sur Catégories, le menu de gauche reste déplié sur « Catégories ».
 
+### Champs figés et passage à l'action suivante (3.16.0)
+
+- **Champs figés selon l'avancement** (fiche du bureau et administration WordPress ; le serveur refuse aussi un formulaire forcé) :
+
+  | Champs | Modifiables quand |
+  |---|---|
+  | **Prix** (remise, livraison et reprise, prestations) | En attente, Validée, et Livrée tant que la facture n'est pas établie. Figé en Refusée, Annulée, Clôturée, ou facture établie : le panneau devient une lecture seule avec la raison. |
+  | **Montants d'acompte et de caution** | En attente ou Validée. Chaque montant se fige une fois l'acompte ou la caution reçu, et dès la livraison. |
+  | **Dates reçu / rendue** | Corrigeables jusqu'à la clôture ; ensuite seule « Caution rendue le » (la caution se rend après la clôture). Rien en Refusée ou Annulée. |
+  | **Estimation de la livraison, rappels** | Seulement pour une demande en cours (En attente, Validée, Livrée). |
+- **Après une action, on passe à l'action suivante.** Quand il en reste une à faire pour la personne connectée, on arrive directement sur son écran, avec le message de confirmation : après « Valider » sans devis, la fiche s'ouvre sur *Finances* pour l'envoyer ; après « Commande prête », le préparateur passe au *chargement* ; après la livraison, le livreur à la *reprise* ; après le devis envoyé ou un acompte noté, la facture, etc. Le bureau, qui peut aussi préparer et livrer, reste sur la fiche pour les étapes du terrain : la carte « À vous de jouer » lui montre la suite. Sinon (rien d'autre à faire pour cette personne), la page prévue s'affiche comme avant.
+- Scénario e2e `23-champs-figes-et-suite`.
+
 ### Statuts et parcours remis d'équerre (3.15.0)
 
 - **Le statut ne se choisit plus n'importe comment.** Le panneau Statut de l'application et le sélecteur de l'administration WordPress ne proposent que le statut actuel et ses suites possibles :

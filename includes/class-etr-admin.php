@@ -20,6 +20,13 @@ class ETR_Admin {
 	public static $refus_statut = '';
 
 	/**
+	 * Raison du dernier refus d'enregistrement d'un champ figé (prix, acompte…), ou ''.
+	 *
+	 * @var string
+	 */
+	public static $refus_champ = '';
+
+	/**
 	 * Hooks.
 	 */
 	public static function init() {
@@ -909,15 +916,22 @@ class ETR_Admin {
 		echo '<textarea name="etr_reponse" id="etr_reponse" rows="5" class="widefat">' . esc_textarea( get_post_meta( $post->ID, '_etr_reponse', true ) ) . '</textarea></p>';
 		echo '<p class="description">' . esc_html__( 'Visible dans l’espace du traiteur. Un e-mail lui est envoyé à chaque changement de statut.', 'espace-traiteur' ) . '</p>';
 		$tarif = etr_tarif( $post->ID );
-		echo '<p><label for="etr_remise_pct"><strong>' . esc_html__( 'Remise (%)', 'espace-traiteur' ) . '</strong></label><br><input type="text" inputmode="decimal" name="etr_remise_pct" id="etr_remise_pct" class="widefat" value="' . esc_attr( $tarif['remise_pct'] ? (string) $tarif['remise_pct'] : '' ) . '" placeholder="0"></p>';
-		echo '<p><label for="etr_frais_livraison"><strong>' . esc_html__( 'Livraison et reprise (€)', 'espace-traiteur' ) . '</strong></label><br><input type="text" inputmode="decimal" name="etr_frais_livraison" id="etr_frais_livraison" class="widefat" value="' . esc_attr( null === $tarif['livraison'] ? '' : (string) $tarif['livraison'] ) . '"></p>';
-		echo '<p class="description">' . esc_html__( 'Ajoutés au prix final indicatif. Livraison vide = non chiffrée, 0 = offerte.', 'espace-traiteur' ) . '</p>';
+		$ferme = etr_raison_tarif_ferme( $post->ID ); // Prix figé : champs en lecture seule, avec la raison.
+		$ro    = '' !== $ferme ? ' readonly' : '';
+		echo '<p><label for="etr_remise_pct"><strong>' . esc_html__( 'Remise (%)', 'espace-traiteur' ) . '</strong></label><br><input type="text" inputmode="decimal" name="etr_remise_pct" id="etr_remise_pct" class="widefat" value="' . esc_attr( $tarif['remise_pct'] ? (string) $tarif['remise_pct'] : '' ) . '" placeholder="0"' . $ro . '></p>';
+		echo '<p><label for="etr_frais_livraison"><strong>' . esc_html__( 'Livraison et reprise (€)', 'espace-traiteur' ) . '</strong></label><br><input type="text" inputmode="decimal" name="etr_frais_livraison" id="etr_frais_livraison" class="widefat" value="' . esc_attr( null === $tarif['livraison'] ? '' : (string) $tarif['livraison'] ) . '"' . $ro . '></p>';
+		echo '<p class="description">' . esc_html( '' !== $ferme ? $ferme : __( 'Ajoutés au prix final indicatif. Livraison vide = non chiffrée, 0 = offerte.', 'espace-traiteur' ) ) . '</p>';
 	}
 
 	/**
 	 * Avis après un changement de statut refusé (administration WordPress).
 	 */
 	public static function avis_statut_refuse() {
+		$figee = get_transient( 'etr_champ_refuse_' . get_current_user_id() );
+		if ( $figee && isset( $_GET['post'] ) && 'etr_demande' === get_post_type( absint( $_GET['post'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- lecture seule.
+			delete_transient( 'etr_champ_refuse_' . get_current_user_id() );
+			echo '<div class="notice notice-error"><p><strong>' . esc_html__( 'Non enregistré.', 'espace-traiteur' ) . '</strong> ' . esc_html( $figee ) . '</p></div>';
+		}
 		$raison = get_transient( 'etr_statut_refuse_' . get_current_user_id() );
 		if ( ! $raison || ! isset( $_GET['post'] ) || 'etr_demande' !== get_post_type( absint( $_GET['post'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- lecture seule.
 			return;
@@ -942,7 +956,7 @@ class ETR_Admin {
 		$statut  = isset( $_POST['etr_statut'] ) ? sanitize_key( wp_unslash( $_POST['etr_statut'] ) ) : '';
 		$reponse = isset( $_POST['etr_reponse'] ) ? sanitize_textarea_field( wp_unslash( $_POST['etr_reponse'] ) ) : '';
 		self::appliquer_decision( $post_id, $statut, $reponse );
-		if ( isset( $_POST['etr_remise_pct'], $_POST['etr_frais_livraison'] ) ) {
+		if ( isset( $_POST['etr_remise_pct'], $_POST['etr_frais_livraison'] ) && '' === etr_raison_tarif_ferme( $post_id ) ) { // Prix figé : champs en lecture seule, rien à enregistrer.
 			self::appliquer_tarif( $post_id, sanitize_text_field( wp_unslash( $_POST['etr_remise_pct'] ) ), sanitize_text_field( wp_unslash( $_POST['etr_frais_livraison'] ) ) );
 		}
 	}
@@ -956,6 +970,12 @@ class ETR_Admin {
 	 * @return bool Le tarif a-t-il changé ?
 	 */
 	public static function appliquer_tarif( $post_id, $remise, $livraison, $libres = null ) {
+		$ferme = etr_raison_tarif_ferme( $post_id );
+		if ( '' !== $ferme ) {
+			self::$refus_champ = $ferme; // Prix figé : rien n'est enregistré.
+			set_transient( 'etr_champ_refuse_' . get_current_user_id(), $ferme, 60 );
+			return false;
+		}
 		$avant     = etr_tarif( $post_id );
 		if ( is_array( $libres ) ) { // Null : les prestations ne changent pas (administration WordPress).
 			$libres = etr_nettoyer_lignes_libres( $libres );
