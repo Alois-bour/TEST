@@ -917,9 +917,8 @@ class ETR_Admin {
 		echo '<p class="description">' . esc_html__( 'Visible dans l’espace du traiteur. Un e-mail lui est envoyé à chaque changement de statut.', 'espace-traiteur' ) . '</p>';
 		$tarif = etr_tarif( $post->ID );
 		$ferme = etr_raison_tarif_ferme( $post->ID ); // Prix figé : champs en lecture seule, avec la raison.
-		$ro    = '' !== $ferme ? ' readonly' : '';
-		echo '<p><label for="etr_remise_pct"><strong>' . esc_html__( 'Remise (%)', 'espace-traiteur' ) . '</strong></label><br><input type="text" inputmode="decimal" name="etr_remise_pct" id="etr_remise_pct" class="widefat" value="' . esc_attr( $tarif['remise_pct'] ? (string) $tarif['remise_pct'] : '' ) . '" placeholder="0"' . $ro . '></p>';
-		echo '<p><label for="etr_frais_livraison"><strong>' . esc_html__( 'Livraison et reprise (€)', 'espace-traiteur' ) . '</strong></label><br><input type="text" inputmode="decimal" name="etr_frais_livraison" id="etr_frais_livraison" class="widefat" value="' . esc_attr( null === $tarif['livraison'] ? '' : (string) $tarif['livraison'] ) . '"' . $ro . '></p>';
+		echo '<p><label for="etr_remise_pct"><strong>' . esc_html__( 'Remise (%)', 'espace-traiteur' ) . '</strong></label><br><input type="text" inputmode="decimal" name="etr_remise_pct" id="etr_remise_pct" class="widefat" value="' . esc_attr( $tarif['remise_pct'] ? (string) $tarif['remise_pct'] : '' ) . '" placeholder="0"' . ( '' !== $ferme ? ' readonly' : '' ) . '></p>';
+		echo '<p><label for="etr_frais_livraison"><strong>' . esc_html__( 'Livraison et reprise (€)', 'espace-traiteur' ) . '</strong></label><br><input type="text" inputmode="decimal" name="etr_frais_livraison" id="etr_frais_livraison" class="widefat" value="' . esc_attr( null === $tarif['livraison'] ? '' : (string) $tarif['livraison'] ) . '"' . ( '' !== $ferme ? ' readonly' : '' ) . '></p>';
 		echo '<p class="description">' . esc_html( '' !== $ferme ? $ferme : __( 'Ajoutés au prix final indicatif. Livraison vide = non chiffrée, 0 = offerte.', 'espace-traiteur' ) ) . '</p>';
 	}
 
