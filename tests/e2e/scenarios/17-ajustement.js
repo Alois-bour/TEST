@@ -4,7 +4,7 @@ module.exports = async ( t ) => {
 	const id = t.ids.demandes.validee;
 	t.php( `foreach ( get_users( array( "fields" => "ID" ) ) as $u ) { delete_user_meta( $u, "etr_notifs" ); delete_user_meta( $u, "etr_notifs_vu" ); }
 		if ( ! get_posts( array( "post_type" => "etr_article", "title" => "Chaise pliante", "post_status" => "any", "numberposts" => 1, "fields" => "ids" ) ) ) { $n = wp_insert_post( array( "post_type" => "etr_article", "post_status" => "publish", "post_title" => "Chaise pliante" ) ); $c = get_term_by( "name", "Mobilier", "etr_categorie" ); if ( $c ) { wp_set_object_terms( $n, array( $c->term_id ), "etr_categorie" ); } update_post_meta( $n, "_etr_stock", "200" ); update_post_meta( $n, "_etr_unite", "pièce(s)" ); }
-		update_option( "etr_e2e_prix", 1 ); delete_post_meta( ${ id }, "_etr_preparation" ); delete_post_meta( ${ id }, "_etr_colis" );
+		update_option( "etr_e2e_prix", 1 ); update_post_meta( ${ id }, "_etr_frais_livraison", 40 ); delete_post_meta( ${ id }, "_etr_preparation" ); delete_post_meta( ${ id }, "_etr_colis" );
 		wp_set_current_user( get_user_by( "login", "bureau" )->ID ); ETR_Devis::envoyer_devis( ${ id } );
 		$l = etr_get_lignes( ${ id } ); ETR_Operations::preparer( ${ id }, 0, (int) $l[0]["quantite"], 2 ); ETR_Operations::preparer( ${ id }, 1, 1, null ); ETR_Operations::marquer_prete( ${ id }, true );` );
 	const avant = JSON.parse( t.php( `$l = etr_get_lignes( ${ id } ); $p = ETR_Operations::preparation( ${ id } ); echo wp_json_encode( array( "n" => count( $l ), "q0" => (int) $l[0]["quantite"], "titre0" => $l[0]["titre"], "titre1" => $l[1]["titre"], "q1" => (int) $l[1]["quantite"], "prete" => $p["prete"], "fait0" => $p["lignes"][0], "fait1" => $p["lignes"][1] ) );` ) );

@@ -139,6 +139,51 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Fiche d'une demande dans WordPress** (3.12.1) : un **résumé en tête** (statut, numéro, traiteur et e-mail, date de l'événement avec « dans 6 jours », livraison, reprise, nombre d'articles) et un bouton **« Ouvrir dans l'application »** ; la boîte « Publier » devient **« Enregistrer »** (sans statut de publication, visibilité ni date, qui n'ont pas de sens pour une demande) ; le champ titre s'appelle « Nom de l'événement ». La colonne « Date » des Packs disparaît aussi.
 - **Traiteurs et Catégories** (3.12.2) : « Traiteurs » et « Catégories » rejoignent le bandeau et y sont repérés ; sur Traiteurs, le formulaire d'ajout est replié (bouton « Ajouter un traiteur » en haut, déplié automatiquement après une erreur) et en deux colonnes ; sur Catégories, le menu de gauche reste déplié sur « Catégories ».
 
+### Annulation avec acompte ou caution (3.18.0)
+
+Quand une commande est **annulée alors que de l'argent est déjà reçu** (acompte, caution ; fonction « Acompte et caution »), le bureau n'a plus à y penser tout seul :
+
+- **Le bureau est prévenu** (cloche, iPhone ; type « Commande annulée avec acompte ou caution à régler »), l'historique le note, et la commande apparaît dans **À faire** du tableau de bord et dans **Finances › Annulations à régler**. Après l'annulation, on arrive directement sur l'onglet Finances de la demande.
+- **Panneau « Annulation : acompte et caution »**, en haut de Finances :
+  1. **Décider du sort de l'acompte** : *frais d'annulation retenus* (0 = tout rembourser, le montant de l'acompte = tout conserver, entre les deux = le reste est remboursé) et une précision facultative pour le traiteur. Un montant supérieur à l'acompte est refusé.
+  2. **Noter le remboursement** (date) une fois fait, par virement ou depuis Stripe.
+  3. **Rendre la caution** (confirmation) : une empreinte bancaire Stripe est libérée.
+- **Le traiteur est prévenu** à chaque étape (décision, remboursement effectué, caution rendue) et retrouve le résultat dans la carte « Votre acompte » de sa demande annulée.
+- Les **frais d'annulation retenus** comptent dans « Encaissé ce mois-ci » de l'écran Finances.
+- Une commande annulée **sans argent reçu** n'affiche rien et ne crée aucune tâche. Une décision déjà prise ne peut pas être refaite par un formulaire périmé.
+- **Garde-fous** (revue de la PR) :
+  - Le statut est relu **dans le verrou** : une commande rouverte pendant l'attente n'enregistre ni décision, ni remboursement, ni caution rendue.
+  - Une **retenue illisible ou négative** (« abc », « -10 ») est refusée, jamais prise pour « tout rembourser ».
+  - Une **commande réglée** (décision prise ou caution rendue) **ne se rouvre plus** : l'acompte remboursé ne serait sinon déduit une seconde fois d'une facture ; il faut créer une nouvelle demande.
+  - Une **caution Stripe encore ouverte** (empreinte ou carte) n'est jamais déclarée rendue sans libération confirmée ; si le paiement en ligne est désactivé, il faut le réactiver pour la libérer.
+- Scénario e2e `25-annulation-acompte`.
+
+### Parcours plus professionnel (3.17.0)
+
+Revue du parcours de chaque rôle (traiteur, bureau, préparateur, livreur) : six corrections.
+
+- **Un devis ne part plus « à 0,00 € » sans confirmation.** Si des articles n'ont pas de prix, si la livraison n'est pas chiffrée ou si le total est à 0, la carte « À vous de jouer » propose **« Fixer le prix »** (et « Valider sans devis »), le panneau Statut n'offre plus la case « envoyer aussi le devis », et le panneau Devis de Finances affiche ce qui est à vérifier avec un bouton **« Envoyer quand même »** (confirmation, lignes « à chiffrer » listées). Le serveur refuse l'envoi sans cette confirmation, même sur un formulaire forcé.
+- **La frise des neuf étapes tient sur un portable** (de 420 à 640 px de large pour la carte) : toutes les étapes sont visibles, seule l'étape en cours garde son détail. Sur iPhone, elle continue de défiler.
+- **Bannière « Installer l'application sur l'iPhone »** (et carte des notifications du traiteur) **seulement à l'accueil** : plus sur la fiche d'une demande, la préparation, la livraison, la reprise, « Confirmer ma commande » ou une nouvelle demande, où elle repoussait l'action sous la ligne de flottaison.
+- **Cartes espacées** côté traiteur (« Modifier ma commande », « Messages ») : 24 px comme les autres.
+- **Fiche du bureau** : le bouton principal est seul sur sa ligne, les autres (« Fixer le prix », « Refuser »…) sont groupés dessous. Le panneau Statut reste à côté de la carte : la carte donne l'action du moment, le panneau tous les statuts possibles.
+- **Acompte et caution** : plus de bouton « Renseigner » au-dessus d'un formulaire déjà ouvert ; le formulaire est direct quand rien n'est saisi, et « Modifier » apparaît une fois renseigné.
+- **« Modifier la commande » ne renvoie pas un devis incomplet** : la modification est gardée, mais si des articles n'ont pas de prix (ou la livraison n'est pas chiffrée), le devis n'est pas renvoyé et un message l'explique ; il se renvoie ensuite depuis Finances (« Envoyer quand même » si besoin). Même règle quand le bureau accepte la demande de modification d'un traiteur.
+- Scénario e2e `24-parcours-pro`.
+
+### Champs figés et passage à l'action suivante (3.16.0)
+
+- **Champs figés selon l'avancement** (fiche du bureau et administration WordPress ; le serveur refuse aussi un formulaire forcé) :
+
+  | Champs | Modifiables quand |
+  |---|---|
+  | **Prix** (remise, livraison et reprise, prestations) | En attente, Validée, et Livrée tant que la facture n'est pas établie. Figé en Refusée, Annulée, Clôturée, ou facture établie : le panneau devient une lecture seule avec la raison. |
+  | **Montants d'acompte et de caution** | En attente ou Validée. Chaque montant se fige une fois l'acompte ou la caution reçu, et dès la livraison. |
+  | **Dates reçu / rendue** | Corrigeables jusqu'à la clôture ; ensuite seule « Caution rendue le » (la caution se rend après la clôture). Rien en Refusée ou Annulée. |
+  | **Estimation de la livraison, rappels** | Seulement pour une demande en cours (En attente, Validée, Livrée). |
+- **Après une action, on passe à l'action suivante.** Quand il en reste une à faire pour la personne connectée, on arrive directement sur son écran, avec le message de confirmation : après « Valider » sans devis, la fiche s'ouvre sur *Finances* pour l'envoyer ; après « Commande prête », le préparateur passe au *chargement* ; après la livraison, le livreur à la *reprise* ; après le devis envoyé ou un acompte noté, la facture, etc. Le bureau, qui peut aussi préparer et livrer, reste sur la fiche pour les étapes du terrain : la carte « À vous de jouer » lui montre la suite. Sinon (rien d'autre à faire pour cette personne), la page prévue s'affiche comme avant.
+- Scénario e2e `23-champs-figes-et-suite`.
+
 ### Statuts et parcours remis d'équerre (3.15.0)
 
 - **Le statut ne se choisit plus n'importe comment.** Le panneau Statut de l'application et le sélecteur de l'administration WordPress ne proposent que le statut actuel et ses suites possibles :

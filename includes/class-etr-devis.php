@@ -128,17 +128,70 @@ class ETR_Devis {
 			echo '<p class="etr-muted">' . esc_html__( 'Prix du catalogue, remise et livraison de cette fiche. Le traiteur l’accepte dans son espace.', 'espace-traiteur' ) . '</p>';
 		}
 		if ( in_array( etr_get_statut( $id ), array( 'en_attente', 'validee' ), true ) ) {
-			$sans_prix = etr_chiffrage( $id )['sans_prix'];
-			if ( $sans_prix ) {
-				/* translators: %s : nombre d'articles. */
-				echo '<p class="etr-muted">' . esc_html( sprintf( _n( '%s article sans prix : il apparaîtra « à chiffrer » sur le devis.', '%s articles sans prix : ils apparaîtront « à chiffrer » sur le devis.', $sans_prix, 'espace-traiteur' ), number_format_i18n( $sans_prix ) ) ) . '</p>';
+			$reserves = self::reserves_prix( $id );
+			if ( $reserves ) {
+				/* translators: %s : raisons. */
+				echo '<p class="etr-avertissement">' . esc_html( sprintf( __( 'À vérifier avant l’envoi : %s. Fixez le prix ci-dessus : sinon le devis part avec ces lignes « à chiffrer ».', 'espace-traiteur' ), implode( ', ', $reserves ) ) ) . '</p>';
 			}
-			echo '<form method="post" action="' . esc_url( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id ) ) ) . '"' . ( $devis ? ' data-confirmer="' . esc_attr__( 'Renvoyer le devis ? Le traiteur devra accepter la nouvelle version.', 'espace-traiteur' ) . '"' : '' ) . '>';
+			$confirmer = $reserves
+				/* translators: %s : raisons. */
+				? sprintf( __( 'Le devis part avec : %s. L’envoyer quand même ?', 'espace-traiteur' ), implode( ', ', $reserves ) )
+				: ( $devis ? __( 'Renvoyer le devis ? Le traiteur devra accepter la nouvelle version.', 'espace-traiteur' ) : '' );
+			echo '<form method="post" action="' . esc_url( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id ) ) ) . '"' . ( $confirmer ? ' data-confirmer="' . esc_attr( $confirmer ) . '"' : '' ) . '>';
 			wp_nonce_field( 'etr_devis_' . $id, 'etr_nonce' );
 			echo '<input type="hidden" name="etr_gestion_action" value="devis"><input type="hidden" name="demande_id" value="' . (int) $id . '">';
-			echo '<button type="submit" class="etr-btn etr-btn--discret">' . esc_html( $devis ? __( 'Renvoyer le devis', 'espace-traiteur' ) : __( 'Envoyer le devis', 'espace-traiteur' ) ) . '</button></form>';
+			echo $reserves ? '<input type="hidden" name="etr_forcer_devis" value="1">' : '';
+			echo '<button type="submit" class="etr-btn etr-btn--discret">' . esc_html( $reserves ? __( 'Envoyer quand même', 'espace-traiteur' ) : ( $devis ? __( 'Renvoyer le devis', 'espace-traiteur' ) : __( 'Envoyer le devis', 'espace-traiteur' ) ) ) . '</button></form>';
 		}
 		echo '</section>';
+	}
+
+	/**
+	 * Ce qui rend un devis douteux avant l'envoi : articles sans prix, livraison non chiffrée, total à 0.
+	 *
+	 * @param int $id Demande.
+	 * @return string[] Raisons (vide : le devis peut partir).
+	 */
+	public static function reserves_prix( $id ) {
+		if ( ! etr_get_lignes( $id ) ) {
+			return array();
+		}
+		$ch     = etr_chiffrage( $id );
+		$tarif  = etr_tarif( $id );
+		$reserv = array();
+		if ( ! empty( $ch['sans_prix'] ) ) {
+			/* translators: %s : nombre d'articles. */
+			$reserv[] = sprintf( _n( '%s article sans prix', '%s articles sans prix', (int) $ch['sans_prix'], 'espace-traiteur' ), number_format_i18n( (int) $ch['sans_prix'] ) );
+		}
+		if ( null === $tarif['livraison'] ) {
+			$reserv[] = __( 'livraison non chiffrée', 'espace-traiteur' );
+		}
+		if ( (float) $ch['total'] <= 0 ) {
+			$reserv[] = __( 'total à 0,00 €', 'espace-traiteur' );
+		}
+		return $reserv;
+	}
+
+	/**
+	 * Le devis peut-il partir ? Sans réserve, ou avec la confirmation explicite « envoyer quand même ».
+	 *
+	 * @param int $id Demande.
+	 * @return bool
+	 */
+	public static function envoi_autorise( $id ) {
+		return ! self::reserves_prix( $id ) || ! empty( $_POST['etr_forcer_devis'] ); // phpcs:ignore WordPress.Security.NonceVerification -- jeton vérifié par l'appelant.
+	}
+
+	/**
+	 * Refus d'envoi (formulaire sans confirmation) : retour sur Finances avec la raison.
+	 *
+	 * @param int $id Demande.
+	 */
+	public static function refuser_envoi( $id ) {
+		/* translators: %s : raisons. */
+		set_transient( 'etr_champ_refuse_' . get_current_user_id(), sprintf( __( 'Devis non envoyé : %s. Fixez le prix, ou envoyez-le quand même.', 'espace-traiteur' ), implode( ', ', self::reserves_prix( $id ) ) ), 60 );
+		wp_safe_redirect( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent', 'etr_msg' => 'devis_reserves' ) ) );
+		exit;
 	}
 
 	/**
@@ -285,6 +338,46 @@ class ETR_Devis {
 	}
 
 	/**
+	 * Champs d'« Acompte et caution » encore modifiables, avec la raison de ce qui est figé.
+	 *
+	 * - Refusée ou annulée : rien.
+	 * - Clôturée : seulement « Caution rendue le » (la caution se rend après la clôture).
+	 * - Sinon : les dates (reçu, rendue) restent corrigeables ; les montants seulement En attente ou
+	 *   Validée, et chacun se fige une fois l'acompte ou la caution reçu.
+	 *
+	 * @param int $id Demande.
+	 * @return array{ouverts:string[],raison:string}
+	 */
+	public static function champs_acompte_ouverts( $id ) {
+		$statut = etr_get_statut( $id );
+		$base   = self::acompte( $id );
+		if ( 'refusee' === $statut || 'annulee' === $statut ) {
+			return array( 'ouverts' => array(), 'raison' => 'refusee' === $statut ? __( 'Demande refusée : acompte et caution ne se modifient plus.', 'espace-traiteur' ) : __( 'Demande annulée : acompte et caution ne se modifient plus.', 'espace-traiteur' ) );
+		}
+		if ( 'cloturee' === $statut ) {
+			return array( 'ouverts' => array( 'caution_rendue' ), 'raison' => __( 'Dossier clôturé : seule la restitution de la caution se note encore.', 'espace-traiteur' ) );
+		}
+		$ouverts = array( 'acompte_recu', 'caution_recue', 'caution_rendue' );
+		$figes   = array();
+		if ( in_array( $statut, array( 'en_attente', 'validee' ), true ) ) {
+			if ( empty( $base['acompte_recu'] ) ) {
+				$ouverts[] = 'acompte';
+			} else {
+				$figes[] = __( 'acompte (déjà reçu)', 'espace-traiteur' );
+			}
+			if ( empty( $base['caution_recue'] ) ) {
+				$ouverts[] = 'caution';
+			} else {
+				$figes[] = __( 'caution (déjà reçue)', 'espace-traiteur' );
+			}
+		} else {
+			$figes[] = __( 'montants (matériel livré)', 'espace-traiteur' );
+		}
+		/* translators: %s : liste de ce qui est figé. */
+		return array( 'ouverts' => $ouverts, 'raison' => $figes ? sprintf( __( 'Figés : %s.', 'espace-traiteur' ), implode( ', ', $figes ) ) : '' );
+	}
+
+	/**
 	 * Panneau « Acompte et caution » (bureau).
 	 *
 	 * @param int $id Demande.
@@ -303,6 +396,7 @@ class ETR_Devis {
 		);
 		// Lecture d'abord ; le formulaire s'ouvre avec « Modifier » (ouvert d'emblée si rien n'est saisi).
 		$textes = self::textes_acompte( $id );
+		$etat   = self::champs_acompte_ouverts( $id );
 		echo '<section class="etr-panneau etr-acompte"><h2 class="etr-panneau__titre">' . esc_html__( 'Acompte et caution', 'espace-traiteur' ) . '</h2>';
 		if ( $textes ) {
 			echo '<ul class="etr-liste-simple">';
@@ -311,7 +405,9 @@ class ETR_Devis {
 			}
 			echo '</ul>';
 		}
-		echo '<details class="etr-replie"' . ( $textes ? '' : ' open' ) . '><summary class="etr-btn etr-btn--discret">' . esc_html( $textes ? __( 'Modifier', 'espace-traiteur' ) : __( 'Renseigner', 'espace-traiteur' ) ) . '</summary>';
+		if ( $textes ) {
+			echo '<details class="etr-replie"><summary class="etr-btn etr-btn--discret">' . esc_html__( 'Modifier', 'espace-traiteur' ) . '</summary>';
+		}
 		echo '<form method="post" action="' . esc_url( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) ) ) . '">';
 		wp_nonce_field( 'etr_acompte_' . $id, 'etr_nonce' );
 		echo '<input type="hidden" name="etr_gestion_action" value="acompte"><input type="hidden" name="demande_id" value="' . (int) $id . '">';
@@ -320,14 +416,20 @@ class ETR_Devis {
 			if ( 'text' === $champ[1] && null !== $valeur ) {
 				$valeur = number_format( (float) $valeur, 2, ',', '' ); // Sans séparateur de milliers : relu tel quel.
 			}
-			echo '<p class="etr-champ"><label for="etr-acompte-' . esc_attr( $cle ) . '">' . esc_html( $champ[0] ) . '</label><input type="' . esc_attr( $champ[1] ) . '" id="etr-acompte-' . esc_attr( $cle ) . '" name="etr_acompte[' . esc_attr( $cle ) . ']" value="' . esc_attr( (string) $valeur ) . '"' . ( 'text' === $champ[1] ? ' inputmode="decimal"' : '' ) . '></p>';
+			echo '<p class="etr-champ"><label for="etr-acompte-' . esc_attr( $cle ) . '">' . esc_html( $champ[0] ) . '</label><input type="' . esc_attr( $champ[1] ) . '" id="etr-acompte-' . esc_attr( $cle ) . '" name="etr_acompte[' . esc_attr( $cle ) . ']" value="' . esc_attr( (string) $valeur ) . '"' . ( 'text' === $champ[1] ? ' inputmode="decimal"' : '' ) . ( in_array( $cle, $etat['ouverts'], true ) ? '' : ' readonly' ) . '></p>';
 			if ( 'date' === $champ[1] ) {
 				// Valeur affichée : une date que la personne n'a pas touchée garde la valeur du moment de
 				// l'enregistrement (Stripe a pu l'écrire entre-temps) ; une date changée est respectée.
 				echo '<input type="hidden" name="etr_acompte_vu[' . esc_attr( $cle ) . ']" value="' . esc_attr( (string) $valeur ) . '">';
 			}
 		}
-		echo '<button type="submit" class="etr-btn etr-btn--discret">' . esc_html__( 'Enregistrer', 'espace-traiteur' ) . '</button></form></details></section>';
+		if ( '' !== $etat['raison'] ) {
+			echo '<p class="etr-muted">' . esc_html( $etat['raison'] ) . '</p>';
+		}
+		if ( $etat['ouverts'] ) {
+			echo '<button type="submit" class="etr-btn etr-btn--discret">' . esc_html__( 'Enregistrer', 'espace-traiteur' ) . '</button>';
+		}
+		echo '</form>' . ( $textes ? '</details>' : '' ) . '</section>';
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -447,6 +549,9 @@ class ETR_Devis {
 		}
 		$msg = 'fait';
 		if ( 'devis' === $action && in_array( etr_get_statut( $id ), array( 'en_attente', 'validee' ), true ) ) {
+			if ( ! self::envoi_autorise( $id ) ) {
+				self::refuser_envoi( $id ); // Prix à fixer : rien n'est envoyé sans confirmation.
+			}
 			$msg = self::envoyer_devis( $id ) ? 'devis_envoye' : 'mail_echec';
 		} elseif ( 'releve' === $action && self::releve( $id )['lignes'] ) {
 			$releve = self::releve( $id );
@@ -480,6 +585,20 @@ class ETR_Devis {
 					$propre[ $cle ] = $base[ $cle ];
 				}
 			}
+			// Champs figés (statut, montant déjà reçu) : la valeur actuelle est gardée, même si le formulaire
+			// a été modifié ou périmé.
+			$etat = self::champs_acompte_ouverts( $id );
+			foreach ( $propre as $cle => $valeur ) {
+				if ( ! in_array( $cle, $etat['ouverts'], true ) ) {
+					$propre[ $cle ] = $base[ $cle ];
+				}
+			}
+			if ( ! $etat['ouverts'] ) {
+				$msg = 'champ_refuse';
+				set_transient( 'etr_champ_refuse_' . get_current_user_id(), $etat['raison'], 60 );
+				wp_safe_redirect( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => $msg ) ) );
+				exit;
+			}
 			$avant = self::textes_acompte( $id );
 			update_post_meta( $id, self::META_ACOMPTE, $propre );
 			// Acompte ou caution tout juste notés comme reçus : le reste du bureau est prévenu.
@@ -494,7 +613,8 @@ class ETR_Devis {
 				ETR_Historique::ajouter( $id, 'acompte', $apres ? implode( ' · ', $apres ) : __( 'Acompte et caution retirés', 'espace-traiteur' ) );
 			}
 		}
-		wp_safe_redirect( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => $msg ) ) );
+		$suite = ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => $msg ) );
+		wp_safe_redirect( in_array( $msg, array( 'devis_envoye', 'fait' ), true ) ? ETR_Parcours::suite_url( $id, $suite ) : $suite ); // Devis envoyé, acompte noté : action suivante.
 		exit;
 	}
 

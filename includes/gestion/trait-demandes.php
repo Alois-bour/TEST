@@ -300,6 +300,7 @@ trait ETR_Gestion_Demandes {
 		if ( isset( $onglets['argent'] ) ) {
 			ETR_Fiche::ouvrir( 'argent', $actif );
 			ETR_Fiche::resume_argent( $id );
+			do_action( 'etr_gestion_fiche_argent_haut', $id ); // Ce qui presse avant le reste (ex. argent à régler sur une commande annulée).
 			ETR_Fiche::titre_finances( 1, __( 'Fixer le prix', 'espace-traiteur' ), __( 'Le matériel suit le catalogue : ajoutez la remise et la livraison, vérifiez le total, puis enregistrez.', 'espace-traiteur' ) );
 			self::panneau_tarif( $id );
 			/** Finances (prix, devis, acompte, paiements en ligne, facture…). */
@@ -442,7 +443,13 @@ trait ETR_Gestion_Demandes {
 		}
 		echo '</fieldset>';
 		if ( 'en_attente' === $statut && ETR_Modules::actif( 'devis' ) && ! ETR_Devis::devis( $id ) ) {
-			echo '<label class="etr-case etr-decision__devis"><input type="checkbox" name="etr_devis" value="1" checked><span>' . esc_html__( 'En validant, envoyer aussi le devis (un seul e-mail au traiteur)', 'espace-traiteur' ) . '</span></label>';
+			$reserves = ETR_Devis::reserves_prix( $id );
+			if ( $reserves ) {
+				/* translators: %s : raisons. */
+				echo '<p class="etr-muted etr-decision__devis">' . esc_html( sprintf( __( 'Le devis ne part pas avec la validation : %s. Fixez d’abord le prix (onglet Finances).', 'espace-traiteur' ), implode( ', ', $reserves ) ) ) . '</p>';
+			} else {
+				echo '<label class="etr-case etr-decision__devis"><input type="checkbox" name="etr_devis" value="1" checked><span>' . esc_html__( 'En validant, envoyer aussi le devis (un seul e-mail au traiteur)', 'espace-traiteur' ) . '</span></label>';
+			}
 		}
 		echo '<div class="etr-champ"><label for="etr-reponse">' . esc_html__( 'Message au traiteur', 'espace-traiteur' ) . ' <span class="etr-champ__option">' . esc_html__( '(facultatif)', 'espace-traiteur' ) . '</span></label>';
 		echo '<textarea id="etr-reponse" name="etr_reponse" rows="4" placeholder="' . esc_attr__( 'Précisions sur la livraison, article remplacé…', 'espace-traiteur' ) . '">' . esc_textarea( (string) get_post_meta( $id, '_etr_reponse', true ) ) . '</textarea></div>';
@@ -463,6 +470,21 @@ trait ETR_Gestion_Demandes {
 			return number_format_i18n( $m, 2 ) . "\xc2\xa0€";
 		};
 		$liv   = null === $tarif['livraison'] ? __( 'à chiffrer', 'espace-traiteur' ) : ( $tarif['livraison'] ? '+ ' . $euros( $tarif['livraison'] ) : __( 'offertes', 'espace-traiteur' ) );
+		$ferme = etr_raison_tarif_ferme( $id );
+		if ( '' !== $ferme ) {
+			// Prix figé : lecture seule, avec la raison.
+			echo '<section class="etr-panneau etr-tarif etr-tarif--ferme"><h2 class="etr-panneau__titre">' . esc_html__( 'Prix de la location', 'espace-traiteur' ) . '</h2>';
+			echo '<ul class="etr-liste-simple">';
+			/* translators: %s : pourcentage. */
+			echo '<li>' . esc_html( $tarif['remise_pct'] ? sprintf( __( 'Remise : %s %%', 'espace-traiteur' ), number_format_i18n( $tarif['remise_pct'], fmod( $tarif['remise_pct'], 1 ) ? 2 : 0 ) ) : __( 'Sans remise', 'espace-traiteur' ) ) . '</li>';
+			/* translators: %s : livraison. */
+			echo '<li>' . esc_html( sprintf( __( 'Livraison et reprise : %s', 'espace-traiteur' ), $liv ) ) . '</li>';
+			foreach ( etr_lignes_libres( $id ) as $l ) {
+				echo '<li>' . esc_html( sprintf( '%1$s × %2$s', $l['libelle'], number_format_i18n( $l['quantite'] ) ) ) . '</li>';
+			}
+			echo '</ul><p class="etr-muted">' . esc_html( $ferme ) . '</p></section>';
+			return;
+		}
 		echo '<form class="etr-panneau etr-tarif" method="post" action="' . esc_url( self::url_demande( $id ) ) . '" data-feuille="' . esc_attr__( 'Prix de la location', 'espace-traiteur' ) . '" data-tarif data-sous-total="' . esc_attr( (string) $ch['sous_total'] ) . '">';
 		wp_nonce_field( 'etr_gestion_tarif_' . $id, 'etr_nonce' );
 		echo '<input type="hidden" name="etr_gestion_action" value="tarif"><input type="hidden" name="demande_id" value="' . (int) $id . '">';

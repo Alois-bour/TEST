@@ -181,8 +181,46 @@ class ETR_Finances {
 				);
 			}
 		}
+		// Commandes annulées avec de l'argent reçu : ce qui reste à régler, et les frais d'annulation encaissés.
+		$b['annulations'] = array();
+		if ( class_exists( 'ETR_Annulation' ) && ETR_Annulation::actif() ) {
+			$annulees = get_posts(
+				array(
+					'post_type'     => 'etr_demande',
+					'post_status'   => 'publish',
+					'numberposts'   => -1,
+					'fields'        => 'ids',
+					'no_found_rows' => true,
+					'meta_query'    => array( // phpcs:ignore WordPress.DB.SlowDBQuery -- écran du bureau.
+						array(
+							'key'   => '_etr_statut',
+							'value' => 'annulee',
+						),
+					),
+				)
+			);
+			foreach ( $annulees as $id ) {
+				$reste = ETR_Annulation::a_traiter( $id );
+				if ( $reste ) {
+					$b['annulations'][] = array(
+						'id'      => $id,
+						'montant' => array_sum( $reste ),
+						'date'    => '',
+						'retard'  => false,
+						'forme'   => implode( ', ', array_map( function ( $k ) {
+							$noms = array( 'decision' => __( 'acompte à traiter', 'espace-traiteur' ), 'remboursement' => __( 'remboursement à faire', 'espace-traiteur' ), 'caution' => __( 'caution à rendre', 'espace-traiteur' ) );
+							return $noms[ $k ];
+						}, array_keys( $reste ) ) ),
+					);
+				}
+				$d = ETR_Annulation::situation( $id )['decision'];
+				if ( $d && (float) $d['retenu'] > 0 && wp_date( 'Y-m', (int) $d['le'] ) === $mois ) {
+					$b['encaisse'] += (float) $d['retenu']; // Frais d'annulation conservés.
+				}
+			}
+		}
 		$b['chiffre'] = $b['mois'][ $mois ];
-		foreach ( array( 'impayees', 'acomptes', 'cautions', 'devis' ) as $liste ) {
+		foreach ( array( 'impayees', 'acomptes', 'cautions', 'devis', 'annulations' ) as $liste ) {
 			usort(
 				$b[ $liste ],
 				function ( $x, $y ) {
@@ -222,7 +260,7 @@ class ETR_Finances {
 		// Les chiffres clés.
 		$cles = array(
 			array( $b['chiffre'], $b['estimation'] ? __( 'Chiffre du mois (demandes livrées, estimation)', 'espace-traiteur' ) : __( 'Chiffre du mois (factures TTC)', 'espace-traiteur' ), '', false ),
-			array( $b['encaisse'], __( 'Encaissé ce mois-ci (acomptes et factures)', 'espace-traiteur' ), '', false ),
+			array( $b['encaisse'], __( 'Encaissé ce mois-ci (acomptes, factures, frais d’annulation)', 'espace-traiteur' ), '', false ),
 		);
 		if ( ETR_Modules::actif( 'facture' ) ) {
 			$cles[] = array( $somme( $b['impayees'] ), sprintf( /* translators: %s : nombre. */ _n( '%s facture à encaisser', '%s factures à encaisser', count( $b['impayees'] ), 'espace-traiteur' ), number_format_i18n( count( $b['impayees'] ) ) ), '#etr-impayees', (bool) array_filter( wp_list_pluck( $b['impayees'], 'retard' ) ) );
@@ -253,6 +291,7 @@ class ETR_Finances {
 		}
 		if ( ETR_Modules::actif( 'acompte' ) ) {
 			self::liste( 'etr-acomptes', __( 'Acomptes attendus', 'espace-traiteur' ), __( 'Livraison', 'espace-traiteur' ), $b['acomptes'], __( 'livraison proche', 'espace-traiteur' ), __( 'Aucun acompte en attente.', 'espace-traiteur' ) );
+			self::liste( 'etr-annulations', __( 'Annulations à régler', 'espace-traiteur' ), __( 'Annulée', 'espace-traiteur' ), $b['annulations'], '', __( 'Aucune annulation à régler : tout l’argent reçu sur les commandes annulées est traité.', 'espace-traiteur' ) );
 			self::liste( 'etr-cautions', __( 'Cautions détenues', 'espace-traiteur' ), __( 'Reprise', 'espace-traiteur' ), $b['cautions'], __( 'à rendre', 'espace-traiteur' ), __( 'Aucune caution détenue.', 'espace-traiteur' ) );
 		}
 		if ( ETR_Modules::actif( 'devis' ) ) {

@@ -127,6 +127,12 @@ class ETR_Fiche {
 				'urgent' => $urgent,
 			);
 		};
+		if ( 'annulee' === $statut && class_exists( 'ETR_Annulation' ) ) {
+			foreach ( ETR_Annulation::taches( $id ) as $x ) { // Argent reçu sur une commande annulée : à régler.
+				$ajout( $x[0], 'argent', $x[1], true );
+			}
+			return $t;
+		}
 		if ( in_array( $statut, array( 'refusee', 'annulee' ), true ) ) {
 			return array();
 		}

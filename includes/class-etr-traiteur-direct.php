@@ -103,8 +103,9 @@ class ETR_Traiteur_Direct {
 	 * Carte « Recevoir les notifications » (affichée par traiteur-push.js si l'appareil le permet).
 	 */
 	public static function carte_push() {
-		if ( ! self::push_possible() ) {
-			return;
+		$vue = isset( $_GET['etr_vue'] ) ? sanitize_key( wp_unslash( $_GET['etr_vue'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- affichage seul.
+		if ( ! self::push_possible() || ! in_array( $vue, array( '', 'demandes' ), true ) ) {
+			return; // Accueil seulement : pas sur les pages d'action.
 		}
 		echo '<aside class="etr-installer" id="etr-push-traiteur" hidden><span class="etr-installer__icone" aria-hidden="true">' . ETR_Frontend::icone( 'message' ) . '</span><p><strong>' . esc_html__( 'Être prévenu sur cet iPhone', 'espace-traiteur' ) . '</strong><span data-push-etat>' . esc_html__( 'Demande validée, livreur en route, livraison, messages de notre équipe.', 'espace-traiteur' ) . '</span></p><button type="button" class="etr-btn" data-push-activer>' . esc_html__( 'Activer', 'espace-traiteur' ) . '</button><button type="button" class="etr-installer__fermer" aria-label="' . esc_attr__( 'Fermer', 'espace-traiteur' ) . '">×</button></aside>'; // phpcs:ignore WordPress.Security.EscapeOutput -- icône statique.
 	}

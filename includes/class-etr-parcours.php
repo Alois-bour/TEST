@@ -273,6 +273,7 @@ class ETR_Parcours {
 			'texte'   => '',
 			'boutons' => array(),
 			'alerte'  => '',
+			'url'     => '', // Écran de l'action (quand elle revient à cette personne) : sert à y basculer après une action.
 		);
 		$attente = function ( $qui, $titre, $texte = '' ) use ( &$a ) {
 			/* translators: %s : rôle attendu. */
@@ -287,6 +288,14 @@ class ETR_Parcours {
 			$a['texte'] = $texte;
 		};
 
+		if ( 'annulee' === $statut && $bureau && class_exists( 'ETR_Annulation' ) && ETR_Annulation::a_traiter( $id ) ) {
+			// Argent reçu sur une commande annulée : le bureau a encore à faire.
+			$taches = ETR_Annulation::taches( $id );
+			$moi( __( 'Régler l’argent de la commande annulée', 'espace-traiteur' ), implode( ' · ', wp_list_pluck( $taches, 1 ) ) );
+			$a['boutons'][] = self::lien( self::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) ), __( 'Régler maintenant', 'espace-traiteur' ), true, 'suite', 'argent' );
+			$a['url']       = self::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) );
+			return $a;
+		}
 		if ( 'refusee' === $statut || 'annulee' === $statut ) {
 			$a['sur']   = __( 'Terminé', 'espace-traiteur' );
 			$a['titre'] = 'refusee' === $statut ? __( 'Demande refusée', 'espace-traiteur' ) : __( 'Demande annulée', 'espace-traiteur' );
@@ -315,9 +324,18 @@ class ETR_Parcours {
 			case 'confirmee':
 				$manques = self::manques( $id );
 				if ( isset( $manques['devis_envoyer'] ) ) {
-					$moi( __( 'Envoyer le devis', 'espace-traiteur' ), __( 'Fixez le prix (onglet Finances), puis envoyez le devis : le traiteur l’accepte en ligne.', 'espace-traiteur' ) );
-					$a['boutons'][] = self::bouton_devis( $id );
-					$a['boutons'][] = self::lien( self::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) ), __( 'Voir le prix', 'espace-traiteur' ), false, 'suite', 'argent' );
+					$reserves = ETR_Devis::reserves_prix( $id );
+					$argent   = self::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) );
+					if ( $reserves ) {
+						/* translators: %s : raisons. */
+						$moi( __( 'Fixer le prix, puis envoyer le devis', 'espace-traiteur' ), sprintf( __( 'Le devis ne peut pas partir tel quel : %s.', 'espace-traiteur' ), implode( ', ', $reserves ) ) );
+						$a['boutons'][] = self::lien( $argent, __( 'Fixer le prix', 'espace-traiteur' ), true, 'suite', 'argent' );
+						$a['boutons'][] = self::bouton_devis( $id, true );
+					} else {
+						$moi( __( 'Envoyer le devis', 'espace-traiteur' ), __( 'Vérifiez le prix (onglet Finances), puis envoyez le devis : le traiteur l’accepte en ligne.', 'espace-traiteur' ) );
+						$a['boutons'][] = self::bouton_devis( $id );
+						$a['boutons'][] = self::lien( $argent, __( 'Voir le prix', 'espace-traiteur' ), false, 'suite', 'argent' );
+					}
 				} else {
 					$texte = ucfirst( implode( ', ', $manques ) ) . '. ';
 					$texte .= ETR_Modules::actif( 'relances' ) ? __( 'Le traiteur fait tout depuis son espace ; les rappels partent tout seuls.', 'espace-traiteur' ) : __( 'Le traiteur fait tout depuis son espace.', 'espace-traiteur' );
@@ -330,7 +348,13 @@ class ETR_Parcours {
 			case 'validee':
 				if ( $bureau ) {
 					$avec_devis = ETR_Modules::actif( 'devis' ) && ! ETR_Devis::devis( $id ) && etr_get_lignes( $id );
-					if ( $avec_devis ) {
+					$reserves = $avec_devis ? ETR_Devis::reserves_prix( $id ) : array();
+					if ( $avec_devis && $reserves ) {
+						/* translators: %s : raisons. */
+						$moi( __( 'Fixer le prix avant d’envoyer le devis', 'espace-traiteur' ), sprintf( __( 'Le devis ne peut pas partir avec la validation : %s. Fixez le prix (onglet Finances), ou validez sans devis.', 'espace-traiteur' ), implode( ', ', $reserves ) ) );
+						$a['boutons'][] = self::lien( self::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) ), __( 'Fixer le prix', 'espace-traiteur' ), true, 'suite', 'argent' );
+						$a['boutons'][] = self::bouton_decision( $id, 'validee', __( 'Valider sans devis', 'espace-traiteur' ), false );
+					} elseif ( $avec_devis ) {
 						$moi( __( 'Valider la demande et envoyer le devis', 'espace-traiteur' ), __( 'Vérifiez le matériel, les dates (onglet Matériel) et le prix (onglet Finances). Le devis part avec la validation, dans un seul e-mail.', 'espace-traiteur' ) );
 						$a['boutons'][] = self::bouton_decision( $id, 'validee', __( 'Valider et envoyer le devis', 'espace-traiteur' ), true, true );
 						$a['boutons'][] = self::lien( self::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) ), __( 'Vérifier le prix', 'espace-traiteur' ), false, 'suite', 'argent' );
@@ -445,7 +469,52 @@ class ETR_Parcours {
 				}
 		}
 		$a['alerte'] = $avertissement;
+		if ( $a['a_moi'] ) {
+			$argent = self::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) );
+			$ecrans = array(
+				''          => $argent, // Dossier terminé : établir la facture.
+				'confirmee' => $argent,
+				'validee'   => self::url( array( 'vue' => 'demande', 'id' => $id ) ),
+				'preparee'  => self::url( array( 'vue' => 'preparer', 'id' => $id ) ),
+				'chargee'   => self::url( array( 'vue' => 'scanner', 'mode' => 'sortie', 'd' => $id ) ),
+				'livree'    => self::url( array( 'vue' => 'livrer', 'id' => $id ) ),
+				'reprise'   => self::url( array( 'vue' => 'reprendre', 'id' => $id ) ),
+				'facturee'  => $argent,
+				'cloturee'  => $argent,
+			);
+			$a['url']   = isset( $ecrans[ $etape ] ) ? $ecrans[ $etape ] : '';
+		}
 		return $a;
+	}
+
+	/**
+	 * Où aller après une action : l'écran de la prochaine action de la personne connectée, s'il y en
+	 * a une, sinon l'adresse prévue. Le message de confirmation (etr_msg) est gardé.
+	 *
+	 * Le bureau, qui peut aussi préparer et livrer, n'est pas envoyé sur les écrans du terrain : il
+	 * reste sur la fiche, où la carte « À vous de jouer » lui montre la suite.
+	 *
+	 * @param int    $id     Demande.
+	 * @param string $defaut Adresse prévue (fiche de la demande, avec son message).
+	 * @return string
+	 */
+	public static function suite_url( $id, $defaut ) {
+		$id = (int) $id;
+		if ( ! $id || ! is_user_logged_in() ) {
+			return $defaut;
+		}
+		unset( self::$cache[ $id ] );
+		$etape = self::courante( $id );
+		$a     = self::action( $id );
+		if ( empty( $a['a_moi'] ) || '' === $a['url'] ) {
+			return $defaut;
+		}
+		if ( ETR_Equipe::bureau() && in_array( $etape, array( 'preparee', 'chargee', 'livree', 'reprise' ), true ) ) {
+			return $defaut;
+		}
+		$msg = array();
+		parse_str( (string) wp_parse_url( $defaut, PHP_URL_QUERY ), $msg );
+		return ! empty( $msg['etr_msg'] ) ? add_query_arg( 'etr_msg', sanitize_key( $msg['etr_msg'] ), $a['url'] ) : $a['url'];
 	}
 
 	/**
@@ -454,8 +523,9 @@ class ETR_Parcours {
 	 * @param int $id Demande.
 	 * @return string HTML.
 	 */
-	private static function bouton_devis( $id ) {
-		return '<form method="post" class="etr-parcours__form" action="' . esc_url( self::url( array( 'vue' => 'demande', 'id' => $id ) ) ) . '">' . wp_nonce_field( 'etr_devis_' . $id, 'etr_nonce', true, false ) . '<input type="hidden" name="etr_gestion_action" value="devis"><input type="hidden" name="demande_id" value="' . (int) $id . '"><button type="submit" class="etr-btn">' . esc_html__( 'Envoyer le devis', 'espace-traiteur' ) . '</button></form>';
+	private static function bouton_devis( $id, $forcer = false ) {
+		$confirmer = $forcer ? ' data-confirmer="' . esc_attr( sprintf( /* translators: %s : raisons. */ __( 'Le devis part avec : %s. L’envoyer quand même ?', 'espace-traiteur' ), implode( ', ', ETR_Devis::reserves_prix( $id ) ) ) ) . '"' : '';
+		return '<form method="post" class="etr-parcours__form" action="' . esc_url( self::url( array( 'vue' => 'demande', 'id' => $id ) ) ) . '"' . $confirmer . '>' . wp_nonce_field( 'etr_devis_' . $id, 'etr_nonce', true, false ) . '<input type="hidden" name="etr_gestion_action" value="devis"><input type="hidden" name="demande_id" value="' . (int) $id . '">' . ( $forcer ? '<input type="hidden" name="etr_forcer_devis" value="1">' : '' ) . '<button type="submit" class="etr-btn' . ( $forcer ? ' etr-btn--discret' : '' ) . '">' . esc_html( $forcer ? __( 'Envoyer quand même', 'espace-traiteur' ) : __( 'Envoyer le devis', 'espace-traiteur' ) ) . '</button></form>';
 	}
 
 	/**
@@ -581,7 +651,9 @@ class ETR_Parcours {
 			$a['boutons'][] = '<a class="etr-btn etr-btn--discret" href="' . esc_url( self::url( array( 'vue' => 'etiquettes', 'id' => $id ) ) ) . '" target="_blank">' . ETR_Gestion::icone( 'telecharger' ) . '<span>' . esc_html__( 'Étiquettes', 'espace-traiteur' ) . '</span></a>';
 		}
 		if ( $a['boutons'] ) {
-			echo '<div class="etr-parcours__boutons">' . implode( '', $a['boutons'] ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- construits et échappés ci-dessus.
+			$principal   = array_shift( $a['boutons'] );
+			$secondaires = $a['boutons'] ? '<div class="etr-parcours__plus">' . implode( '', $a['boutons'] ) . '</div>' : '';
+			echo '<div class="etr-parcours__boutons">' . $principal . $secondaires . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- construits et échappés ci-dessus.
 		}
 		echo '</div></section>';
 	}

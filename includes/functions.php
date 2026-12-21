@@ -884,6 +884,38 @@ function etr_changer_statut( $demande_id, $nouveau ) {
 }
 
 /**
+ * La demande est-elle encore en cours (en attente, validée ou livrée) ? Refusée, annulée et clôturée :
+ * plus de rappels, plus d'estimation de livraison.
+ *
+ * @param int $demande_id Demande.
+ * @return bool
+ */
+function etr_demande_en_cours( $demande_id ) {
+	return in_array( etr_get_statut( $demande_id ), array( 'en_attente', 'validee', 'livree' ), true );
+}
+
+/**
+ * Pourquoi le prix de la demande (remise, livraison, prestations) n'est plus modifiable, ou '' s'il
+ * l'est. Il se fige quand la demande est refusée, annulée, clôturée, ou que la facture est établie.
+ *
+ * @param int $demande_id Demande.
+ * @return string
+ */
+function etr_raison_tarif_ferme( $demande_id ) {
+	$statut = etr_get_statut( $demande_id );
+	if ( 'refusee' === $statut || 'annulee' === $statut ) {
+		return 'refusee' === $statut ? __( 'Demande refusée : le prix n’est plus modifiable.', 'espace-traiteur' ) : __( 'Demande annulée : le prix n’est plus modifiable.', 'espace-traiteur' );
+	}
+	if ( 'cloturee' === $statut ) {
+		return __( 'Dossier clôturé : le prix n’est plus modifiable.', 'espace-traiteur' );
+	}
+	if ( class_exists( 'ETR_Modules' ) && class_exists( 'ETR_Facture' ) && ETR_Modules::actif( 'facture' ) && ETR_Facture::facture( $demande_id ) ) {
+		return __( 'Facture établie : le prix est figé.', 'espace-traiteur' );
+	}
+	return '';
+}
+
+/**
  * Statuts que le bureau peut choisir à la main depuis un statut donné. La livraison et la reprise
  * (statuts « Livrée » et « Clôturée ») se font depuis l'application : une demande ne devient pas
  * « Livrée » sans livraison signée, ni « Clôturée » sans reprise.
@@ -957,6 +989,9 @@ function etr_verifier_transition( $demande_id, $nouveau ) {
 			$raison .= ' ' . __( 'La livraison et la reprise se font depuis l’application (livrer, reprendre le matériel).', 'espace-traiteur' );
 		}
 		return new WP_Error( 'etr_transition', $raison );
+	}
+	if ( 'annulee' === $ancien && class_exists( 'ETR_Annulation' ) && ETR_Annulation::reglee( $demande_id ) ) {
+		return new WP_Error( 'etr_annulation_reglee', __( 'L’acompte ou la caution de cette commande annulée a déjà été réglé (remboursé, conservé ou rendu) : elle ne peut plus être rouverte. Créez une nouvelle demande.', 'espace-traiteur' ) );
 	}
 	$reservant = etr_statuts_reservant();
 	if ( ! in_array( $ancien, $reservant, true ) && in_array( $nouveau, $reservant, true ) ) {

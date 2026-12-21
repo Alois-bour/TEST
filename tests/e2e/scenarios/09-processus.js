@@ -3,6 +3,7 @@
 module.exports = async ( t ) => {
 	const id = t.ids.demandes.attente;
 	const meta = ( cle ) => t.php( `echo wp_json_encode( get_post_meta( ${ id }, '${ cle }', true ) );` );
+	t.php( `update_post_meta( ${ id }, "_etr_frais_livraison", 40 );` ); // Livraison chiffrée : sinon le devis ne part pas avec la validation.
 	t.php( 'update_option( "etr_e2e_prix", 1 ); $m = get_option( "etr_modules" ); $m["contrat"] = ""; update_option( "etr_modules", $m );' );
 
 	// 1. Bureau : « Valider et envoyer le devis », un seul e-mail au traiteur.

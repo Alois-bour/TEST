@@ -285,6 +285,11 @@
 					}
 					appliquer( etat );
 					message( msgPrepa, '', '' );
+					if ( prete && etat.suite ) {
+						// Commande prête : on passe à l'action suivante (chargement).
+						window.location.href = etat.suite;
+						return;
+					}
 					if ( window.etrToast ) {
 						window.etrToast( prete ? 'Commande prête : les livreurs sont prévenus.' : 'Préparation rouverte.' );
 					} else {

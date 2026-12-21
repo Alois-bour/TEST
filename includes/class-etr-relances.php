@@ -391,8 +391,8 @@ class ETR_Relances {
 	 * @param int $id Demande.
 	 */
 	public static function panneau( $id ) {
-		if ( ! ETR_Modules::actif( 'relances' ) || ! ETR_Equipe::bureau() ) {
-			return;
+		if ( ! ETR_Modules::actif( 'relances' ) || ! ETR_Equipe::bureau() || ! etr_demande_en_cours( $id ) ) {
+			return; // Refusée, annulée, clôturée : plus de rappel à gérer.
 		}
 		$sujets = self::en_attente( $id );
 		$suivi  = self::suivi( $id );
@@ -456,6 +456,9 @@ class ETR_Relances {
 		check_admin_referer( 'etr_relance_' . $id, 'etr_nonce' );
 		if ( ! $id || ! ETR_Equipe::bureau() || ! ETR_Gestion::demande_visible( $id ) ) {
 			wp_die( esc_html__( 'Demande introuvable.', 'espace-traiteur' ), '', array( 'response' => 403 ) );
+		}
+		if ( ! etr_demande_en_cours( $id ) ) {
+			wp_die( esc_html__( 'Cette demande est terminée : il n’y a plus de rappel à gérer.', 'espace-traiteur' ), '', array( 'response' => 409, 'back_link' => true ) );
 		}
 		$quoi = isset( $_POST['quoi'] ) ? sanitize_key( wp_unslash( $_POST['quoi'] ) ) : '';
 		$msg  = 'fait';

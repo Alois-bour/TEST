@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Espace Traiteur
  * Description:       Espace privé pour les traiteurs : chaque traiteur se connecte à son espace et fait ses demandes de mobilier, vaisselle, linge et matériel, à partir des produits WooCommerce du site.
- * Version:           3.15.0
+ * Version:           3.18.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * License:           GPL-2.0-or-later
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ETR_VERSION', '3.15.0' );
+define( 'ETR_VERSION', '3.18.0' );
 define( 'ETR_FILE', __FILE__ );
 define( 'ETR_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ETR_URL', plugin_dir_url( __FILE__ ) );
@@ -67,6 +67,7 @@ require_once ETR_DIR . 'includes/class-etr-bons.php';
 require_once ETR_DIR . 'includes/class-etr-sante.php';
 require_once ETR_DIR . 'includes/class-etr-rgpd.php';
 require_once ETR_DIR . 'includes/class-etr-ajustement.php';
+require_once ETR_DIR . 'includes/class-etr-annulation.php';
 require_once ETR_DIR . 'includes/class-etr-admin-ui.php';
 
 register_activation_hook( __FILE__, array( 'ETR_Installer', 'activate' ) );
@@ -112,6 +113,7 @@ add_action(
 		ETR_Sante::init();
 		ETR_RGPD::init();
 		ETR_Ajustement::init();
+		ETR_Annulation::init();
 		ETR_Admin_UI::init();
 		ETR_Admin::init();
 		ETR_Frontend::init();

@@ -77,6 +77,16 @@ class ETR_Ajustement {
 	}
 
 	/**
+	 * La commande est modifiée mais le devis n'est pas renvoyé (prix incomplet) : la raison est donnée au bureau.
+	 *
+	 * @param int $id Demande.
+	 */
+	private static function devis_non_renvoye( $id ) {
+		/* translators: %s : raisons. */
+		set_transient( 'etr_champ_refuse_' . get_current_user_id(), sprintf( __( 'Commande modifiée, mais le devis n’a pas été renvoyé : %s. Fixez le prix, puis envoyez-le depuis l’onglet Finances.', 'espace-traiteur' ), implode( ', ', ETR_Devis::reserves_prix( $id ) ) ), 60 );
+	}
+
+	/**
 	 * Enregistrement du formulaire.
 	 *
 	 * @param string $action Action.
@@ -111,7 +121,10 @@ class ETR_Ajustement {
 			wp_safe_redirect( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => 'ajustement_erreur' ) ) );
 			exit;
 		}
-		wp_safe_redirect( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => $resultat ? 'commande_ajustee' : 'fait' ) ) );
+		if ( 'sans_devis' === $resultat ) {
+			self::devis_non_renvoye( $id );
+		}
+		wp_safe_redirect( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'etr_msg' => 'sans_devis' === $resultat ? 'devis_reserves' : ( $resultat ? 'commande_ajustee' : 'fait' ) ) ) );
 		exit;
 	}
 
@@ -122,7 +135,7 @@ class ETR_Ajustement {
 	 * @param array $quantites Index de ligne => nouvelle quantité.
 	 * @param array $ajout     { article, qte }.
 	 * @param bool  $renvoyer  Renvoyer le devis.
-	 * @return bool|WP_Error Vrai si la commande a changé, faux si rien à faire.
+	 * @return bool|string|WP_Error Vrai si la commande a changé, faux si rien à faire, « sans_devis » si elle a changé mais que le devis n'a pas été renvoyé (prix à fixer).
 	 */
 	public static function appliquer( $id, $quantites, $ajout, $renvoyer ) {
 		if ( 'validee' !== etr_get_statut( $id ) ) {
@@ -206,8 +219,12 @@ class ETR_Ajustement {
 		}
 
 		$devis_renvoye = false;
+		$reserves      = array();
 		if ( $devis_envoye && $renvoyer ) {
-			$devis_renvoye = (bool) ETR_Devis::envoyer_devis( $id );
+			$reserves = ETR_Devis::reserves_prix( $id );
+			if ( ! $reserves ) {
+				$devis_renvoye = (bool) ETR_Devis::envoyer_devis( $id );
+			} // Sinon : la modification reste enregistrée, mais le devis n'est pas renvoyé sans confirmation.
 		}
 		ETR_Traiteur_Direct::prevenir(
 			$id,
@@ -226,7 +243,7 @@ class ETR_Ajustement {
 				'ajustee'
 			);
 		}
-		return true;
+		return $reserves ? 'sans_devis' : true;
 	}
 
 	/**
@@ -520,7 +537,7 @@ class ETR_Ajustement {
 					return $fait;
 				}
 				delete_post_meta( $id, self::META_DEMANDE ); // Rien à changer : la demande est classée aussi.
-				return 'appliquee';
+				return 'sans_devis' === $fait ? 'appliquee_sans_devis' : 'appliquee';
 			}
 		);
 		if ( is_wp_error( $resultat ) ) {
@@ -535,6 +552,10 @@ class ETR_Ajustement {
 				sprintf( /* translators: %s : événement. */ __( '%s : nous ne pouvons pas modifier la commande comme demandé.', 'espace-traiteur' ), get_the_title( $id ) ) . ( '' !== $raison ? ' ' . $raison : '' )
 			);
 			$retour( 'modif_refusee' );
+		}
+		if ( 'appliquee_sans_devis' === $resultat ) {
+			self::devis_non_renvoye( $id );
+			$retour( 'devis_reserves' );
 		}
 		$retour( 'appliquee' === $resultat ? 'commande_ajustee' : $resultat );
 	}

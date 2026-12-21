@@ -239,6 +239,9 @@ class ETR_Gestion {
 		$reponse = isset( $_POST['etr_reponse'] ) ? sanitize_textarea_field( wp_unslash( $_POST['etr_reponse'] ) ) : '';
 		// « Valider et envoyer le devis » : un seul e-mail au traiteur (le devis annonce la validation).
 		$devis = ! empty( $_POST['etr_devis'] ) && 'validee' === $statut && ETR_Modules::actif( 'devis' ) && ! ETR_Devis::devis( $id ) && etr_get_lignes( $id );
+		if ( $devis && ! ETR_Devis::envoi_autorise( $id ) ) {
+			ETR_Devis::refuser_envoi( $id ); // Prix à fixer : ni validation ni devis sans confirmation.
+		}
 		ETR_Notifications::$avec_devis = $devis;
 		$change = ETR_Admin::appliquer_decision( $id, $statut, $reponse );
 		ETR_Notifications::$avec_devis = false;
@@ -250,15 +253,14 @@ class ETR_Gestion {
 			ETR_Devis::envoyer_devis( $id, $change );
 		}
 
-		wp_safe_redirect(
-			self::url(
-				array(
-					'vue'     => 'demande',
-					'id'      => $id,
-					'etr_msg' => $devis ? 'valide_devis' : ( $change ? 'statut' : 'enregistre' ),
-				)
+		$suite = self::url(
+			array(
+				'vue'     => 'demande',
+				'id'      => $id,
+				'etr_msg' => $devis ? 'valide_devis' : ( $change ? 'statut' : 'enregistre' ),
 			)
 		);
+		wp_safe_redirect( $change ? ETR_Parcours::suite_url( $id, $suite ) : $suite ); // Statut changé : on passe à l'action suivante.
 		exit;
 	}
 
@@ -274,6 +276,7 @@ class ETR_Gestion {
 		$remise    = isset( $_POST['etr_remise_pct'] ) ? sanitize_text_field( wp_unslash( $_POST['etr_remise_pct'] ) ) : '';
 		$livraison = isset( $_POST['etr_frais_livraison'] ) ? sanitize_text_field( wp_unslash( $_POST['etr_frais_livraison'] ) ) : '';
 		$libres    = isset( $_POST['libres'] ) && is_array( $_POST['libres'] ) ? wp_unslash( $_POST['libres'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- nettoyé champ par champ par etr_nettoyer_lignes_libres().
+		ETR_Admin::$refus_champ = '';
 		ETR_Admin::appliquer_tarif( $id, $remise, $livraison, $libres );
 
 		wp_safe_redirect(
@@ -281,7 +284,7 @@ class ETR_Gestion {
 				array(
 					'vue'     => 'demande',
 					'id'      => $id,
-					'etr_msg' => 'tarif',
+					'etr_msg' => '' !== ETR_Admin::$refus_champ ? 'champ_refuse' : 'tarif',
 				)
 			)
 		);
@@ -819,7 +822,9 @@ class ETR_Gestion {
 		echo '<div class="etr-app etr-gestion">';
 		self::barre_laterale( $actif );
 		echo '<main class="etr-app__principal" id="etr-contenu" data-vue="' . esc_attr( $vue ) . '">';
-		self::aide_installation();
+		if ( ! in_array( $vue, array( 'demande', 'preparer', 'livrer', 'reprendre', 'incident', 'scanner', 'colis', 'recherche', 'face-id', 'notifications' ), true ) ) {
+			self::aide_installation(); // Pas sur les écrans d'action : elle repousserait le bouton sous la ligne de flottaison.
+		}
 		if ( 'notifications' !== $vue ) {
 			self::invitation_notifications();
 		}
@@ -1274,6 +1279,10 @@ class ETR_Gestion {
 			'message_envoye' => __( 'Message envoyé : le traiteur est prévenu.', 'espace-traiteur' ),
 			'dates'      => __( 'Dates enregistrées : le traiteur est prévenu.', 'espace-traiteur' ),
 			'devis_envoye' => __( 'Devis envoyé au traiteur.', 'espace-traiteur' ),
+			'annulation_decidee' => __( 'Décision enregistrée : le traiteur est prévenu.', 'espace-traiteur' ),
+			'remboursement_note' => __( 'Remboursement noté : le traiteur est prévenu.', 'espace-traiteur' ),
+			'caution_rendue' => __( 'Caution rendue : le traiteur est prévenu.', 'espace-traiteur' ),
+			'annulation_deja' => __( 'Déjà réglé par un collègue.', 'espace-traiteur' ),
 			'commande_ajustee' => __( 'Commande modifiée : le traiteur est prévenu, la préparation est à revoir.', 'espace-traiteur' ),
 			'modif_refusee' => __( 'Demande de modification refusée : le traiteur est prévenu.', 'espace-traiteur' ),
 			'releve_envoye' => __( 'Relevé de casse et de manquants envoyé au traiteur.', 'espace-traiteur' ),
@@ -1286,7 +1295,10 @@ class ETR_Gestion {
 			'dates_erreur'   => __( 'Dates non enregistrées.', 'espace-traiteur' ),
 			'modif_changee' => __( 'Le traiteur a modifié sa demande entre-temps : relisez-la avant de répondre.', 'espace-traiteur' ),
 			'statut_refuse' => __( 'Statut non modifié.', 'espace-traiteur' ),
+			'champ_refuse'  => __( 'Non enregistré : ces champs ne sont plus modifiables.', 'espace-traiteur' ),
+			'devis_reserves' => __( 'Devis non envoyé.', 'espace-traiteur' ),
 			'ajustement_erreur' => __( 'Commande non modifiée.', 'espace-traiteur' ),
+			'annulation_erreur' => __( 'Annulation non réglée.', 'espace-traiteur' ),
 			'stripe_erreur'  => __( 'Opération Stripe non effectuée.', 'espace-traiteur' ),
 			'ordre_impossible' => __( 'Optimisation impossible : adresse de départ introuvable (Espace traiteur › Fonctions › Estimation de la livraison).', 'espace-traiteur' ),
 		);
@@ -1294,9 +1306,12 @@ class ETR_Gestion {
 			echo '<div class="etr-notice etr-notice--succes" role="status">' . self::icone( 'coche' ) . '<p>' . esc_html( $succes[ $msg ] ) . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		} elseif ( isset( $alertes[ $msg ] ) ) {
 			$raison = in_array( $msg, array( 'cree_sans_mail', 'mail_echec', 'membre_cree_sans_mail' ), true ) ? etr_raison_echec_mail() : '';
-			if ( in_array( $msg, array( 'dates_erreur', 'stripe_erreur', 'ajustement_erreur' ), true ) ) {
+			if ( in_array( $msg, array( 'dates_erreur', 'stripe_erreur', 'ajustement_erreur', 'annulation_erreur' ), true ) ) {
 				$raison = (string) get_transient( 'etr_erreur_dates_' . get_current_user_id() );
 				delete_transient( 'etr_erreur_dates_' . get_current_user_id() );
+			} elseif ( 'champ_refuse' === $msg || 'devis_reserves' === $msg ) {
+				$raison = (string) get_transient( 'etr_champ_refuse_' . get_current_user_id() );
+				delete_transient( 'etr_champ_refuse_' . get_current_user_id() );
 			} elseif ( 'statut_refuse' === $msg ) {
 				$raison = (string) get_transient( 'etr_statut_refuse_' . get_current_user_id() );
 				delete_transient( 'etr_statut_refuse_' . get_current_user_id() );
