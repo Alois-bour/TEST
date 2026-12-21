@@ -42,6 +42,7 @@ Plugin WordPress **« Espace Traiteur »** pour Maison Anamé (location de maté
 ## Tests
 - `tests/executer.php` : tests unitaires sans WordPress (`php tests/executer.php`) ; autres fichiers `tests/*.php`.
 - `tests/e2e/scenarios/NN-nom.js` : un scénario par fonctionnalité (Chromium sur un vrai WordPress, données neuves à chaque scénario, `donnees.php`). Il y en a 25 ; en ajouter un par fonctionnalité (suivant le numéro).
+- **PHPCS en local** (la CI échoue sur une sortie non échappée, ce qu'un test e2e ne voit pas) : `composer install` d'un `composer.json` avec `squizlabs/php_codesniffer`, `wp-coding-standards/wpcs`, `phpcompatibility/phpcompatibility-wp` et `dealerdirect/phpcodesniffer-composer-installer` (`"preferred-install":"source"`, les archives GitHub sont bloquées) dans le scratchpad, puis `vendor/bin/phpcs --runtime-set installed_paths <chemins de vendor/ : wpcs, php-compatibility, phpcompatibility-paragonie, phpcompatibility-wp, phpcsutils, phpcsextra, séparés par des virgules> --standard=.phpcs.xml.dist -q` depuis la racine du dépôt. Écrire un attribut HTML variable avec un littéral dans un ternaire (`( $x ? ' readonly' : '' )`), pas avec une variable.
 - `.github/workflows/tests.yml` : syntaxe PHP 7.4 et 8.3, tests unitaires, PHPCS (sécurité, compatibilité), e2e. Déploiement : `deployer.yml` (à chaque fusion dans `main`).
 
 ## Tenir ce fichier à jour (obligatoire)
