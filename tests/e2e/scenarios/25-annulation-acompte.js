@@ -35,6 +35,12 @@ module.exports = async ( t ) => {
 	await bureau.locator( '#etr-annulation-retenu' ).fill( '999' );
 	await Promise.all( [ bureau.waitForNavigation(), bureau.locator( '#etr-annulation form:has(input[value=annulation_decision]) button' ).click() ] );
 	t.ok( '' === decision() && /entre 0 et/.test( await bureau.locator( '.etr-notice' ).first().innerText() ), 'retenue supérieure à l’acompte : refusée avec la raison' );
+	for ( const mauvais of [ 'abc', '-10' ] ) {
+		await bureau.goto( fiche( id, 'argent' ) );
+		await bureau.locator( '#etr-annulation-retenu' ).fill( mauvais );
+		await Promise.all( [ bureau.waitForNavigation(), bureau.locator( '#etr-annulation form:has(input[value=annulation_decision]) button' ).click() ] );
+		t.ok( '' === decision(), 'retenue « ' + mauvais + ' » : refusée, jamais prise pour « tout rembourser »' );
+	}
 	await bureau.goto( fiche( id, 'argent' ) );
 	await bureau.locator( '#etr-annulation-retenu' ).fill( '150' );
 	await bureau.locator( '#etr-annulation-note' ).fill( 'Frais de dossier.' );
@@ -50,11 +56,30 @@ module.exports = async ( t ) => {
 	await bureau.waitForNavigation();
 	t.ok( JSON.parse( decision() ).retenu === 150, 'décision déjà prise : un second envoi ne la change pas' );
 
+	// Commande rouverte pendant l'attente du verrou : rien n'est enregistré (statut relu dans le verrou).
+	const sousVerrou = t.php( `update_post_meta( ${ id }, "_etr_statut", "validee" ); wp_set_current_user( get_user_by( "login", "bureau" )->ID );
+		$m = new ReflectionMethod( "ETR_Annulation", "appliquer" ); $m->setAccessible( true );
+		$r = $m->invoke( null, ${ id }, "annulation_remboursement", array( "retenu" => "0", "note" => "", "date" => "2026-12-01" ) );
+		update_post_meta( ${ id }, "_etr_statut", "annulee" );
+		echo is_wp_error( $r ) ? "refuse" : "accepte";` );
+	t.ok( 'refuse' === sousVerrou && ! JSON.parse( decision() ).rembourse_le, 'commande rouverte entre-temps : décision, remboursement et caution refusés' );
+	// Commande réglée : elle ne se rouvre plus (l'acompte remboursé ne serait pas déduit deux fois).
+	const rouvrir = JSON.parse( t.php( `wp_set_current_user( get_user_by( "login", "bureau" )->ID ); ETR_Admin::appliquer_decision( ${ id }, "validee", "" ); echo wp_json_encode( array( etr_get_statut( ${ id } ), ETR_Admin::$refus_statut ) );` ) );
+	t.ok( 'annulee' === rouvrir[ 0 ] && /ne peut plus être rouverte/.test( rouvrir[ 1 ] ), 'commande réglée : réouverture refusée, avec la raison' );
+
 	// 4. Remboursement noté ; 5. caution rendue.
 	await bureau.goto( fiche( id, 'argent' ) );
 	t.ok( /Remboursement effectué le/.test( await bureau.locator( '#etr-annulation' ).innerText() ), 'remboursement à faire : formulaire proposé' );
 	await Promise.all( [ bureau.waitForNavigation(), bureau.locator( '#etr-annulation form:has(input[value=annulation_remboursement]) button' ).click() ] );
 	t.ok( /Remboursé le/.test( await bureau.locator( '#etr-annulation' ).innerText() ), 'remboursement noté : « Remboursé le … »' );
+	// Empreinte Stripe encore ouverte alors que le paiement en ligne est désactivé : jamais « rendue » sans libération.
+	t.php( `update_post_meta( ${ id }, ETR_Stripe::META, array( "caution" => array( "statut" => "bloquee", "pi" => "pi_test", "montant" => 200 ) ) );` );
+	await bureau.locator( '#etr-annulation form:has(input[value=annulation_caution]) button' ).click();
+	await bureau.locator( 'button[data-oui]' ).click();
+	await bureau.waitForNavigation();
+	t.ok( /Stripe/.test( await bureau.locator( '.etr-notice' ).first().innerText() ) && '' === t.php( `echo ETR_Devis::acompte( ${ id } )["caution_rendue"];` ), 'caution Stripe encore ouverte : refusée, non marquée rendue' );
+	t.php( `delete_post_meta( ${ id }, ETR_Stripe::META );` );
+	await bureau.goto( fiche( id, 'argent' ) );
 	await bureau.locator( '#etr-annulation form:has(input[value=annulation_caution]) button' ).click();
 	await bureau.locator( 'button[data-oui]' ).click();
 	await bureau.waitForNavigation();

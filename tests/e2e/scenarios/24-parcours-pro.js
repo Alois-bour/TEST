@@ -36,6 +36,13 @@ module.exports = async ( t ) => {
 	await bureau.waitForNavigation();
 	t.ok( '1' === t.php( `echo ETR_Devis::devis( ${ val } ) ? "1" : "0";` ), 'envoyé quand même, après confirmation' );
 
+	// « Modifier la commande » : la modification est enregistrée, mais le devis incomplet n'est pas renvoyé.
+	const ajust = JSON.parse( t.php( `wp_set_current_user( get_user_by( "login", "bureau" )->ID );
+		$l = etr_get_lignes( ${ val } ); $q = array(); foreach ( $l as $i => $x ) { $q[ $i ] = (int) $x["quantite"]; } $q[0]++;
+		$r = ETR_Operations::sous_verrou( ${ val }, function () use ( $q ) { return ETR_Ajustement::appliquer( ${ val }, $q, array( "article" => 0, "qte" => 0 ), true ); } );
+		echo wp_json_encode( array( $r, (int) etr_get_lignes( ${ val } )[0]["quantite"] - (int) $l[0]["quantite"], (bool) ETR_Devis::devis( ${ val } ) ) );` ) );
+	t.ok( 'sans_devis' === ajust[ 0 ] && 1 === ajust[ 1 ] && false === ajust[ 2 ], 'commande modifiée sans prix : modification gardée, devis incomplet non renvoyé' );
+
 	// Avec des prix et une livraison chiffrée : plus aucune réserve.
 	t.php( `update_option( "etr_e2e_prix", 1 ); update_post_meta( ${ att }, "_etr_frais_livraison", 0 );` );
 	t.ok( '0' === t.php( `echo count( ETR_Devis::reserves_prix( ${ att } ) );` ), 'prix fixés : aucune réserve, le devis part normalement' );

@@ -990,6 +990,9 @@ function etr_verifier_transition( $demande_id, $nouveau ) {
 		}
 		return new WP_Error( 'etr_transition', $raison );
 	}
+	if ( 'annulee' === $ancien && class_exists( 'ETR_Annulation' ) && ETR_Annulation::reglee( $demande_id ) ) {
+		return new WP_Error( 'etr_annulation_reglee', __( 'L’acompte ou la caution de cette commande annulée a déjà été réglé (remboursé, conservé ou rendu) : elle ne peut plus être rouverte. Créez une nouvelle demande.', 'espace-traiteur' ) );
+	}
 	$reservant = etr_statuts_reservant();
 	if ( ! in_array( $ancien, $reservant, true ) && in_array( $nouveau, $reservant, true ) ) {
 		$manques = etr_manques_stock( $demande_id );

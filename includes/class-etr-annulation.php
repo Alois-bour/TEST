@@ -20,7 +20,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class ETR_Annulation {
 
-	const META = '_etr_annulation';
+	const META         = '_etr_annulation';
+	const META_CAUTION = '_etr_annulation_caution';
 
 	/**
 	 * Hooks.
@@ -56,6 +57,18 @@ class ETR_Annulation {
 			'caution'  => ( ! empty( $a['caution_recue'] ) && empty( $a['caution_rendue'] ) && (float) $a['caution'] > 0 ) ? (float) $a['caution'] : 0.0,
 			'decision' => is_array( $decision ) ? $decision : null,
 		);
+	}
+
+	/**
+	 * L'argent de l'annulation a-t-il été réglé (décision prise, ou caution rendue à l'annulation) ?
+	 * Une commande réglée ne se rouvre plus : l'acompte remboursé ou conservé ne doit pas être
+	 * déduit une seconde fois d'une facture, ni la caution rendue comptée comme encore détenue.
+	 *
+	 * @param int $id Demande.
+	 * @return bool
+	 */
+	public static function reglee( $id ) {
+		return (bool) get_post_meta( $id, self::META, true ) || (bool) get_post_meta( $id, self::META_CAUTION, true );
 	}
 
 	/**
@@ -285,17 +298,25 @@ class ETR_Annulation {
 	 * @return string|WP_Error Message de confirmation.
 	 */
 	private static function appliquer( $id, $action, $saisie ) {
+		// Le verrou a pu faire attendre : un collègue a peut-être rouvert la commande entre-temps.
+		if ( ! self::actif() || 'annulee' !== etr_get_statut( $id ) ) {
+			return new WP_Error( 'etr_annulation_statut', __( 'La commande n’est plus annulée : rechargez la page.', 'espace-traiteur' ) );
+		}
 		$s = self::situation( $id );
 		if ( 'annulation_decision' === $action ) {
 			if ( $s['decision'] || $s['acompte'] <= 0 ) {
 				return 'annulation_deja'; // Déjà décidée par un collègue.
 			}
-			$retenu = etr_lire_nombre( $saisie['retenu'] );
-			$retenu = null === $retenu ? 0.0 : round( (float) $retenu, 2 );
-			if ( $retenu < 0 || $retenu > $s['acompte'] ) {
+			$brut   = trim( (string) $saisie['retenu'] );
+			$retenu = '' === $brut ? 0.0 : etr_lire_nombre( $brut ); // Champ vide : rien retenu.
+			if ( null === $retenu || preg_match( '/^\s*-/', $brut ) || $retenu > $s['acompte'] ) { // Illisible, négatif ou trop grand : jamais pris pour « tout rembourser ».
+				$retenu = null;
+			}
+			if ( null === $retenu ) {
 				/* translators: %s : montant de l'acompte. */
 				return new WP_Error( 'etr_retenu', sprintf( __( 'Le montant retenu doit être compris entre 0 et %s.', 'espace-traiteur' ), number_format_i18n( $s['acompte'], 2 ) ) );
 			}
+			$retenu   = round( (float) $retenu, 2 );
 			$decision = array(
 				'acompte'      => $s['acompte'],
 				'retenu'       => $retenu,
@@ -329,12 +350,18 @@ class ETR_Annulation {
 		if ( $s['caution'] <= 0 ) {
 			return 'annulation_deja';
 		}
-		if ( ETR_Modules::actif( 'stripe' ) && class_exists( 'ETR_Stripe' ) ) {
+		$stripe = class_exists( 'ETR_Stripe' ) ? ETR_Stripe::paiements( $id ) : array();
+		if ( ! empty( $stripe['caution']['statut'] ) && in_array( $stripe['caution']['statut'], array( 'bloquee', 'enregistree' ), true ) ) {
+			// Empreinte ou carte encore ouverte chez Stripe : on ne déclare rien rendu sans libération confirmée.
+			if ( ! ETR_Modules::actif( 'stripe' ) ) {
+				return new WP_Error( 'etr_caution', __( 'La caution est une empreinte bancaire Stripe encore ouverte : réactivez « Paiement en ligne (Stripe) » dans Fonctions pour la libérer, puis rendez-la.', 'espace-traiteur' ) );
+			}
 			$r = ETR_Stripe::liberer( $id );
 			if ( is_wp_error( $r ) ) {
 				return $r; // L'empreinte n'a pas pu être libérée : la caution reste à rendre.
 			}
 		}
+		update_post_meta( $id, self::META_CAUTION, current_time( 'Y-m-d' ) ); // Règlement d'annulation fait : la commande ne se rouvre plus.
 		$a                   = ETR_Devis::acompte( $id );
 		$a['caution_rendue'] = current_time( 'Y-m-d' );
 		update_post_meta( $id, ETR_Devis::META_ACOMPTE, $a );

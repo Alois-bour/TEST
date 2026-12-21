@@ -151,6 +151,11 @@ Quand une commande est **annulée alors que de l'argent est déjà reçu** (acom
 - **Le traiteur est prévenu** à chaque étape (décision, remboursement effectué, caution rendue) et retrouve le résultat dans la carte « Votre acompte » de sa demande annulée.
 - Les **frais d'annulation retenus** comptent dans « Encaissé ce mois-ci » de l'écran Finances.
 - Une commande annulée **sans argent reçu** n'affiche rien et ne crée aucune tâche. Une décision déjà prise ne peut pas être refaite par un formulaire périmé.
+- **Garde-fous** (revue de la PR) :
+  - Le statut est relu **dans le verrou** : une commande rouverte pendant l'attente n'enregistre ni décision, ni remboursement, ni caution rendue.
+  - Une **retenue illisible ou négative** (« abc », « -10 ») est refusée, jamais prise pour « tout rembourser ».
+  - Une **commande réglée** (décision prise ou caution rendue) **ne se rouvre plus** : l'acompte remboursé ne serait sinon déduit une seconde fois d'une facture ; il faut créer une nouvelle demande.
+  - Une **caution Stripe encore ouverte** (empreinte ou carte) n'est jamais déclarée rendue sans libération confirmée ; si le paiement en ligne est désactivé, il faut le réactiver pour la libérer.
 - Scénario e2e `25-annulation-acompte`.
 
 ### Parcours plus professionnel (3.17.0)
@@ -163,6 +168,7 @@ Revue du parcours de chaque rôle (traiteur, bureau, préparateur, livreur) : si
 - **Cartes espacées** côté traiteur (« Modifier ma commande », « Messages ») : 24 px comme les autres.
 - **Fiche du bureau** : le bouton principal est seul sur sa ligne, les autres (« Fixer le prix », « Refuser »…) sont groupés dessous. Le panneau Statut reste à côté de la carte : la carte donne l'action du moment, le panneau tous les statuts possibles.
 - **Acompte et caution** : plus de bouton « Renseigner » au-dessus d'un formulaire déjà ouvert ; le formulaire est direct quand rien n'est saisi, et « Modifier » apparaît une fois renseigné.
+- **« Modifier la commande » ne renvoie pas un devis incomplet** : la modification est gardée, mais si des articles n'ont pas de prix (ou la livraison n'est pas chiffrée), le devis n'est pas renvoyé et un message l'explique ; il se renvoie ensuite depuis Finances (« Envoyer quand même » si besoin). Même règle quand le bureau accepte la demande de modification d'un traiteur.
 - Scénario e2e `24-parcours-pro`.
 
 ### Champs figés et passage à l'action suivante (3.16.0)
