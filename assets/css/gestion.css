@@ -1410,7 +1410,7 @@ html:active-view-transition-type(onglet)::view-transition-new(etr-contenu) { ani
 /* Parcours d'une demande : frise, action du moment (3.3.0)           */
 /* ------------------------------------------------------------------ */
 
-.etr-parcours { display: flex; flex-direction: column; gap: 16px; padding: 18px 20px 20px; border: 1px solid var(--etr-trait); border-radius: 16px; background: var(--etr-fond-carte, #fff); }
+.etr-parcours { container: parcours / inline-size; display: flex; flex-direction: column; gap: 16px; padding: 18px 20px 20px; border: 1px solid var(--etr-trait); border-radius: 16px; background: var(--etr-fond-carte, #fff); }
 .etr-parcours__frise { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(64px, 1fr); margin: 0; padding: 0; list-style: none; counter-reset: none; overflow-x: auto; scrollbar-width: none; }
 .etr-parcours__frise::-webkit-scrollbar { display: none; }
 .etr-parcours__etape { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; text-align: center; }
@@ -1435,6 +1435,15 @@ html:active-view-transition-type(onglet)::view-transition-new(etr-contenu) { ani
 .etr-app .etr-parcours__titre { margin: 0; font: 400 22px/1.25 var(--etr-serif); color: var(--etr-encre); }
 .etr-app .etr-parcours__texte { margin: 0; font-size: 14px; color: var(--etr-texte); }
 .etr-parcours__boutons { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-top: 4px; }
+/* Le bouton principal d'abord ; les autres (prix, refus…) ensemble, sur la ligne dessous si la place manque. */
+.etr-parcours__plus { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.etr-parcours__plus > * { margin: 0; }
+/* Frise à neuf étapes sur un écran moyen (portable) : toutes les étapes tiennent, seule l'étape en cours garde son détail. */
+@container parcours (min-width: 421px) and (max-width: 640px) {
+	.etr-parcours__frise { grid-auto-columns: minmax(0, 1fr); overflow-x: visible; }
+	.etr-parcours__nom { font-size: 10.5px; letter-spacing: -.03em; white-space: nowrap; }
+	.etr-parcours__etape:not(.est-courant) .etr-parcours__detail { display: none; }
+}
 .etr-parcours__form { margin: 0; }
 .etr-parcours__refus > summary { list-style: none; cursor: pointer; }
 .etr-parcours__refus > summary::-webkit-details-marker { display: none; }
@@ -1503,7 +1512,8 @@ html:active-view-transition-type(onglet)::view-transition-new(etr-contenu) { ani
 	.etr-parcours__nom { font-size: 10px; letter-spacing: -.01em; }
 	.etr-parcours__detail { display: none; }
 	.etr-app .etr-parcours__titre { font-size: 20px; }
-	.etr-parcours__boutons .etr-btn, .etr-parcours__form { flex: 1 1 100%; }
+	.etr-parcours__boutons .etr-btn, .etr-parcours__form, .etr-parcours__plus { flex: 1 1 100%; }
+	.etr-parcours__plus .etr-btn, .etr-parcours__plus .etr-parcours__form { flex: 1 1 auto; }
 	.etr-parcours__form .etr-btn { width: 100%; justify-content: center; }
 	.etr-parcours__boutons .etr-btn { justify-content: center; }
 	.etr-parcours__refus { flex: 1 1 100%; }

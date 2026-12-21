@@ -239,6 +239,9 @@ class ETR_Gestion {
 		$reponse = isset( $_POST['etr_reponse'] ) ? sanitize_textarea_field( wp_unslash( $_POST['etr_reponse'] ) ) : '';
 		// « Valider et envoyer le devis » : un seul e-mail au traiteur (le devis annonce la validation).
 		$devis = ! empty( $_POST['etr_devis'] ) && 'validee' === $statut && ETR_Modules::actif( 'devis' ) && ! ETR_Devis::devis( $id ) && etr_get_lignes( $id );
+		if ( $devis && ! ETR_Devis::envoi_autorise( $id ) ) {
+			ETR_Devis::refuser_envoi( $id ); // Prix à fixer : ni validation ni devis sans confirmation.
+		}
 		ETR_Notifications::$avec_devis = $devis;
 		$change = ETR_Admin::appliquer_decision( $id, $statut, $reponse );
 		ETR_Notifications::$avec_devis = false;
@@ -819,7 +822,9 @@ class ETR_Gestion {
 		echo '<div class="etr-app etr-gestion">';
 		self::barre_laterale( $actif );
 		echo '<main class="etr-app__principal" id="etr-contenu" data-vue="' . esc_attr( $vue ) . '">';
-		self::aide_installation();
+		if ( ! in_array( $vue, array( 'demande', 'preparer', 'livrer', 'reprendre', 'incident', 'scanner', 'colis', 'recherche', 'face-id', 'notifications' ), true ) ) {
+			self::aide_installation(); // Pas sur les écrans d'action : elle repousserait le bouton sous la ligne de flottaison.
+		}
 		if ( 'notifications' !== $vue ) {
 			self::invitation_notifications();
 		}
@@ -1287,6 +1292,7 @@ class ETR_Gestion {
 			'modif_changee' => __( 'Le traiteur a modifié sa demande entre-temps : relisez-la avant de répondre.', 'espace-traiteur' ),
 			'statut_refuse' => __( 'Statut non modifié.', 'espace-traiteur' ),
 			'champ_refuse'  => __( 'Non enregistré : ces champs ne sont plus modifiables.', 'espace-traiteur' ),
+			'devis_reserves' => __( 'Devis non envoyé.', 'espace-traiteur' ),
 			'ajustement_erreur' => __( 'Commande non modifiée.', 'espace-traiteur' ),
 			'stripe_erreur'  => __( 'Opération Stripe non effectuée.', 'espace-traiteur' ),
 			'ordre_impossible' => __( 'Optimisation impossible : adresse de départ introuvable (Espace traiteur › Fonctions › Estimation de la livraison).', 'espace-traiteur' ),
@@ -1298,7 +1304,7 @@ class ETR_Gestion {
 			if ( in_array( $msg, array( 'dates_erreur', 'stripe_erreur', 'ajustement_erreur' ), true ) ) {
 				$raison = (string) get_transient( 'etr_erreur_dates_' . get_current_user_id() );
 				delete_transient( 'etr_erreur_dates_' . get_current_user_id() );
-			} elseif ( 'champ_refuse' === $msg ) {
+			} elseif ( 'champ_refuse' === $msg || 'devis_reserves' === $msg ) {
 				$raison = (string) get_transient( 'etr_champ_refuse_' . get_current_user_id() );
 				delete_transient( 'etr_champ_refuse_' . get_current_user_id() );
 			} elseif ( 'statut_refuse' === $msg ) {

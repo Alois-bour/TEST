@@ -128,17 +128,70 @@ class ETR_Devis {
 			echo '<p class="etr-muted">' . esc_html__( 'Prix du catalogue, remise et livraison de cette fiche. Le traiteur l’accepte dans son espace.', 'espace-traiteur' ) . '</p>';
 		}
 		if ( in_array( etr_get_statut( $id ), array( 'en_attente', 'validee' ), true ) ) {
-			$sans_prix = etr_chiffrage( $id )['sans_prix'];
-			if ( $sans_prix ) {
-				/* translators: %s : nombre d'articles. */
-				echo '<p class="etr-muted">' . esc_html( sprintf( _n( '%s article sans prix : il apparaîtra « à chiffrer » sur le devis.', '%s articles sans prix : ils apparaîtront « à chiffrer » sur le devis.', $sans_prix, 'espace-traiteur' ), number_format_i18n( $sans_prix ) ) ) . '</p>';
+			$reserves = self::reserves_prix( $id );
+			if ( $reserves ) {
+				/* translators: %s : raisons. */
+				echo '<p class="etr-notice etr-notice--erreur" role="status">' . esc_html( sprintf( __( 'À vérifier avant l’envoi : %s. Fixez le prix ci-dessus : sinon le devis part avec ces lignes « à chiffrer ».', 'espace-traiteur' ), implode( ', ', $reserves ) ) ) . '</p>';
 			}
-			echo '<form method="post" action="' . esc_url( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id ) ) ) . '"' . ( $devis ? ' data-confirmer="' . esc_attr__( 'Renvoyer le devis ? Le traiteur devra accepter la nouvelle version.', 'espace-traiteur' ) . '"' : '' ) . '>';
+			$confirmer = $reserves
+				/* translators: %s : raisons. */
+				? sprintf( __( 'Le devis part avec : %s. L’envoyer quand même ?', 'espace-traiteur' ), implode( ', ', $reserves ) )
+				: ( $devis ? __( 'Renvoyer le devis ? Le traiteur devra accepter la nouvelle version.', 'espace-traiteur' ) : '' );
+			echo '<form method="post" action="' . esc_url( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id ) ) ) . '"' . ( $confirmer ? ' data-confirmer="' . esc_attr( $confirmer ) . '"' : '' ) . '>';
 			wp_nonce_field( 'etr_devis_' . $id, 'etr_nonce' );
 			echo '<input type="hidden" name="etr_gestion_action" value="devis"><input type="hidden" name="demande_id" value="' . (int) $id . '">';
-			echo '<button type="submit" class="etr-btn etr-btn--discret">' . esc_html( $devis ? __( 'Renvoyer le devis', 'espace-traiteur' ) : __( 'Envoyer le devis', 'espace-traiteur' ) ) . '</button></form>';
+			echo $reserves ? '<input type="hidden" name="etr_forcer_devis" value="1">' : '';
+			echo '<button type="submit" class="etr-btn etr-btn--discret">' . esc_html( $reserves ? __( 'Envoyer quand même', 'espace-traiteur' ) : ( $devis ? __( 'Renvoyer le devis', 'espace-traiteur' ) : __( 'Envoyer le devis', 'espace-traiteur' ) ) ) . '</button></form>';
 		}
 		echo '</section>';
+	}
+
+	/**
+	 * Ce qui rend un devis douteux avant l'envoi : articles sans prix, livraison non chiffrée, total à 0.
+	 *
+	 * @param int $id Demande.
+	 * @return string[] Raisons (vide : le devis peut partir).
+	 */
+	public static function reserves_prix( $id ) {
+		if ( ! etr_get_lignes( $id ) ) {
+			return array();
+		}
+		$ch     = etr_chiffrage( $id );
+		$tarif  = etr_tarif( $id );
+		$reserv = array();
+		if ( ! empty( $ch['sans_prix'] ) ) {
+			/* translators: %s : nombre d'articles. */
+			$reserv[] = sprintf( _n( '%s article sans prix', '%s articles sans prix', (int) $ch['sans_prix'], 'espace-traiteur' ), number_format_i18n( (int) $ch['sans_prix'] ) );
+		}
+		if ( null === $tarif['livraison'] ) {
+			$reserv[] = __( 'livraison non chiffrée', 'espace-traiteur' );
+		}
+		if ( (float) $ch['total'] <= 0 ) {
+			$reserv[] = __( 'total à 0,00 €', 'espace-traiteur' );
+		}
+		return $reserv;
+	}
+
+	/**
+	 * Le devis peut-il partir ? Sans réserve, ou avec la confirmation explicite « envoyer quand même ».
+	 *
+	 * @param int $id Demande.
+	 * @return bool
+	 */
+	public static function envoi_autorise( $id ) {
+		return ! self::reserves_prix( $id ) || ! empty( $_POST['etr_forcer_devis'] ); // phpcs:ignore WordPress.Security.NonceVerification -- jeton vérifié par l'appelant.
+	}
+
+	/**
+	 * Refus d'envoi (formulaire sans confirmation) : retour sur Finances avec la raison.
+	 *
+	 * @param int $id Demande.
+	 */
+	public static function refuser_envoi( $id ) {
+		/* translators: %s : raisons. */
+		set_transient( 'etr_champ_refuse_' . get_current_user_id(), sprintf( __( 'Devis non envoyé : %s. Fixez le prix, ou envoyez-le quand même.', 'espace-traiteur' ), implode( ', ', self::reserves_prix( $id ) ) ), 60 );
+		wp_safe_redirect( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent', 'etr_msg' => 'devis_reserves' ) ) );
+		exit;
 	}
 
 	/**
@@ -352,7 +405,9 @@ class ETR_Devis {
 			}
 			echo '</ul>';
 		}
-		echo '<details class="etr-replie"' . ( $textes ? '' : ' open' ) . '><summary class="etr-btn etr-btn--discret">' . esc_html( $textes ? __( 'Modifier', 'espace-traiteur' ) : __( 'Renseigner', 'espace-traiteur' ) ) . '</summary>';
+		if ( $textes ) {
+			echo '<details class="etr-replie"><summary class="etr-btn etr-btn--discret">' . esc_html__( 'Modifier', 'espace-traiteur' ) . '</summary>';
+		}
 		echo '<form method="post" action="' . esc_url( ETR_Gestion::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) ) ) . '">';
 		wp_nonce_field( 'etr_acompte_' . $id, 'etr_nonce' );
 		echo '<input type="hidden" name="etr_gestion_action" value="acompte"><input type="hidden" name="demande_id" value="' . (int) $id . '">';
@@ -374,7 +429,7 @@ class ETR_Devis {
 		if ( $etat['ouverts'] ) {
 			echo '<button type="submit" class="etr-btn etr-btn--discret">' . esc_html__( 'Enregistrer', 'espace-traiteur' ) . '</button>';
 		}
-		echo '</form></details></section>';
+		echo '</form>' . ( $textes ? '</details>' : '' ) . '</section>';
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -494,6 +549,9 @@ class ETR_Devis {
 		}
 		$msg = 'fait';
 		if ( 'devis' === $action && in_array( etr_get_statut( $id ), array( 'en_attente', 'validee' ), true ) ) {
+			if ( ! self::envoi_autorise( $id ) ) {
+				self::refuser_envoi( $id ); // Prix à fixer : rien n'est envoyé sans confirmation.
+			}
 			$msg = self::envoyer_devis( $id ) ? 'devis_envoye' : 'mail_echec';
 		} elseif ( 'releve' === $action && self::releve( $id )['lignes'] ) {
 			$releve = self::releve( $id );

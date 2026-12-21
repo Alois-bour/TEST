@@ -442,7 +442,13 @@ trait ETR_Gestion_Demandes {
 		}
 		echo '</fieldset>';
 		if ( 'en_attente' === $statut && ETR_Modules::actif( 'devis' ) && ! ETR_Devis::devis( $id ) ) {
-			echo '<label class="etr-case etr-decision__devis"><input type="checkbox" name="etr_devis" value="1" checked><span>' . esc_html__( 'En validant, envoyer aussi le devis (un seul e-mail au traiteur)', 'espace-traiteur' ) . '</span></label>';
+			$reserves = ETR_Devis::reserves_prix( $id );
+			if ( $reserves ) {
+				/* translators: %s : raisons. */
+				echo '<p class="etr-muted etr-decision__devis">' . esc_html( sprintf( __( 'Le devis ne part pas avec la validation : %s. Fixez d’abord le prix (onglet Finances).', 'espace-traiteur' ), implode( ', ', $reserves ) ) ) . '</p>';
+			} else {
+				echo '<label class="etr-case etr-decision__devis"><input type="checkbox" name="etr_devis" value="1" checked><span>' . esc_html__( 'En validant, envoyer aussi le devis (un seul e-mail au traiteur)', 'espace-traiteur' ) . '</span></label>';
+			}
 		}
 		echo '<div class="etr-champ"><label for="etr-reponse">' . esc_html__( 'Message au traiteur', 'espace-traiteur' ) . ' <span class="etr-champ__option">' . esc_html__( '(facultatif)', 'espace-traiteur' ) . '</span></label>';
 		echo '<textarea id="etr-reponse" name="etr_reponse" rows="4" placeholder="' . esc_attr__( 'Précisions sur la livraison, article remplacé…', 'espace-traiteur' ) . '">' . esc_textarea( (string) get_post_meta( $id, '_etr_reponse', true ) ) . '</textarea></div>';

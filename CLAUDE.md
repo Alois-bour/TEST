@@ -34,11 +34,13 @@ Plugin WordPress **« Espace Traiteur »** pour Maison Anamé (location de maté
 - Un changement de statut manuel passe par `ETR_Admin::appliquer_decision()` (refus : `ETR_Admin::$refus_statut`) ; un nouveau flux automatique utilise `etr_changer_statut()`. Éviter d'écrire `_etr_statut` à la main (seules la création et l'annulation par le traiteur le font) : les tests, eux, le posent directement pour préparer un état.
 - **Champs figés** : `etr_raison_tarif_ferme()` (prix), `ETR_Devis::champs_acompte_ouverts()` (acompte et caution), `etr_demande_en_cours()` (estimation, rappels). Toujours doubler l'affichage en lecture seule d'un **refus côté serveur** (`ETR_Admin::$refus_champ`, message `etr_msg=champ_refuse`).
 - **Après une action, aller à la suivante** : rediriger avec `ETR_Parcours::suite_url( $id, $adresse_prevue )` (écran de la prochaine action de la personne, sinon l'adresse prévue ; le bureau reste sur la fiche pour les étapes du terrain). `ETR_Parcours::action()` renseigne `url`. Le script `app.js` retire `etr_msg` de l'adresse après affichage : un test vérifie le message affiché, pas l'adresse.
+- **Envoi d'un devis** : `ETR_Devis::reserves_prix()` (articles sans prix, livraison non chiffrée, total à 0) et `ETR_Devis::envoi_autorise()` ; sans réserve ou avec `etr_forcer_devis` (bouton « Envoyer quand même » confirmé). Tout nouvel envoi de devis passe par là.
+- **Bannière d'installation** et cartes d'invitation : seulement sur les pages d'accueil (liste, tableau de bord), jamais sur un écran d'action. Un nouvel écran d'action s'ajoute à la liste d'exclusion de `ETR_Gestion` (affichage de `aide_installation()`).
 - Messages après redirection : paramètre `etr_msg` (liste dans `ETR_Frontend::messages()` côté traiteur, `ETR_Gestion` côté bureau).
 
 ## Tests
 - `tests/executer.php` : tests unitaires sans WordPress (`php tests/executer.php`) ; autres fichiers `tests/*.php`.
-- `tests/e2e/scenarios/NN-nom.js` : un scénario par fonctionnalité (Chromium sur un vrai WordPress, données neuves à chaque scénario, `donnees.php`). Il y en a 23 ; en ajouter un par fonctionnalité (suivant le numéro).
+- `tests/e2e/scenarios/NN-nom.js` : un scénario par fonctionnalité (Chromium sur un vrai WordPress, données neuves à chaque scénario, `donnees.php`). Il y en a 24 ; en ajouter un par fonctionnalité (suivant le numéro).
 - `.github/workflows/tests.yml` : syntaxe PHP 7.4 et 8.3, tests unitaires, PHPCS (sécurité, compatibilité), e2e. Déploiement : `deployer.yml` (à chaque fusion dans `main`).
 
 ## Tenir ce fichier à jour (obligatoire)
@@ -92,4 +94,5 @@ Pour d'autres écrans : copier `captures.js` (connexion = formulaire `#user_logi
 - Un traiteur se connecte avec `{ espace: 'espace-traiteur' }` dans les scénarios (sinon « connexion refusée »).
 - Site de test en anglais : les dates `wp_date` s'y affichent en anglais (« December »).
 - Demande de modification du traiteur (3.14.0) : `includes/class-etr-ajustement.php` ; formulaires liés à l'empreinte des lignes et à la révision de la demande, contrôles sous le verrou de la commande ; tests `20-` et `21-`.
+- Revue UX (3.17.0) : le site de test est en anglais, d'où des dates et des « 0.00 € » à l'anglaise ; sans prix de catalogue (`etr_e2e_prix`), beaucoup de totaux sont à 0.
 - À faire si demandé : espacement de l'encadré « Modification demandée par le traiteur » côté bureau (boutons et champ collés).

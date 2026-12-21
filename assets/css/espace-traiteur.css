@@ -1585,3 +1585,7 @@ body.etr-plein-ecran { margin: 0; padding: 0; background: var(--etr-fond-carte, 
 .etr-interrupteurs input:checked::after { transform: translateX(20px); }
 .etr-interrupteurs input:focus-visible { outline: 2px solid var(--etr-olive); outline-offset: 2px; }
 .etr-choix-notifs { max-width: 680px; margin-bottom: 20px; }
+
+/* Cartes sous le détail d'une demande (modification, messages) : même espacement que les autres. */
+.etr-app .etr-panneau.etr-modif,
+.etr-app .etr-messages-panneau { margin-top: 24px; }

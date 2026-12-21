@@ -139,6 +139,18 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Fiche d'une demande dans WordPress** (3.12.1) : un **résumé en tête** (statut, numéro, traiteur et e-mail, date de l'événement avec « dans 6 jours », livraison, reprise, nombre d'articles) et un bouton **« Ouvrir dans l'application »** ; la boîte « Publier » devient **« Enregistrer »** (sans statut de publication, visibilité ni date, qui n'ont pas de sens pour une demande) ; le champ titre s'appelle « Nom de l'événement ». La colonne « Date » des Packs disparaît aussi.
 - **Traiteurs et Catégories** (3.12.2) : « Traiteurs » et « Catégories » rejoignent le bandeau et y sont repérés ; sur Traiteurs, le formulaire d'ajout est replié (bouton « Ajouter un traiteur » en haut, déplié automatiquement après une erreur) et en deux colonnes ; sur Catégories, le menu de gauche reste déplié sur « Catégories ».
 
+### Parcours plus professionnel (3.17.0)
+
+Revue du parcours de chaque rôle (traiteur, bureau, préparateur, livreur) : six corrections.
+
+- **Un devis ne part plus « à 0,00 € » sans confirmation.** Si des articles n'ont pas de prix, si la livraison n'est pas chiffrée ou si le total est à 0, la carte « À vous de jouer » propose **« Fixer le prix »** (et « Valider sans devis »), le panneau Statut n'offre plus la case « envoyer aussi le devis », et le panneau Devis de Finances affiche ce qui est à vérifier avec un bouton **« Envoyer quand même »** (confirmation, lignes « à chiffrer » listées). Le serveur refuse l'envoi sans cette confirmation, même sur un formulaire forcé.
+- **La frise des neuf étapes tient sur un portable** (de 420 à 640 px de large pour la carte) : toutes les étapes sont visibles, seule l'étape en cours garde son détail. Sur iPhone, elle continue de défiler.
+- **Bannière « Installer l'application sur l'iPhone »** (et carte des notifications du traiteur) **seulement à l'accueil** : plus sur la fiche d'une demande, la préparation, la livraison, la reprise, « Confirmer ma commande » ou une nouvelle demande, où elle repoussait l'action sous la ligne de flottaison.
+- **Cartes espacées** côté traiteur (« Modifier ma commande », « Messages ») : 24 px comme les autres.
+- **Fiche du bureau** : le bouton principal est seul sur sa ligne, les autres (« Fixer le prix », « Refuser »…) sont groupés dessous. Le panneau Statut reste à côté de la carte : la carte donne l'action du moment, le panneau tous les statuts possibles.
+- **Acompte et caution** : plus de bouton « Renseigner » au-dessus d'un formulaire déjà ouvert ; le formulaire est direct quand rien n'est saisi, et « Modifier » apparaît une fois renseigné.
+- Scénario e2e `24-parcours-pro`.
+
 ### Champs figés et passage à l'action suivante (3.16.0)
 
 - **Champs figés selon l'avancement** (fiche du bureau et administration WordPress ; le serveur refuse aussi un formulaire forcé) :
