@@ -1279,6 +1279,10 @@ class ETR_Gestion {
 			'message_envoye' => __( 'Message envoyé : le traiteur est prévenu.', 'espace-traiteur' ),
 			'dates'      => __( 'Dates enregistrées : le traiteur est prévenu.', 'espace-traiteur' ),
 			'devis_envoye' => __( 'Devis envoyé au traiteur.', 'espace-traiteur' ),
+			'annulation_decidee' => __( 'Décision enregistrée : le traiteur est prévenu.', 'espace-traiteur' ),
+			'remboursement_note' => __( 'Remboursement noté : le traiteur est prévenu.', 'espace-traiteur' ),
+			'caution_rendue' => __( 'Caution rendue : le traiteur est prévenu.', 'espace-traiteur' ),
+			'annulation_deja' => __( 'Déjà réglé par un collègue.', 'espace-traiteur' ),
 			'commande_ajustee' => __( 'Commande modifiée : le traiteur est prévenu, la préparation est à revoir.', 'espace-traiteur' ),
 			'modif_refusee' => __( 'Demande de modification refusée : le traiteur est prévenu.', 'espace-traiteur' ),
 			'releve_envoye' => __( 'Relevé de casse et de manquants envoyé au traiteur.', 'espace-traiteur' ),
@@ -1294,6 +1298,7 @@ class ETR_Gestion {
 			'champ_refuse'  => __( 'Non enregistré : ces champs ne sont plus modifiables.', 'espace-traiteur' ),
 			'devis_reserves' => __( 'Devis non envoyé.', 'espace-traiteur' ),
 			'ajustement_erreur' => __( 'Commande non modifiée.', 'espace-traiteur' ),
+			'annulation_erreur' => __( 'Annulation non réglée.', 'espace-traiteur' ),
 			'stripe_erreur'  => __( 'Opération Stripe non effectuée.', 'espace-traiteur' ),
 			'ordre_impossible' => __( 'Optimisation impossible : adresse de départ introuvable (Espace traiteur › Fonctions › Estimation de la livraison).', 'espace-traiteur' ),
 		);
@@ -1301,7 +1306,7 @@ class ETR_Gestion {
 			echo '<div class="etr-notice etr-notice--succes" role="status">' . self::icone( 'coche' ) . '<p>' . esc_html( $succes[ $msg ] ) . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		} elseif ( isset( $alertes[ $msg ] ) ) {
 			$raison = in_array( $msg, array( 'cree_sans_mail', 'mail_echec', 'membre_cree_sans_mail' ), true ) ? etr_raison_echec_mail() : '';
-			if ( in_array( $msg, array( 'dates_erreur', 'stripe_erreur', 'ajustement_erreur' ), true ) ) {
+			if ( in_array( $msg, array( 'dates_erreur', 'stripe_erreur', 'ajustement_erreur', 'annulation_erreur' ), true ) ) {
 				$raison = (string) get_transient( 'etr_erreur_dates_' . get_current_user_id() );
 				delete_transient( 'etr_erreur_dates_' . get_current_user_id() );
 			} elseif ( 'champ_refuse' === $msg || 'devis_reserves' === $msg ) {

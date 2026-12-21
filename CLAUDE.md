@@ -17,7 +17,7 @@ Plugin WordPress **« Espace Traiteur »** pour Maison Anamé (location de maté
 | Espace traiteur | `class-etr-frontend.php` (demande, modification tant qu'en attente), `class-etr-traiteur-direct.php` (messages, « en route », recommander, `prevenir()`), `class-etr-traiteur-plus.php`, `class-etr-confirmation.php` |
 | Application de l'équipe | `class-etr-gestion.php` + `gestion/trait-*.php` (un trait par écran), `class-etr-fiche.php`, `class-etr-parcours.php`, `class-etr-terrain.php`, `class-etr-operations.php` (préparation, colis, livraison, reprise, `sous_verrou()`), `class-etr-pwa.php` |
 | Modifier une commande | `class-etr-ajustement.php` : « Modifier la commande » (bureau) et demande du traiteur (révision `rev` + empreinte des lignes, contrôles sous le verrou) |
-| Argent | `class-etr-devis.php`, `class-etr-contrat.php`, `class-etr-facture.php`, `class-etr-finances.php`, `class-etr-stripe.php`, `class-etr-stripe-simulation.php`, `class-etr-relances.php`, `class-etr-estimation.php` |
+| Argent | `class-etr-annulation.php` (argent reçu sur une commande annulée : décision, remboursement, caution), `class-etr-devis.php`, `class-etr-contrat.php`, `class-etr-facture.php`, `class-etr-finances.php`, `class-etr-stripe.php`, `class-etr-stripe-simulation.php`, `class-etr-relances.php`, `class-etr-estimation.php` |
 | Matériel et logistique | `class-etr-materiel.php`, `class-etr-stock-plus.php`, `class-etr-logistique.php`, `class-etr-bons.php`, `class-etr-bon-livraison.php`, `class-etr-fichiers.php` |
 | Notifications | `class-etr-notifications.php` (e-mails), `class-etr-mail.php` (HTML), `class-etr-push.php` (cloche + Web Push ; `types()` liste les types) |
 | Administration WP | `class-etr-admin.php`, `class-etr-admin-ui.php`, `class-etr-apparence.php`, `class-etr-sante.php`, `class-etr-historique.php`, `class-etr-statistiques.php`, `class-etr-pilotage.php` |
@@ -36,11 +36,12 @@ Plugin WordPress **« Espace Traiteur »** pour Maison Anamé (location de maté
 - **Après une action, aller à la suivante** : rediriger avec `ETR_Parcours::suite_url( $id, $adresse_prevue )` (écran de la prochaine action de la personne, sinon l'adresse prévue ; le bureau reste sur la fiche pour les étapes du terrain). `ETR_Parcours::action()` renseigne `url`. Le script `app.js` retire `etr_msg` de l'adresse après affichage : un test vérifie le message affiché, pas l'adresse.
 - **Envoi d'un devis** : `ETR_Devis::reserves_prix()` (articles sans prix, livraison non chiffrée, total à 0) et `ETR_Devis::envoi_autorise()` ; sans réserve ou avec `etr_forcer_devis` (bouton « Envoyer quand même » confirmé). Tout nouvel envoi de devis passe par là.
 - **Bannière d'installation** et cartes d'invitation : seulement sur les pages d'accueil (liste, tableau de bord), jamais sur un écran d'action. Un nouvel écran d'action s'ajoute à la liste d'exclusion de `ETR_Gestion` (affichage de `aide_installation()`).
+- **Commande annulée avec argent reçu** : `ETR_Annulation` (`a_traiter()`, `taches()`, `situation()`) ; tâches branchées dans `ETR_Fiche::taches()`, le tableau de bord, `ETR_Parcours::action()` et `ETR_Finances::bilan()`. Le crochet `etr_gestion_fiche_argent_haut` place un panneau en tête de l'onglet Finances (avant « Fixer le prix »).
 - Messages après redirection : paramètre `etr_msg` (liste dans `ETR_Frontend::messages()` côté traiteur, `ETR_Gestion` côté bureau).
 
 ## Tests
 - `tests/executer.php` : tests unitaires sans WordPress (`php tests/executer.php`) ; autres fichiers `tests/*.php`.
-- `tests/e2e/scenarios/NN-nom.js` : un scénario par fonctionnalité (Chromium sur un vrai WordPress, données neuves à chaque scénario, `donnees.php`). Il y en a 24 ; en ajouter un par fonctionnalité (suivant le numéro).
+- `tests/e2e/scenarios/NN-nom.js` : un scénario par fonctionnalité (Chromium sur un vrai WordPress, données neuves à chaque scénario, `donnees.php`). Il y en a 25 ; en ajouter un par fonctionnalité (suivant le numéro).
 - `.github/workflows/tests.yml` : syntaxe PHP 7.4 et 8.3, tests unitaires, PHPCS (sécurité, compatibilité), e2e. Déploiement : `deployer.yml` (à chaque fusion dans `main`).
 
 ## Tenir ce fichier à jour (obligatoire)

@@ -300,6 +300,7 @@ trait ETR_Gestion_Demandes {
 		if ( isset( $onglets['argent'] ) ) {
 			ETR_Fiche::ouvrir( 'argent', $actif );
 			ETR_Fiche::resume_argent( $id );
+			do_action( 'etr_gestion_fiche_argent_haut', $id ); // Ce qui presse avant le reste (ex. argent à régler sur une commande annulée).
 			ETR_Fiche::titre_finances( 1, __( 'Fixer le prix', 'espace-traiteur' ), __( 'Le matériel suit le catalogue : ajoutez la remise et la livraison, vérifiez le total, puis enregistrez.', 'espace-traiteur' ) );
 			self::panneau_tarif( $id );
 			/** Finances (prix, devis, acompte, paiements en ligne, facture…). */

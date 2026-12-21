@@ -288,6 +288,14 @@ class ETR_Parcours {
 			$a['texte'] = $texte;
 		};
 
+		if ( 'annulee' === $statut && $bureau && class_exists( 'ETR_Annulation' ) && ETR_Annulation::a_traiter( $id ) ) {
+			// Argent reçu sur une commande annulée : le bureau a encore à faire.
+			$taches = ETR_Annulation::taches( $id );
+			$moi( __( 'Régler l’argent de la commande annulée', 'espace-traiteur' ), implode( ' · ', wp_list_pluck( $taches, 1 ) ) );
+			$a['boutons'][] = self::lien( self::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) ), __( 'Régler maintenant', 'espace-traiteur' ), true, 'suite', 'argent' );
+			$a['url']       = self::url( array( 'vue' => 'demande', 'id' => $id, 'onglet' => 'argent' ) );
+			return $a;
+		}
 		if ( 'refusee' === $statut || 'annulee' === $statut ) {
 			$a['sur']   = __( 'Terminé', 'espace-traiteur' );
 			$a['titre'] = 'refusee' === $statut ? __( 'Demande refusée', 'espace-traiteur' ) : __( 'Demande annulée', 'espace-traiteur' );

@@ -95,6 +95,9 @@ class ETR_Push {
 		if ( ETR_Modules::actif( 'devis' ) || ETR_Modules::actif( 'contrat' ) || ETR_Modules::actif( 'acompte' ) ) {
 			$types['confirmee'] = array( 'bureau', __( 'Commande entièrement confirmée (devis, contrat, acompte)', 'espace-traiteur' ) );
 		}
+		if ( ETR_Modules::actif( 'acompte' ) ) {
+			$types['annulation'] = array( 'bureau', __( 'Commande annulée avec acompte ou caution à régler', 'espace-traiteur' ) );
+		}
 		$types['paiement'] = array( 'bureau', __( 'Paiement reçu (acompte, caution, facture), en ligne ou noté par un collègue', 'espace-traiteur' ) );
 		if ( ETR_Modules::actif( 'alertes_stock' ) ) {
 			$types['stock'] = array( 'bureau', __( 'Stock bas à venir', 'espace-traiteur' ) );
@@ -809,6 +812,7 @@ class ETR_Push {
 			'devis'            => 'facture',
 			'contrat'          => 'facture',
 			'paiement'         => 'finances',
+			'annulation'       => 'finances',
 			'stock'            => 'inventaire',
 			'avis'             => 'fete',
 			// Espace traiteur.

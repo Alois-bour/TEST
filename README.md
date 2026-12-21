@@ -139,6 +139,20 @@ Dans un château, une cave ou une salle sans 4G, le terrain continue de travaill
 - **Fiche d'une demande dans WordPress** (3.12.1) : un **résumé en tête** (statut, numéro, traiteur et e-mail, date de l'événement avec « dans 6 jours », livraison, reprise, nombre d'articles) et un bouton **« Ouvrir dans l'application »** ; la boîte « Publier » devient **« Enregistrer »** (sans statut de publication, visibilité ni date, qui n'ont pas de sens pour une demande) ; le champ titre s'appelle « Nom de l'événement ». La colonne « Date » des Packs disparaît aussi.
 - **Traiteurs et Catégories** (3.12.2) : « Traiteurs » et « Catégories » rejoignent le bandeau et y sont repérés ; sur Traiteurs, le formulaire d'ajout est replié (bouton « Ajouter un traiteur » en haut, déplié automatiquement après une erreur) et en deux colonnes ; sur Catégories, le menu de gauche reste déplié sur « Catégories ».
 
+### Annulation avec acompte ou caution (3.18.0)
+
+Quand une commande est **annulée alors que de l'argent est déjà reçu** (acompte, caution ; fonction « Acompte et caution »), le bureau n'a plus à y penser tout seul :
+
+- **Le bureau est prévenu** (cloche, iPhone ; type « Commande annulée avec acompte ou caution à régler »), l'historique le note, et la commande apparaît dans **À faire** du tableau de bord et dans **Finances › Annulations à régler**. Après l'annulation, on arrive directement sur l'onglet Finances de la demande.
+- **Panneau « Annulation : acompte et caution »**, en haut de Finances :
+  1. **Décider du sort de l'acompte** : *frais d'annulation retenus* (0 = tout rembourser, le montant de l'acompte = tout conserver, entre les deux = le reste est remboursé) et une précision facultative pour le traiteur. Un montant supérieur à l'acompte est refusé.
+  2. **Noter le remboursement** (date) une fois fait, par virement ou depuis Stripe.
+  3. **Rendre la caution** (confirmation) : une empreinte bancaire Stripe est libérée.
+- **Le traiteur est prévenu** à chaque étape (décision, remboursement effectué, caution rendue) et retrouve le résultat dans la carte « Votre acompte » de sa demande annulée.
+- Les **frais d'annulation retenus** comptent dans « Encaissé ce mois-ci » de l'écran Finances.
+- Une commande annulée **sans argent reçu** n'affiche rien et ne crée aucune tâche. Une décision déjà prise ne peut pas être refaite par un formulaire périmé.
+- Scénario e2e `25-annulation-acompte`.
+
 ### Parcours plus professionnel (3.17.0)
 
 Revue du parcours de chaque rôle (traiteur, bureau, préparateur, livreur) : six corrections.

@@ -165,7 +165,7 @@ trait ETR_Gestion_Tableau {
 				array_filter(
 					self::demandes(),
 					function ( $id ) {
-						return in_array( etr_get_statut( $id ), array( 'en_attente', 'validee', 'livree', 'cloturee' ), true );
+						return in_array( etr_get_statut( $id ), array( 'en_attente', 'validee', 'livree', 'cloturee', 'annulee' ), true ); // Annulée : argent reçu à régler.
 					}
 				)
 			)
