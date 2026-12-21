@@ -1015,7 +1015,7 @@ html:active-view-transition-type(onglet)::view-transition-new(etr-contenu) { ani
 	.etr-gestion .etr-statut--cloturee,
 	.etr-gestion .etr-statut--annulee { background: #2b2d28; color: #b8b2a8; }
 	.etr-gestion .etr-notice--succes { border-color: #3d4a31; }
-	.etr-gestion .etr-notice--erreur { border-color: #5a2a24; background: #3a201c; color: #f6c3bb; }
+	.etr-gestion .etr-notice--erreur, .etr-gestion .etr-avertissement { border-color: #5a2a24; background: #3a201c; color: #f6c3bb; }
 	.etr-gestion .etr-muted { color: var(--etr-gris); }
 	.etr-gestion .etr-alerte,
 	.etr-gestion .etr-manque { color: var(--etr-rouge); }

@@ -1589,3 +1589,6 @@ body.etr-plein-ecran { margin: 0; padding: 0; background: var(--etr-fond-carte, 
 /* Cartes sous le détail d'une demande (modification, messages) : même espacement que les autres. */
 .etr-app .etr-panneau.etr-modif,
 .etr-app .etr-messages-panneau { margin-top: 24px; }
+
+/* Avertissement dans une fiche (ex. devis à prix incomplet) : distinct des messages de confirmation (.etr-notice). */
+.etr-app .etr-avertissement { margin: 12px 0; padding: 12px 14px; border: 1px solid #efcfca; border-radius: 10px; background: #fbefed; color: #7d211a; font-size: 14px; line-height: 1.45; }

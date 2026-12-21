@@ -131,7 +131,7 @@ class ETR_Devis {
 			$reserves = self::reserves_prix( $id );
 			if ( $reserves ) {
 				/* translators: %s : raisons. */
-				echo '<p class="etr-notice etr-notice--erreur" role="status">' . esc_html( sprintf( __( 'À vérifier avant l’envoi : %s. Fixez le prix ci-dessus : sinon le devis part avec ces lignes « à chiffrer ».', 'espace-traiteur' ), implode( ', ', $reserves ) ) ) . '</p>';
+				echo '<p class="etr-avertissement">' . esc_html( sprintf( __( 'À vérifier avant l’envoi : %s. Fixez le prix ci-dessus : sinon le devis part avec ces lignes « à chiffrer ».', 'espace-traiteur' ), implode( ', ', $reserves ) ) ) . '</p>';
 			}
 			$confirmer = $reserves
 				/* translators: %s : raisons. */
